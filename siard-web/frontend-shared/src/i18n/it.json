@@ -169,5 +169,15 @@
   },
   "button": {
     "next": "Continua"
+  },
+  "open": {
+    "title": "Apri",
+    "chooseFile": "Scegli file…",
+    "recent": "Aperti di recente",
+    "empty": "Nessun archivio aperto di recente.",
+    "loadError": "Impossibile caricare gli archivi aperti di recente.",
+    "remove": "Rimuovi {{name}} dall'elenco",
+    "removeError": "Impossibile rimuovere la voce dall'elenco.",
+    "home": "Casa"
   }
 }

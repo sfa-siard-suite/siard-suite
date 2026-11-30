@@ -38,10 +38,10 @@ beforeEach(async () => {
   await i18n.changeLanguage("en");
 });
 
-/** Opens the archive through the start page: Open, double-click db.siard in the chooser. */
-async function openThroughStartPage() {
-  renderAt("/");
-  fireEvent.click(screen.getByRole("button", { name: en.startPage.open }));
+/** Opens the archive through the open page: Choose file, double-click db.siard in the chooser. */
+async function openThroughOpenPage() {
+  renderAt("/open");
+  fireEvent.click(screen.getByRole("button", { name: en.open.chooseFile }));
   const listing = await screen.findByRole("list", { name: HOME });
   fireEvent.doubleClick(within(listing).getByText("db.siard"));
 }
@@ -53,7 +53,7 @@ test("inspect an archive and close it", async () => {
     ...archiveRoutes,
   });
 
-  await openThroughStartPage();
+  await openThroughOpenPage();
 
   expect(
     await screen.findByRole("heading", { name: "Sample Database" }),
@@ -82,17 +82,19 @@ test.each([
   [429, en.inspect.tooMany],
   [500, en.inspect.openFailed],
 ])(
-  "a %i answer to opening shows an error on the start page",
+  "a %i answer to opening shows an error on the open page",
   async (status, text) => {
     stubRoutes({
       ...chooserRoutes,
       "POST /api/archive-files": [status, { status }],
     });
 
-    await openThroughStartPage();
+    await openThroughOpenPage();
 
     expect(await screen.findByText(text)).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "SIARD" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: en.open.title }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   },
 );
@@ -127,7 +129,7 @@ test("the archive's path appears only in the body of the open request", async ()
     ...archiveRoutes,
   });
 
-  await openThroughStartPage();
+  await openThroughOpenPage();
   fireEvent.click(await screen.findByRole("link", { name: "TSIMPLE" }));
   await waitFor(() =>
     expect(

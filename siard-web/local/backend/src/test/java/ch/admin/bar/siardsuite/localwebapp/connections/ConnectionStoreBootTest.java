@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @TestProfile(TempConnectionStoreProfile.class)
 class ConnectionStoreBootTest {
 
-    @ConfigProperty(name = "siard.connections.db")
+    @ConfigProperty(name = "siard.agent.db")
     String databaseFile;
 
     @Test

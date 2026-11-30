@@ -224,6 +224,27 @@ components:
         path:
           type: string
           description: Absolute path
+    RecentFile:
+      description: A recently opened archive
+      type: object
+      required:
+      - id
+      - path
+      - fileName
+      - openedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        path:
+          type: string
+        fileName:
+          type: string
+        folder:
+          type: string
+        openedAt:
+          type: string
+          $ref: "#/components/schemas/Instant"
     RevealRequest:
       description: The entry to show in the system file manager
       type: object
@@ -889,6 +910,36 @@ paths:
           description: No file manager could be started
       tags:
       - Files Resource
+  /api/recent-files:
+    get:
+      summary: "All recently opened archives, most recent first"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecentFile"
+      tags:
+      - Recent Files Resource
+  /api/recent-files/{id}:
+    delete:
+      summary: Remove an entry from the list; the file itself is not touched
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: Removed
+        "404":
+          description: Not Found
+      tags:
+      - Recent Files Resource
   /api/system/info:
     get:
       summary: Version and runtime of the agent

@@ -88,7 +88,7 @@ final class PackagedAgent implements AutoCloseable {
         command.add("-Dsiard.agent.open-browser=false");
         // a temp connection store, so tests never touch the user's real saved connections
         Path dataDirectory = Files.createTempDirectory("siard-packaged-agent");
-        command.add("-Dsiard.connections.db=" + dataDirectory.resolve("siard-suite.db"));
+        command.add("-Dsiard.agent.db=" + dataDirectory.resolve("siard-suite.db"));
         command.addAll(List.of(extraJvmArgs));
         command.add("-jar");
         command.add(RUN_JAR.toString());

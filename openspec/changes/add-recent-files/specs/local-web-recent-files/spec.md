@@ -151,6 +151,15 @@ The `/open` route SHALL show a heading, a "Choose file…" action that starts th
 - **THEN** the list request is answered 401 and the page shows the warning that the window is no longer connected to SIARD Suite
 - **AND** no recent file is shown
 
+### Requirement: Home action on the open page
+
+The `/open` page SHALL end with a footer like the archive wizard's that offers a "Home" action. Activating it SHALL return to `/` without opening an archive.
+
+#### Scenario: Home returns to the start page
+- **GIVEN** the `/open` page
+- **WHEN** the user activates "Home" in the footer
+- **THEN** the route becomes `/` and no `POST /api/archive-files` is sent
+
 ### Requirement: Remove from list on the open page
 
 Each row on `/open` SHALL offer an accessible "Remove from list" action naming the file. Activating it SHALL send `DELETE /api/recent-files/{id}` without a confirmation dialog and remove the row. The action SHALL NOT open the archive.

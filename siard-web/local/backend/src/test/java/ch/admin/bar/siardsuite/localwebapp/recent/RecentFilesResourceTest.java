@@ -1,0 +1,108 @@
+package ch.admin.bar.siardsuite.localwebapp.recent;
+
+import ch.admin.bar.siardsuite.localwebapp.support.Sessions;
+import ch.admin.bar.siardsuite.localwebapp.support.TempConnectionStoreProfile;
+import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.TestProfile;
+import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static ch.admin.bar.siardsuite.localwebapp.support.Sessions.authenticated;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+/** Spec requirements "List recent files" and "Remove a recent file". */
+@QuarkusTest
+@TestProfile(TempConnectionStoreProfile.class)
+class RecentFilesResourceTest {
+
+    @Inject
+    RecentFileStore store;
+
+    @TempDir
+    Path dir;
+
+    // the store is shared by all tests of this class; empty it before each one
+    @BeforeEach
+    void resetStore() {
+        store.list().forEach(file -> store.delete(file.id()));
+    }
+
+    @Test
+    void emptyList() {
+        authenticated().get("/api/recent-files").then().statusCode(200).body("$", empty());
+    }
+
+    @Test
+    void entriesAreNewestFirst() {
+        Path one = dir.resolve("a").resolve("one.siard");
+        Path two = dir.resolve("b").resolve("two.siard");
+        store.record(one);
+        store.record(two);
+
+        authenticated().get("/api/recent-files")
+                .then()
+                .statusCode(200)
+                .body("size()", is(2))
+                .body("[0].fileName", is("two.siard"))
+                .body("[0].folder", is(dir.resolve("b").toString()))
+                .body("[0].path", is(two.toString()))
+                .body("[0].id", notNullValue())
+                .body("[0].openedAt", notNullValue())
+                .body("[1].fileName", is("one.siard"));
+    }
+
+    @Test
+    void listNeedsASession() {
+        unauthorized(given().get("/api/recent-files"));
+        unauthorized(given().cookie(Sessions.cookieName(), "invalid").get("/api/recent-files"));
+    }
+
+    @Test
+    void removeKeepsTheFile() throws IOException {
+        Path file = Files.writeString(dir.resolve("customers.siard"), "content");
+        store.record(file);
+        long id = store.list().get(0).id();
+
+        authenticated().delete("/api/recent-files/" + id).then().statusCode(204);
+
+        authenticated().get("/api/recent-files").then().statusCode(200).body("$", empty());
+        assertEquals("content", Files.readString(file), "the file is unchanged");
+    }
+
+    @Test
+    void unknownIdIs404() {
+        authenticated().delete("/api/recent-files/424242")
+                .then().statusCode(404).contentType("application/problem+json");
+        authenticated().delete("/api/recent-files/not-a-number")
+                .then().statusCode(404).contentType("application/problem+json");
+    }
+
+    @Test
+    void removeNeedsASession() {
+        store.record(dir.resolve("customers.siard"));
+        long id = store.list().get(0).id();
+
+        unauthorized(given().delete("/api/recent-files/" + id));
+        unauthorized(given().cookie(Sessions.cookieName(), "invalid").delete("/api/recent-files/" + id));
+
+        authenticated().get("/api/recent-files").then().statusCode(200).body("size()", is(1));
+    }
+
+    private void unauthorized(io.restassured.response.Response response) {
+        String body = response.then()
+                .statusCode(401)
+                .contentType("application/problem+json")
+                .extract().asString();
+        assertEquals(-1, body.indexOf(dir.toString()), "no path in the body");
+    }
+}
