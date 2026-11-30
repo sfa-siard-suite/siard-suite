@@ -12,19 +12,22 @@
 
 **Goals:**
 - One SQLite file and one JDBC connection for both stores.
+- Rename the path override `siard.connections.db` to `siard.agent.db`, because the file no longer holds only connections.
 - Recording runs on the agent, inside the open request, so every way of opening is covered.
 
 **Non-Goals:**
-- Renaming `siard.connections.db` or moving the database file. Existing users keep their data.
+- Renaming or moving the database file (`siard-suite-web/siard-suite.db`). The name is already generic.
+- Accepting the old property name. The app has no users yet, so there is nothing to migrate.
 - Checking file existence when listing. `Places` shows that filesystem calls can block on network drives.
 - Changing where Close navigates to (stays `/`).
 
 ## Decisions
 
-1. **Share the connection through a new `AppDatabase` bean** (`localwebapp/storage`). It takes over `connection()`, `close`, the startup initialisation and the `siard.connections.db` / default-path resolution from `SqliteConnectionStore`. It runs a list of `CREATE TABLE IF NOT EXISTS` statements, so an existing file just gains the new table. Both stores call it and synchronise on it, so the single-connection, single-writer model holds.
+1. **Share the connection through a new `AppDatabase` bean** (`localwebapp/storage`). It takes over `connection()`, `close`, the startup initialisation and the path resolution (`siard.agent.db` override, else the default path) from `SqliteConnectionStore`. It runs a list of `CREATE TABLE IF NOT EXISTS` statements, so an existing file just gains the new table. Both stores call it and synchronise on it, so the single-connection, single-writer model holds.
    - Alternative: a second store class that opens its own connection to the same file. Rejected because two connections can hit `SQLITE_BUSY` on concurrent writes, and directory/permission handling would be duplicated.
    - Alternative: one store class for both tables. Rejected because it mixes two unrelated APIs.
    - `ConnectionPaths` stays where it is; only its caller moves.
+   - The override becomes `siard.agent.db`, next to the agent's other `siard.agent.*` settings. It names the local agent's own database, not one shared with other web apps.
 
 2. **Table** `recent_files (id INTEGER PRIMARY KEY AUTOINCREMENT, path TEXT NOT NULL UNIQUE, opened_at TEXT NOT NULL)`. Recording is `INSERT … ON CONFLICT(path) DO UPDATE SET opened_at = excluded.opened_at`, so the id stays stable on reopen. Listing is `ORDER BY opened_at DESC, id DESC`, with the id as a tie-breaker for equal timestamps in tests. `opened_at` comes from the injected `Clock` (`MutableClock` in tests).
 
