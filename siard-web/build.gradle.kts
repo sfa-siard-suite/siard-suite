@@ -31,6 +31,18 @@ subprojects {
         "--add-opens=java.xml/com.sun.org.apache.xalan.internal.xsltc.trax=ALL-UNNAMED",
         "--add-opens=java.base/java.lang=ALL-UNNAMED"
     )
+
+    // Every Quarkus module writes its OpenAPI description to build/openapi (store-schema-directory)
+    // as a side effect of the augmentation, which the Quarkus plugin does not declare as an output:
+    // a build cache hit of quarkusAppPartsBuild (the task running the augmentation) would leave the
+    // file missing and fail openApiCheck. Declaring it makes the cache store and restore it. The input
+    // property changes the cache key once, so entries stored without the file are not reused.
+    plugins.withId("io.quarkus") {
+        tasks.named("quarkusAppPartsBuild") {
+            outputs.dir(layout.buildDirectory.dir("openapi"))
+            inputs.property("openapi-output-tracking", "1")
+        }
+    }
 }
 
 // ./gradlew :siard-web:check runs the checks of every web module (design R9)
