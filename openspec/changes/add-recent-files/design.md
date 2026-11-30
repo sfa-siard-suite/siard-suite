@@ -41,11 +41,12 @@
 6. **Frontend `OpenView` at `/open`**, routed under `ConnectedLayout` next to `archive`.
    - The open flow (`openArchive`, `openFailure`) moves out of `StartView`. The shared helper `openArchiveAt(path)` POSTs the path and navigates, and both the chooser and row selection use it.
    - The list uses `$api.useQuery("get", "/api/recent-files")` and `useMutation("delete", …)`; a successful delete invalidates the query.
-   - The remove icon is `Close` with `aria-label` "Remove {{name}} from list", to tell it apart from the connections page's `Delete` icon.
+   - The remove icon is the connections list's trash icon (`Delete`), with `aria-label` "Remove {{name}} from list"; the label tells it apart from deleting a connection.
+   - A footer like the archive wizard's (`role="group"`, at the bottom of the page) holds a "Home" button that navigates to `/`, as in the JavaFX app.
    - The timestamp is formatted with `Intl.DateTimeFormat(i18n.language, { dateStyle: "short", timeStyle: "short" })`.
    - `StartView`'s Open calls `navigate("/open")`, like Archive.
 
-7. **i18n**: a new `open.*` namespace (title, chooseFile, recent, empty, loadError, remove, removeError) in all four files. The `inspect.*` error keys are reused unchanged.
+7. **i18n**: a new `open.*` namespace (title, chooseFile, recent, empty, loadError, remove, removeError, home; home uses the JavaFX app's `button.home` texts) in all four files. The `inspect.*` error keys are reused unchanged.
 
 ## Test migration (coverage equivalence)
 
@@ -59,6 +60,7 @@ Tests that currently start the open flow from the start page move to `/open`. Ea
 | `StartView.test.tsx` "Open without a session shows the chooser's error and no entries" | `OpenView.test.tsx` "without a session the open page shows the session warning" plus the same chooser test started from `/open` (no entries, no token in URL/body) |
 | `ArchiveInspectView.test.tsx` helper "Opens the archive through the start page" | same helper starting at `/open` via "Choose file…"; the four inspect tests keep their assertions |
 | `ArchiveInspectView.test.tsx` failed-open table (422/429/other: message shown, start page still shown, no dialog) | same table; asserts the `/open` heading instead of the `SIARD` region |
+| `e2e/start-feedback.spec.ts` Open activation (click, Enter, Space: chooser dialog appears, Escape closes it, route stays `/`) | same activations; each navigates to `/open` with no dialog and only `GET /api/recent-files`, then Back returns to `/` (found when e2e ran after 4.2) |
 
 ## Risks / Trade-offs
 
@@ -69,3 +71,11 @@ Tests that currently start the open flow from the start page move to `/open`. Ea
 ## Migration Plan
 
 None needed. `CREATE TABLE IF NOT EXISTS` adds the table to existing databases. A rollback leaves an unused table, which the older version ignores.
+
+## Implementation notes
+
+- `AppDatabase` is a `@Singleton` (no client proxy), so `synchronized (database)` in both stores locks the same object.
+- `AppDatabase.connection()` throws `SQLException`; each store wraps it in its own exception, so `ArchiveFilesResource` only has to catch `RecentFileStoreException`.
+- The "Store cannot be opened" test is its own class, `RecentFilesStoreUnavailableTest`, because a Quarkus test profile applies to a whole class.
+- The "store failure still 201" test replaces the store with `QuarkusMock`, using a subclass of `SqliteRecentFileStore` because QuarkusMock requires the bean class.
+- The 360 px overflow check of "Page shows chooser action and list" runs only in the Playwright test, because jsdom has no layout.

@@ -14,6 +14,7 @@ import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
 import LaunchFailedView from "./views/LaunchFailedView";
+import OpenView from "./views/OpenView";
 import StartView from "./views/StartView";
 import ArchiveWizardLayout from "./wizard/ArchiveWizardLayout";
 
@@ -65,6 +66,7 @@ export default function App() {
         <Route element={<ConnectedLayout />}>
           <Route index element={<StartView />} />
           <Route path="about" element={<AboutView />} />
+          <Route path="open" element={<OpenView />} />
           <Route
             path="archives/:archiveId/*"
             element={<ArchiveInspectView />}

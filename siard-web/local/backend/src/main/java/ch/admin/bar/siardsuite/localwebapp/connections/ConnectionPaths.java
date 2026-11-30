@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Resolves where the saved-connection store lives (design D4): the {@code siard.connections.db}
+ * Resolves where the saved-connection store lives (design D4): the {@code siard.agent.db}
  * config value wins; otherwise the per-OS application-data directory, created user-only.
  */
 public final class ConnectionPaths {

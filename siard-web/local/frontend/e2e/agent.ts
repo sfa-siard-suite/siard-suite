@@ -53,7 +53,7 @@ export async function startAgent(idleExitGraceSeconds: number): Promise<Agent> {
       ...SIARD_JVM_ARGS,
       "-Dsiard.agent.open-browser=false",
       `-Dsiard.agent.idle-exit-grace=${idleExitGraceSeconds}s`,
-      `-Dsiard.connections.db=${join(dataDirectory, "siard-suite.db")}`,
+      `-Dsiard.agent.db=${join(dataDirectory, "siard-suite.db")}`,
       "-jar",
       required("E2E_AGENT_JAR"),
     ],

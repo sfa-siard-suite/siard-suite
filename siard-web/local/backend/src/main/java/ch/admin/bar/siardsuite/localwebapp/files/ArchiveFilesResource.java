@@ -19,7 +19,11 @@ import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponses;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import ch.admin.bar.siardsuite.localwebapp.recent.RecentFileStore;
+import ch.admin.bar.siardsuite.localwebapp.recent.RecentFileStoreException;
 import ch.admin.bar.siardsuite.localwebapp.web.LocalScopeResolver;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveId;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveRegistry;
@@ -34,6 +38,8 @@ import ch.admin.bar.siardsuite.webcore.error.ProblemException;
 @Singleton
 @jakarta.ws.rs.Path("/api/archive-files")
 public class ArchiveFilesResource {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ArchiveFilesResource.class);
 
     static final String NOT_AN_ARCHIVE = "The file is not a readable SIARD archive";
     static final String NOT_A_FILE = "The path is not a file";
@@ -50,6 +56,9 @@ public class ArchiveFilesResource {
 
     @Inject
     LocalScopeResolver scopes;
+
+    @Inject
+    RecentFileStore recentFiles;
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
@@ -73,7 +82,7 @@ public class ArchiveFilesResource {
         }
         ArchiveId known = openedFiles.get(file);
         if (known != null && registry.lastUsed(scopes.scope(), known).isPresent()) {
-            return created(known);
+            return created(file, known);
         }
         ArchiveId id;
         try {
@@ -83,10 +92,16 @@ public class ArchiveFilesResource {
             throw new ProblemException(422, NOT_AN_ARCHIVE);
         }
         openedFiles.put(file, id);
-        return created(id);
+        return created(file, id);
     }
 
-    private static Response created(ArchiveId id) {
+    private Response created(Path file, ArchiveId id) {
+        try {
+            recentFiles.record(file);
+        } catch (RecentFileStoreException e) {
+            // the open succeeded, so a broken recent-files list must not fail it; no path in the log
+            LOG.warn("Could not record the opened archive as a recent file", e);
+        }
         return Response.status(Response.Status.CREATED)
                 .type(MediaType.APPLICATION_JSON)
                 .entity(new OpenedArchive(id.value()))

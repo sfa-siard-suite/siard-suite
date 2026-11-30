@@ -28,10 +28,10 @@ for (const width of [1280, 360]) {
       page.on("download", () => unexpected.push("download"));
       page.on("popup", () => unexpected.push("popup"));
       // Archive opens the archive wizard, whose picker loads these lists;
-      // Open opens the file chooser, which loads the places and a listing
+      // Open opens the open page, which loads the recent files
       const allowedRequests = {
         archive: ["GET /api/connections", "GET /api/dbms"],
-        open: ["GET /api/files/places", "GET /api/files"],
+        open: ["GET /api/recent-files"],
       };
       let opened: keyof typeof allowedRequests | null = null;
       page.on("request", (request) => {
@@ -126,9 +126,13 @@ for (const width of [1280, 360]) {
           } else if (name === "open") {
             opened = "open";
             await activate();
-            await expect(page.getByRole("dialog")).toBeVisible();
-            await page.keyboard.press("Escape");
+            await expect(page).toHaveURL(`http://127.0.0.1:${agent.port}/open`);
+            // the chooser starts only from the open page's "Choose file…"
             await expect(page.getByRole("dialog")).toHaveCount(0);
+            await page.goBack();
+            await expect(
+              page.getByRole("region", { name: "SIARD" }),
+            ).toBeVisible();
             opened = null;
           } else {
             await activate();

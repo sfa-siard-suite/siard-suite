@@ -169,5 +169,15 @@
   },
   "button": {
     "next": "Next"
+  },
+  "open": {
+    "title": "Open",
+    "chooseFile": "Choose file…",
+    "recent": "Recently opened",
+    "empty": "No recently opened archives yet.",
+    "loadError": "The recently opened archives could not be loaded.",
+    "remove": "Remove {{name}} from list",
+    "removeError": "The entry could not be removed from the list.",
+    "home": "Home"
   }
 }

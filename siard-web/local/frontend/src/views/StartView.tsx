@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
@@ -15,28 +14,9 @@ import {
   startPageExportRed,
   startPageArrow,
 } from "@siard-web/shared";
-import { ApiError, fetchClient, isUnauthorized } from "../api/client";
-import { useFileChooser } from "../files/useFileChooser";
 import "./StartView.css";
 
 type Action = "archive" | "open" | "upload" | "export";
-
-/** Why the chosen file could not be opened (spec "Archive cannot be opened or is gone"). */
-function openFailure(error: unknown) {
-  if (isUnauthorized(error)) {
-    return { key: "session.missing", severity: "warning" } as const;
-  }
-  const status = error instanceof ApiError ? error.status : undefined;
-  return {
-    key:
-      status === 422
-        ? "inspect.cannotOpen"
-        : status === 429
-          ? "inspect.tooMany"
-          : "inspect.openFailed",
-    severity: "error",
-  } as const;
-}
 
 /** Start page; the upload and export entry points follow with their features. */
 export default function StartView() {
@@ -45,29 +25,6 @@ export default function StartView() {
   const [hovered, setHovered] = useState<Action | null>(null);
   const [focused, setFocused] = useState<Action | null>(null);
   const active = hovered ?? focused;
-  const { choose, chooser } = useFileChooser();
-  const [failure, setFailure] = useState<ReturnType<typeof openFailure> | null>(
-    null,
-  );
-
-  // design D7: the path goes only into the POST body, the route carries the archive id
-  const openArchive = async () => {
-    setFailure(null);
-    const path = await choose({ mode: "open", extensions: [".siard"] });
-    if (path === null) {
-      return;
-    }
-    try {
-      const { data } = await fetchClient.POST("/api/archive-files", {
-        body: { path },
-      });
-      if (data) {
-        void navigate(`/archives/${encodeURIComponent(data.archiveId)}`);
-      }
-    } catch (error) {
-      setFailure(openFailure(error));
-    }
-  };
   const action = (name: Action) => (
     <Button
       type="button"
@@ -78,7 +35,7 @@ export default function StartView() {
         name === "archive"
           ? () => navigate("/archive")
           : name === "open"
-            ? () => void openArchive()
+            ? () => navigate("/open")
             : undefined
       }
       onPointerEnter={() => setHovered(name)}
@@ -99,12 +56,6 @@ export default function StartView() {
   );
   return (
     <>
-      {failure && (
-        <Alert severity={failure.severity} sx={{ mb: 2 }}>
-          {t(failure.key)}
-        </Alert>
-      )}
-      {chooser}
       <Box component="section" aria-label="SIARD" className="start-overview">
         <Typography component="h1" sx={visuallyHidden}>
           {t("welcome.text")}
