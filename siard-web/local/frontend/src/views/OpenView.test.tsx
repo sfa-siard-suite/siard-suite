@@ -120,6 +120,35 @@ test("selecting a row opens its archive with the path only in the POST body", as
   }
 });
 
+test("a second click while the archive opens sends no second POST", async () => {
+  let answer: (response: Response) => void = () => {};
+  const requests: RecordedRequest[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      requests.push({ method: request.method, url, body: "" });
+      if (request.method === "POST") {
+        return new Promise<Response>((resolve) => (answer = resolve));
+      }
+      return jsonResponse(200, [customers, orders]);
+    }),
+  );
+  renderAt("/open");
+
+  const row = await screen.findByRole("button", { name: /^customers\.siard/ });
+  fireEvent.click(row);
+  await waitFor(() =>
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(1),
+  );
+  fireEvent.click(row);
+  fireEvent.click(screen.getByRole("button", { name: /^orders\.siard/ }));
+
+  expect(requests.filter((r) => r.method === "POST")).toHaveLength(1);
+  answer(jsonResponse(500, { status: 500 }));
+  expect(await screen.findByText(en.inspect.openFailed)).toBeInTheDocument();
+});
+
 test("Choose file opens the chooser in open mode offering .siard files", async () => {
   const requests = stubRoutes({ ...recentRoutes, ...chooserRoutes });
   renderAt("/open");

@@ -64,6 +64,8 @@ export default function OpenView() {
   const removeEntry = $api.useMutation("delete", "/api/recent-files/{id}");
   const { choose, chooser } = useFileChooser();
   const [failure, setFailure] = useState<Failure | null>(null);
+  // a second click while a POST runs would open the archive twice
+  const [opening, setOpening] = useState(false);
   const formatTime = new Intl.DateTimeFormat(i18n.language, {
     dateStyle: "short",
     timeStyle: "short",
@@ -72,6 +74,7 @@ export default function OpenView() {
   // the path goes only into the POST body, the route carries the archive id
   const openArchiveAt = async (path: string) => {
     setFailure(null);
+    setOpening(true);
     try {
       const { data } = await fetchClient.POST("/api/archive-files", {
         body: { path },
@@ -81,6 +84,8 @@ export default function OpenView() {
       }
     } catch (error) {
       setFailure(openFailure(error));
+    } finally {
+      setOpening(false);
     }
   };
 
@@ -123,6 +128,7 @@ export default function OpenView() {
         <Button
           type="button"
           variant="contained"
+          disabled={opening}
           onClick={() => void chooseFile()}
         >
           {t("open.chooseFile")}
@@ -155,7 +161,10 @@ export default function OpenView() {
                   </IconButton>
                 }
               >
-                <ListItemButton onClick={() => void openArchiveAt(file.path)}>
+                <ListItemButton
+                  disabled={opening}
+                  onClick={() => void openArchiveAt(file.path)}
+                >
                   <ListItemText
                     primary={file.fileName}
                     secondary={[
