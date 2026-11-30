@@ -2,7 +2,7 @@
 
 ## 1. Shared SQLite database
 
-- [ ] 1.1 Extract `AppDatabase` (`localwebapp/storage`) from `SqliteConnectionStore`: lazy connection, `siard.connections.db` / default path, user-only directory and file, startup initialisation, close, and a list of `CREATE TABLE IF NOT EXISTS` statements. Make `SqliteConnectionStore` use it (design D1). Verify that `./gradlew :siard-web:local:backend:test --tests '*connections*'` passes unchanged.
+- [ ] 1.1 Extract `AppDatabase` (`localwebapp/storage`) from `SqliteConnectionStore`: lazy connection, `siard.agent.db` override (renamed from `siard.connections.db`; update `application.properties`, `TempConnectionStoreProfile`, `ConnectionStoreBootTest`, `PackagedAgent`, `frontend/e2e/agent.ts` and the `ConnectionPaths` javadoc) / default path, user-only directory and file, startup initialisation, close, and a list of `CREATE TABLE IF NOT EXISTS` statements. Make `SqliteConnectionStore` use it (design D1). Verify that `./gradlew :siard-web:local:backend:test --tests '*connections*'` passes and `grep -rn 'siard.connections.db' siard-web` finds nothing.
 - [ ] 1.2 Add the `recent_files` table (design D2) and a test that a database holding only `saved_connections` gains the table and keeps its connections (scenario "Existing database without the recent-files table"). Verify with `./gradlew :siard-web:local:backend:test --tests '*AppDatabase*'`.
 
 ## 2. Recent-files store and API
