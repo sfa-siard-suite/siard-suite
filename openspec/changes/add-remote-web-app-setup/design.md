@@ -77,7 +77,7 @@ Set with `quarkus.http.header."<name>".value` in `application.properties`, which
 - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`
 - `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security: max-age=31536000`
 
-`style-src 'unsafe-inline'`: MUI's emotion injects `<style>` elements at runtime; a nonce would need a per-request rendered `index.html`. Scripts stay `'self'` only, which is what blocks injected script. `img-src data:` is for inline SVGs/icons the theme may use; dropped if the build shows none. HSTS is ignored by browsers over plain http, so it is harmless in dev. The verification at task time checks the built frontend under this CSP in a real browser (Playwright smoke test).
+`style-src 'unsafe-inline'`: MUI's emotion injects `<style>` elements at runtime; a nonce would need a per-request rendered `index.html`. Scripts stay `'self'` only, which is what blocks injected script. `img-src data:` is for inline SVGs/icons the theme may use; dropped if the build shows none. *Implemented:* dropped (`img-src 'self'`): the Playwright smoke test shows no CSP violation without it. HSTS is ignored by browsers over plain http, so it is harmless in dev. The verification at task time checks the built frontend under this CSP in a real browser (Playwright smoke test).
 
 *Alternative:* a Vert.x handler adding the headers: more code, same effect. The local app does not get the headers in this change (no behaviour change there); a separate change can add them.
 
@@ -104,7 +104,9 @@ siard-web/remote/
 - Backend dependencies: `backend-core`, `quarkus-rest`, `-rest-jackson`, `-smallrye-health`, `-smallrye-openapi`, `-arc`, the Quarkus BOM (advisory) and the JAXB/activation `strictly()` pins (restructure R2). No `siard-cmd`, no drivers. Tests and launchers use `extra["siardApiJvmArgs"]`.
 - `SpaFallback` is copied, not shared: its exclusions differ per app (`/launch` is local), and it is about ten lines.
 - No `jpackage`/`runtime` plugin: the deliverable is the Quarkus fast-jar in a container.
-- `quarkus.http.host=0.0.0.0`, `quarkus.http.port=8080`. `/q/openapi` and Swagger UI are off in prod (`quarkus.smallrye-openapi.enable`/`swagger-ui.always-include` defaults); the OpenAPI description is still written at build time for `openApiCheck`.
+- `quarkus.http.host=0.0.0.0`, `quarkus.http.port=8080`. `/q/openapi` and Swagger UI are off in prod; the OpenAPI description is still written at build time for `openApiCheck`. *Implemented:* Quarkus serves `/q/openapi` in prod by default, so `%prod.quarkus.smallrye-openapi.enable=false` is set; Swagger UI is off by its default.
+- *Implemented:* the Quarkus plugin is declared once with `apply false` in `siard-web/build.gradle.kts`: with three sibling projects applying it, its shared build service fails across their classloaders.
+- *Implemented:* the "Setting through the environment" scenario runs as `environmentTest` (a `Test` task with `SIARD_ARCHIVES_MAX_PER_SCOPE=1`, tag `environment`), the "Invalid setting" one in `quarkusIntTest` against the packaged jar; both are part of `check`.
 - `siard.archives.*` defaults are listed in `application.properties` like in the local app; Quarkus maps them to `SIARD_ARCHIVES_*` environment variables.
 
 ### D6 Container image
@@ -115,7 +117,7 @@ Quarkus' standard `Dockerfile.jvm` (base `registry.access.redhat.com/ubi9/openjd
 
 ### D7 Boundary checks
 
-- `verifyCoreBoundary`: the forbidden project prefix `:siard-web:local` becomes `:siard-web:local` and `:siard-web:remote`.
+- `verifyCoreBoundary`: the forbidden project prefix `:siard-web:local` becomes `:siard-web:local` and `:siard-web:remote`. A real project dependency of the core on `:siard-web:remote:backend` fails even earlier, as a Gradle task cycle whose message names that project (the remote backend depends on the core); the prefix still catches the cycle-free `:siard-web:remote:frontend`.
 - `CoreBoundaryTest`: scans for both app packages.
 - The remote backend gets its own `verifyRemoteBoundary` task with the same forbidden groups and jar names. The forbidden lists move into one place in `siard-web/build.gradle.kts` (`extra`) so the two checks cannot drift; the core and remote checks read them from there.
 - The remote backend gets the `DriverManager.getDrivers()` test the core has.
