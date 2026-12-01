@@ -66,6 +66,7 @@ tasks.named("check") {
     dependsOn(
         ":siard-web:backend-core:check",
         ":siard-web:frontend-shared:check",
-        ":siard-web:local:check"
+        ":siard-web:local:check",
+        ":siard-web:remote:check"
     )
 }
