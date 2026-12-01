@@ -24,6 +24,6 @@ Out of scope: editing metadata (the API stays read-only), schema/table/column/us
 ## Impact
 
 - `siard-web/backend-core`: `ArchiveDtos.ArchiveDto`, `ArchiveResource.archive()`, the committed OpenAPI description (`openapi.yaml`) and its tests.
-- `siard-web/frontend-shared`: `ArchiveBrowser.tsx`, `StructureTree.tsx`, a new metadata view, the generated API types, i18n (de/fr/it/en) and tests.
-- `siard-web/local`: no code change; its generated OpenAPI description picks up the new fields.
+- `siard-web/frontend-shared`: `ArchiveBrowser.tsx` with its styled panes (`ArchiveBrowser.styles.ts`), `StructureTree.tsx`, `TableView.tsx`, `ViewView.tsx`, the new `ArchiveMetadataView.tsx`, `MetadataField.tsx` and `PaneTitle.tsx`, the theme (`theme.ts`, two desktop border colours), the generated API types, i18n (de/fr/it/en) and tests.
+- `siard-web/local`: the generated OpenAPI description picks up the new fields; the archive page uses the full window width and height (`App.tsx`, `ArchiveInspectView.tsx`) and its test checks the tree's database entry (`ArchiveInspectView.test.tsx`).
 - No new dependencies. Browser-only UI and plain Java, so no platform-specific behavior on Windows, macOS or Linux.

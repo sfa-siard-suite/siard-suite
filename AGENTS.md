@@ -53,6 +53,13 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - For timing comparisons, use `--rerun-tasks --no-build-cache` and exclude runs that never reached the database.
 
 
+
+
+## Web apps (siard-web)
+
+- Never open or fetch content an archive refers to (data links, external LOB folders, URLs, paths) without an explicit decision recorded in design.md.
+- The desktop app is the reference for look and behaviour: follow its FXML/CSS for layout (frame, panes, fields, sizing), and check its behaviour by running its code path on a fixture, not only by reading code. Record every deliberate deviation in design.md with its reason.
+
 ## Web app tests
 
 - `./gradlew :siard-web:check` does not run the Playwright tests. Layout and viewport scenarios (for example 360 px) need an e2e test in `siard-web/local/frontend/e2e/`; run `./gradlew :siard-web:local:e2eTest` separately, as its own command.
