@@ -179,5 +179,8 @@
     "remove": "Remove {{name}} from list",
     "removeError": "The entry could not be removed from the list.",
     "home": "Home"
+  },
+  "remoteStart": {
+    "openArchive": "Open SIARD archive"
   }
 }

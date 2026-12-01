@@ -179,5 +179,8 @@
     "remove": "{{name}} aus der Liste entfernen",
     "removeError": "Der Eintrag konnte nicht aus der Liste entfernt werden.",
     "home": "Zur Startseite"
+  },
+  "remoteStart": {
+    "openArchive": "SIARD-Archiv öffnen"
   }
 }
