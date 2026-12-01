@@ -141,7 +141,7 @@ Responses of the app SHALL NOT contain a filesystem path of the server, and its 
 #### Scenario: Refused requests contain no path
 - **GIVEN** the started app
 - **WHEN** a request is refused with 401 or 403
-- **THEN** the response body contains only the problem details `status` and `title`, without `detail`
+- **THEN** the response body contains only the problem details `type`, `title` and `status`, without `detail`
 
 ### Requirement: Start screen
 

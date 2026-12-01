@@ -27,7 +27,9 @@ Vite (`npm run dev` in `frontend/`, port `5174`, proxying `/api` and `/q` to `80
 app's (`8080`/`5173`), so `just web-dev` can run at the same time.
 
 The scope cookie is `Secure`. Chrome and Firefox store such cookies on plain `http://localhost`;
-Safari may not, so use Chrome or Firefox for development.
+Safari may not, so use Chrome or Firefox for development. In dev mode Vite serves the start page,
+so the browser gets the cookie with the first proxied `/api` or `/q` response, not with the page
+load.
 
 Checks and the browser smoke test:
 
@@ -76,4 +78,4 @@ invalid value stops the app at startup with a message naming the setting.
 Fixed in `backend/src/main/resources/application.properties`, not meant to be changed in
 operation: the security headers (`quarkus.http.header.*`: Content-Security-Policy,
 X-Content-Type-Options, Referrer-Policy, Strict-Transport-Security), the OpenAPI build settings
-(`quarkus.smallrye-openapi.*`, incl. `enable=false` in production) and `quarkus.http.test-port`.
+(`quarkus.smallrye-openapi.*`, incl. `enabled=false` in production) and `quarkus.http.test-port`.
