@@ -10,19 +10,35 @@ import { useReportError } from "./errors";
 
 type SchemaRef = components["schemas"]["SchemaRef"];
 
-/** Schemas with their tables and views; the links start at the browser's mount point. */
+/**
+ * The database, then the schemas with their tables and views; the links start at the browser's
+ * mount point, and the database links to the mount point itself (its metadata view).
+ */
 export function StructureTree({
   archiveId,
   mountPath,
+  dbName,
   schemas,
 }: {
   archiveId: string;
   /** Absolute, ending in "/": a relative link would be resolved against the current page. */
   mountPath: string;
+  dbName?: string;
   schemas: SchemaRef[];
 }) {
   return (
     <List dense>
+      {dbName !== undefined && (
+        <ListItemButton
+          component={NavLink}
+          // without the trailing "/", like the address the app mounts the browser at
+          to={mountPath.length > 1 ? mountPath.slice(0, -1) : mountPath}
+          // marked only on the metadata view, not on every table below the mount point
+          end
+        >
+          <ListItemText primary={dbName} />
+        </ListItemButton>
+      )}
       {schemas.map((schema) => (
         <SchemaNode
           key={schema.index}

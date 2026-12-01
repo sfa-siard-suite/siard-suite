@@ -29,6 +29,14 @@ components:
           $ref: "#/components/schemas/LocalDate"
         version:
           type: string
+        databaseProduct:
+          type: string
+        connection:
+          type: string
+        databaseUser:
+          type: string
+        lobFolder:
+          type: string
         schemas:
           type: array
           items:

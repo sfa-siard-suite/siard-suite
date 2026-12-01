@@ -22,6 +22,7 @@ public final class ArchiveDtos {
 
     public record ArchiveDto(String dbName, String description, String dataOwner, String dataOriginTimespan,
                              String archiver, String archiverContact, LocalDate archivalDate, String version,
+                             String databaseProduct, String connection, String databaseUser, String lobFolder,
                              List<SchemaRef> schemas) {
     }
 

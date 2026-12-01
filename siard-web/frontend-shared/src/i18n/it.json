@@ -51,7 +51,22 @@
       "matchCase": "Distinguere maiuscole e minuscole"
     },
     "notOpen": "Questo archivio non è aperto o non lo è più. Si prega di aprirlo di nuovo.",
-    "contentLoadError": "Non è stato possibile caricare il contenuto dell'archivio."
+    "contentLoadError": "Non è stato possibile caricare il contenuto dell'archivio.",
+    "metadata": {
+      "title": "Archivio SIARD",
+      "version": "Versione in formato SIARD",
+      "dbName": "Nome del database",
+      "databaseProduct": "Prodotto database",
+      "connection": "Dati di connessione per l'archiviazione",
+      "databaseUser": "Accesso al database per l'archiviazione",
+      "description": "Descrizione del database",
+      "dataOwner": "Corpo di invio: proprietario dei dati prima dell'archiviazione",
+      "dataOriginTimespan": "Data di creazione dei dati",
+      "archivalDate": "Data di archiviazione",
+      "archiver": "Database archiviato da",
+      "archiverContact": "Informazioni di contatto dell'archiver",
+      "lobFolder": "Elenco per i LOBs (large objects)"
+    }
   },
   "archiveWizard": {
     "selectConnection": "Seleziona connessione",

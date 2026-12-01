@@ -26,7 +26,9 @@ import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.newScope;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -66,9 +68,22 @@ class StructureTest {
                 .body("dbName", equalTo("Sample Database"))
                 .body("archiver", equalTo("Hartwig Thomas"))
                 .body("archivalDate", equalTo("2018-02-01"))
+                .body("databaseProduct", equalTo("Fictitious SIARD database"))
+                .body("connection", equalTo("jdbc:siard:sample"))
+                .body("databaseUser", equalTo("SampleUser"))
                 .body("schemas", hasSize(1))
                 .body("schemas[0].index", equalTo(0))
                 .body("schemas[0].name", equalTo("SampleSchema"));
+    }
+
+    @Test
+    void fieldMissingInTheArchiveIsNull() throws IOException {
+        String archive = open(fixture("sample.siard"));
+
+        get(scope, archive).then()
+                .statusCode(200)
+                .body("$", hasKey("lobFolder"))
+                .body("lobFolder", nullValue());
     }
 
     @Test

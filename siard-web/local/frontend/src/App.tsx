@@ -5,7 +5,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { ThemeProvider } from "@mui/material/styles";
-import { Link, Outlet, Route, Routes } from "react-router";
+import { Link, Outlet, Route, Routes, useMatch } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
 import { theme } from "@siard-web/shared";
@@ -20,6 +20,8 @@ import ArchiveWizardLayout from "./wizard/ArchiveWizardLayout";
 
 function Layout({ navigation }: { navigation: boolean }) {
   const { t } = useTranslation();
+  // the archive browser uses the full window width, as in the desktop app; other pages stay narrow
+  const fullWidth = useMatch("/archives/*") !== null;
   return (
     <>
       <AppBar position="static" elevation={0}>
@@ -39,6 +41,7 @@ function Layout({ navigation }: { navigation: boolean }) {
         </Toolbar>
       </AppBar>
       <Container
+        maxWidth={fullWidth ? false : "lg"}
         sx={{
           py: 3,
           display: "flex",

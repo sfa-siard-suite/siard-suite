@@ -8,6 +8,7 @@ import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
+import { PaneTitle } from "./PaneTitle";
 
 /** A view's query and columns; views have no rows in a SIARD archive. */
 export function ViewView({ archiveId }: { archiveId: string }) {
@@ -23,9 +24,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
   useReportError(view.error);
   return (
     <>
-      <Typography variant="h6" component="h2">
-        {view.data?.name}
-      </Typography>
+      <PaneTitle>{view.data?.name}</PaneTitle>
       {view.data?.query && (
         <Typography
           component="pre"

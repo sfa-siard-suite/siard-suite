@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "@mui/material/styles";
+import { theme } from "../theme";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { vi } from "vitest";
@@ -38,21 +40,23 @@ export function renderBrowser(below = "", onUnauthorized = () => {}) {
     defaultOptions: { queries: { retry: false } },
   });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[`/archives/${ARCHIVE_ID}${below}`]}>
-        <Routes>
-          <Route
-            path="archives/:archiveId/*"
-            element={
-              <ArchiveBrowser
-                archiveId={ARCHIVE_ID}
-                onUnauthorized={onUnauthorized}
-              />
-            }
-          />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ThemeProvider theme={theme}>
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[`/archives/${ARCHIVE_ID}${below}`]}>
+          <Routes>
+            <Route
+              path="archives/:archiveId/*"
+              element={
+                <ArchiveBrowser
+                  archiveId={ARCHIVE_ID}
+                  onUnauthorized={onUnauthorized}
+                />
+              }
+            />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ThemeProvider>,
   );
 }
 
@@ -65,6 +69,22 @@ export const VIEW1 = {
     { index: 0, name: "CINTEGER", type: "INTEGER" },
     { index: 1, name: "CVARCHAR", type: "VARCHAR(256)" },
   ],
+};
+
+/** The metadata of sample.siard (siard-api test resources), as the archive API returns it. */
+export const SAMPLE_METADATA = {
+  dbName: "Sample Database",
+  description: "SIARD File generated using the SIARD API",
+  dataOwner: "Public",
+  dataOriginTimespan: "August 2016",
+  archiver: "Hartwig Thomas",
+  archiverContact: "info@enterag.ch",
+  archivalDate: "2018-02-01",
+  version: "2.2",
+  databaseProduct: "Fictitious SIARD database",
+  connection: "jdbc:siard:sample",
+  databaseUser: "SampleUser",
+  lobFolder: null,
 };
 
 const text = (value: string) => ({ type: "text", value, truncated: false });
@@ -84,10 +104,7 @@ export function archiveHandler(
     if (path === BASE) {
       return [
         200,
-        {
-          dbName: "Sample Database",
-          schemas: [{ index: 0, name: "SampleSchema" }],
-        },
+        { ...SAMPLE_METADATA, schemas: [{ index: 0, name: "SampleSchema" }] },
       ];
     }
     if (path === `${BASE}/schemas/0`) {

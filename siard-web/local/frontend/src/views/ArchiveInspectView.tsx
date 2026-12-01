@@ -50,7 +50,18 @@ export default function ArchiveInspectView() {
     );
   }
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+    // fills the page below the app bar (height 0 + grow: its content does not stretch the page), so the
+    // browser fits the window and scrolls inside, as in the desktop app; small windows scroll the page
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        flexGrow: 1,
+        height: 0,
+        minHeight: 400,
+      }}
+    >
       <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
         <Button variant="outlined" onClick={() => void close()}>
           {t("inspect.close")}

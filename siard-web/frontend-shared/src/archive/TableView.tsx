@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
+import { PaneTitle } from "./PaneTitle";
 import { type Match, TableSearch } from "./TableSearch";
 
 type CellDto = components["schemas"]["CellDto"];
@@ -124,15 +125,16 @@ function TableContent({
 
   return (
     <>
-      <Typography variant="h6" component="h2">
-        {table.data?.name}
-      </Typography>
+      <PaneTitle>{table.data?.name}</PaneTitle>
       <Typography variant="body2" sx={{ mb: 1 }}>
         {t("tableContainer.labelNumberOfRows")}:{" "}
         <span data-testid="row-count">{table.data?.rows}</span>
       </Typography>
       <TableSearch path={path} match={match} onMatch={showMatch} />
       <DataGrid
+        // fills the content pane below the title and search and scrolls its rows inside, so the
+        // column headers and the paging stay visible
+        sx={{ flex: 1, minHeight: 300 }}
         rows={gridRows}
         columns={columns}
         loading={rows.isLoading}

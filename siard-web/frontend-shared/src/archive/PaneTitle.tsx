@@ -1,0 +1,25 @@
+import Typography from "@mui/material/Typography";
+import type { ReactNode } from "react";
+
+/**
+ * The title of the browser's content pane, underlined across the pane like the desktop's header
+ * bar. Its negative side margins match the pane's side padding (3).
+ */
+export function PaneTitle({ children }: { children: ReactNode }) {
+  return (
+    <Typography
+      variant="h6"
+      component="h2"
+      sx={{
+        mx: -3,
+        px: 3,
+        pb: 1.25,
+        mb: 3,
+        borderBottom: 2,
+        borderColor: "border.pane",
+      }}
+    >
+      {children}
+    </Typography>
+  );
+}
