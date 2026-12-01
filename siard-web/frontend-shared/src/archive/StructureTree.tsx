@@ -8,24 +8,33 @@ import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
 
+type ArchiveDto = components["schemas"]["ArchiveDto"];
 type SchemaRef = components["schemas"]["SchemaRef"];
 
 /**
- * The database, then the schemas with their tables and views; the links start at the browser's
- * mount point, and the database links to the mount point itself (its metadata view).
+ * The database, then the schemas with their tables and views, then the users, roles and privileges;
+ * the links start at the browser's mount point, and the database links to the mount point itself
+ * (its metadata view). Lists with count 0 get no entry.
  */
 export function StructureTree({
   archiveId,
   mountPath,
-  dbName,
-  schemas,
+  archive,
 }: {
   archiveId: string;
   /** Absolute, ending in "/": a relative link would be resolved against the current page. */
   mountPath: string;
-  dbName?: string;
-  schemas: SchemaRef[];
+  /** The archive metadata response; undefined while it loads. */
+  archive?: ArchiveDto;
 }) {
+  const { t } = useTranslation();
+  const dbName = archive?.dbName;
+  const schemas = archive?.schemas ?? [];
+  const accessEntries = [
+    { kind: "users", count: archive?.userCount ?? 0 },
+    { kind: "roles", count: archive?.roleCount ?? 0 },
+    { kind: "privileges", count: archive?.privilegeCount ?? 0 },
+  ] as const;
   return (
     <List dense>
       {dbName !== undefined && (
@@ -47,6 +56,21 @@ export function StructureTree({
           schema={schema}
         />
       ))}
+      {accessEntries
+        .filter((entry) => entry.count > 0)
+        .map((entry) => (
+          <ListItemButton
+            key={entry.kind}
+            component={NavLink}
+            to={`${mountPath}${entry.kind}`}
+          >
+            <ListItemText
+              primary={t(`archive.access.${entry.kind}.tree`, {
+                count: entry.count,
+              })}
+            />
+          </ListItemButton>
+        ))}
     </List>
   );
 }

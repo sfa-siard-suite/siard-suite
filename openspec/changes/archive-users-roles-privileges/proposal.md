@@ -26,5 +26,6 @@ Out of scope: editing, effective users through roles (role grants appear as priv
 
 - `siard-web/backend-core`: `ArchiveDtos`, `ArchiveResource` (three endpoints, three counts), the committed OpenAPI description and tests.
 - `siard-web/local`: its generated OpenAPI description picks up the new paths and fields; no code change.
-- `siard-web/frontend-shared`: `StructureTree.tsx`, `ArchiveBrowser.tsx` (routes), a new access-list view (data grid with quick filter), i18n (de/fr/it/en), the generated API types and tests.
+- `siard-web/frontend-shared`: `StructureTree.tsx`, `ArchiveBrowser.tsx` (routes), the new `AccessListView.tsx` (data grid with quick filter), the grid's localisation moved from `TableView.tsx` into `gridLocale.ts`, i18n (de/fr/it/en), the generated API types, tests and their data (`test/accessLists.ts`).
+- `docs/sad`: the new `web-app-differences-from-desktop.md` with this change's two differences, linked from section 1.1 of `software-architecture-documentation.md`.
 - No new dependencies. Browser UI and plain Java, so no platform-specific behaviour on Windows, macOS or Linux.

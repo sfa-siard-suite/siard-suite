@@ -105,9 +105,9 @@ Below the schemas, the structure tree of the shared browse views SHALL list "Use
 - **THEN** the grid shows no row and the text `No results found.`
 
 #### Scenario: Archive no longer open
-- **GIVEN** the privileges table is shown
-- **WHEN** a request of the browse views is answered 404
-- **THEN** the views show the message that the archive is not or no longer open and no privilege row remains visible
+- **GIVEN** the browse views are mounted at `/archives/a1/privileges`
+- **WHEN** the privileges request is answered 404
+- **THEN** the views show the message that the archive is not or no longer open and no privilege row is shown
 
 #### Scenario: Session lost
 - **GIVEN** the browse views are mounted with a host callback for a lost session
