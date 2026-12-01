@@ -28,7 +28,11 @@ rules:
       use credential/input-security scenarios instead (e.g. no credential leakage
       in logs or output, rejection of malformed input). For the local web app
       (no roles, per-launch session), the authorization scenario is the
-      missing or invalid session case. Never omit it.
+      missing or invalid session case. Never omit it. For a UI page, the session
+      case is: the page's API request is answered 401, the page shows the session
+      warning and no data, and no launch token appears in the address bar or in
+      any request. For a storage or persistence requirement, it is the API that
+      reads the data answering 401 without the data.
     - >-
       Every GIVEN/WHEN/THEN must be measurable: write "returns 201", not "the
       system works correctly".
@@ -42,7 +46,14 @@ rules:
       A task that removes or replaces existing tests must first record a
       coverage-equivalence matrix in design.md (each removed assertion -> its
       replacement), and the removal is a separate task that needs the user's
-      explicit approval.
+      explicit approval. Before writing the matrix, search unit, backend and e2e
+      tests (`src/**/*.test.tsx`, `e2e/`, backend tests) for assertions on the
+      replaced behaviour and list every hit.
+  design:
+    - >-
+      A new local-web page reuses the layout elements of its sibling pages
+      (footer or action bar, home or back navigation, the same icon for the same
+      action) unless the design says why not.
 
 # Per-operation guidance (optional)
 # Guidance for how apply and archive should be conducted.
