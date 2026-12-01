@@ -111,7 +111,7 @@ siard-web/remote/
 
 ### D6 Container image
 
-Quarkus' standard `Dockerfile.jvm` (base `registry.access.redhat.com/ubi9/openjdk-21-runtime`, non-root user 185, fast-jar layout), with `JAVA_OPTS_APPEND` carrying `siardApiJvmArgs`. Built after `quarkusBuild` with `docker build -f src/main/docker/Dockerfile.jvm`. Runs on OpenShift (arbitrary UID, group 0 permissions come with the base image) and on a VM with Docker or Podman.
+Quarkus' standard `Dockerfile.jvm` (base `registry.access.redhat.com/ubi9/openjdk-21-runtime`, non-root user 185, fast-jar layout), with `JAVA_OPTS_APPEND` carrying `siardApiJvmArgs`. Built after `quarkusBuild` with `docker build -f src/main/docker/Dockerfile.jvm`. *Implemented:* the base image's `run-java.sh` logs its `java … -jar /deployments/quarkus-run.jar` command and `running in /deployments` before the app starts. That is the image's fixed directory, not a host path, so "No server paths exposed" covers only the log the app writes; the start script is kept for its container-aware JVM memory and GC settings. Runs on OpenShift (arbitrary UID, group 0 permissions come with the base image) and on a VM with Docker or Podman.
 
 *Alternative:* the `quarkus-container-image-jib` extension builds without Docker but adds a build dependency and plugin configuration; the Dockerfile keeps the platform decision open and is the Quarkus default. The build itself (Gradle) runs on Windows, macOS and Linux; the image is Linux only, which is fine for a server.
 
