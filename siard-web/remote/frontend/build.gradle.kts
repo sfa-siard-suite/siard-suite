@@ -78,14 +78,16 @@ val playwrightInstall = tasks.register<NpxTask>("playwrightInstall") {
     args.set(listOf("install", "chromium"))
 }
 
+// JVM flags siard-api needs, defined once in siard-web/build.gradle.kts for all web modules
+@Suppress("UNCHECKED_CAST")
+val siardJvmArgs = extra["siardApiJvmArgs"] as List<String>
+
 tasks.register<NpmTask>("e2eTest") {
     description = "Runs the Playwright smoke test against the packaged backend."
     group = "verification"
     dependsOn(playwrightInstall, ":siard-web:remote:backend:quarkusBuild")
     args.set(listOf("run", "e2e"))
     val backend = project(":siard-web:remote:backend")
-    @Suppress("UNCHECKED_CAST")
-    val siardJvmArgs = extra["siardApiJvmArgs"] as List<String>
     environment.putAll(mapOf(
         "E2E_JAVA" to File(System.getProperty("java.home"), "bin/java").path,
         "E2E_APP_JAR" to backend.layout.buildDirectory.file("quarkus-app/quarkus-run.jar").get().asFile.path,
