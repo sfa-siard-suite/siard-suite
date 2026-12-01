@@ -344,3 +344,29 @@ test("Home in the footer returns to the start page without opening anything", as
   ).toBeInTheDocument();
   expect(requests.some((request) => request.method === "POST")).toBe(false);
 });
+
+test.each([
+  [500, en.open.loadError],
+  [401, en.session.missing],
+])(
+  "Home returns to the start page after a %i answer to the list",
+  async (status, text) => {
+    const requests = stubRoutes({
+      "GET /api/recent-files": [status, { status }],
+    });
+    renderAt("/open");
+    await screen.findByText(text);
+
+    fireEvent.click(screen.getByRole("button", { name: en.open.home }));
+
+    expect(
+      await screen.findByRole("region", { name: "SIARD" }),
+    ).toBeInTheDocument();
+    expect(requests.some((request) => request.method === "POST")).toBe(false);
+    expect(window.location.search).toBe("");
+    for (const request of requests) {
+      expect(request.url.href).not.toMatch(/token/i);
+      expect(request.body).not.toMatch(/token/i);
+    }
+  },
+);

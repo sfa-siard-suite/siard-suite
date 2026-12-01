@@ -64,6 +64,18 @@ class SqliteRecentFileStoreTest {
     }
 
     @Test
+    void entriesSurviveReopeningTheDatabase() {
+        Path one = tempDir.resolve("one.siard");
+        store.record(one);
+
+        // a new store on the same file stands for a restarted agent
+        SqliteRecentFileStore restarted =
+                new SqliteRecentFileStore(new AppDatabase(tempDir.resolve("siard-suite.db")), clock);
+
+        assertEquals(List.of(one.toString()), restarted.list().stream().map(RecentFile::path).toList());
+    }
+
+    @Test
     void twelveEntriesAreKept() {
         for (int i = 0; i < 12; i++) {
             store.record(tempDir.resolve("file" + i + ".siard"));

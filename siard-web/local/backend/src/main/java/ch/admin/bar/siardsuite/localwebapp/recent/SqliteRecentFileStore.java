@@ -49,6 +49,7 @@ public class SqliteRecentFileStore implements RecentFileStore {
             try (PreparedStatement statement = database.connection().prepareStatement(
                     "SELECT id, path, opened_at FROM recent_files ORDER BY opened_at DESC, id DESC");
                  ResultSet rows = statement.executeQuery()) {
+
                 List<RecentFile> files = new ArrayList<>();
                 while (rows.next()) {
                     Path path = Path.of(rows.getString("path"));
