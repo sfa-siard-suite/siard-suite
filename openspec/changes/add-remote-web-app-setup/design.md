@@ -102,7 +102,7 @@ siard-web/remote/
 ```
 
 - Backend dependencies: `backend-core`, `quarkus-rest`, `-rest-jackson`, `-smallrye-health`, `-smallrye-openapi`, `-arc`, the Quarkus BOM (advisory) and the JAXB/activation `strictly()` pins (restructure R2). No `siard-cmd`, no drivers. Tests and launchers use `extra["siardApiJvmArgs"]`.
-- `SpaFallback` is copied, not shared: its exclusions differ per app (`/launch` is local), and it is about ten lines.
+- `SpaFallback` stays per app (each registers its own router handler), but the rule for which paths are client routes is shared in the core (`ClientRoutes`); each app passes its own server paths (`/launch` is local).
 - No `jpackage`/`runtime` plugin: the deliverable is the Quarkus fast-jar in a container.
 - `quarkus.http.host=0.0.0.0`, `quarkus.http.port=8080`. `/q/openapi` and Swagger UI are off in prod; the OpenAPI description is still written at build time for `openApiCheck`. *Implemented:* Quarkus serves `/q/openapi` in prod by default, so `%prod.quarkus.smallrye-openapi.enabled=false` is set; Swagger UI is off by its default.
 - *Implemented:* the Quarkus plugin is declared once with `apply false` in `siard-web/build.gradle.kts`: with three sibling projects applying it, its shared build service fails across their classloaders.
