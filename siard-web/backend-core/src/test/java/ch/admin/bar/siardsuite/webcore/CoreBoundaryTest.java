@@ -17,12 +17,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
- * Spec requirements "Backend core carries no archiving or driver code" and "Backend core carries
- * no local-agent code" (design R3).
+ * Spec requirements "Backend core carries no archiving or driver code", "Backend core carries
+ * no local-agent code" (design R3) and "Backend core carries no remote-app code".
  */
 class CoreBoundaryTest {
 
-    private static final String LOCAL_PACKAGE = "ch.admin.bar.siardsuite.localwebapp";
+    private static final List<String> APP_PACKAGES =
+            List.of("ch.admin.bar.siardsuite.localwebapp", "ch.admin.bar.siardsuite.remotewebapp");
 
     @Test
     void noJdbcDriverIsRegistered() {
@@ -33,7 +34,7 @@ class CoreBoundaryTest {
     }
 
     @Test
-    void coreClassesDoNotReferenceTheLocalPackage() throws IOException {
+    void coreClassesDoNotReferenceAnAppPackage() throws IOException {
         String classesDirs = System.getProperty("webcore.classesDirs");
         List<Path> classFiles = new ArrayList<>();
         for (String dir : classesDirs.split(File.pathSeparator)) {
@@ -48,8 +49,10 @@ class CoreBoundaryTest {
         for (Path classFile : classFiles) {
             // class references are stored in internal form, string constants in dotted form
             String content = new String(Files.readAllBytes(classFile), StandardCharsets.ISO_8859_1);
-            assertFalse(content.contains(LOCAL_PACKAGE.replace('.', '/')) || content.contains(LOCAL_PACKAGE),
-                    classFile + " references " + LOCAL_PACKAGE);
+            for (String appPackage : APP_PACKAGES) {
+                assertFalse(content.contains(appPackage.replace('.', '/')) || content.contains(appPackage),
+                        classFile + " references " + appPackage);
+            }
         }
     }
 }

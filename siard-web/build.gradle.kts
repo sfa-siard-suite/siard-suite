@@ -4,6 +4,9 @@
 plugins {
     base
     alias(libs.plugins.node.gradle)
+    // loaded once here for all web modules: with the plugin loaded per module, its shared build
+    // service fails across the classloaders of three sibling projects (core, local, remote)
+    alias(libs.plugins.quarkus) apply false
 }
 
 // Node is downloaded by the build, so no local Node installation is required. The version comes from
@@ -31,6 +34,19 @@ subprojects {
         "--add-opens=java.xml/com.sun.org.apache.xalan.internal.xsltc.trax=ALL-UNNAMED",
         "--add-opens=java.base/java.lang=ALL-UNNAMED"
     )
+
+    // What must never be on the runtime classpath of the core (verifyCoreBoundary) or the remote
+    // backend (verifyRemoteBoundary), kept in one place so the two checks cannot drift
+    // (web-module-boundaries; remote web app design D7). Project path prefixes:
+    extra["webForbiddenProjects"] = listOf(":siard-cmd", ":jdbc-", ":siard-web:local")
+    // JDBC driver groups: PostgreSQL, MySQL, MS SQL Server, MariaDB, DB2, the DB2 license jar, MS Access
+    extra["webForbiddenDriverGroups"] = setOf(
+        "org.postgresql", "com.mysql", "com.microsoft.sqlserver", "org.mariadb.jdbc", "com.ibm.db2",
+        "com.mysitex.sx.lib", "com.healthmarketscience.jackcess"
+    )
+    extra["webForbiddenDriverGroupPrefixes"] = listOf("com.oracle")
+    // the DB2 and Oracle drivers are local jar files in jdbc-db2/lib and jdbc-oracle/lib, not modules
+    extra["webForbiddenDriverJarNames"] = Regex("^(ojdbc|db2jcc).*\\.jar$")
 
     // Every Quarkus module writes its OpenAPI description to build/openapi (store-schema-directory)
     // as a side effect of the augmentation, which the Quarkus plugin does not declare as an output:

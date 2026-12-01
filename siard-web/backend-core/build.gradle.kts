@@ -113,14 +113,14 @@ tasks.register("openApiUpdate") {
 }
 
 // Boundary of the core (design R3): a server built on the core must not be able to open database
-// connections, and must not inherit the local agent's code. Fails with the offending coordinates.
-val forbiddenGroups = setOf(
-    "org.postgresql", "com.mysql", "com.microsoft.sqlserver", "org.mariadb.jdbc", "com.ibm.db2",
-    "com.mysitex.sx.lib", // DB2 license jar
-    "com.healthmarketscience.jackcess" // MS Access
-)
-// the DB2 and Oracle drivers are local jar files in jdbc-db2/lib and jdbc-oracle/lib, not modules
-val forbiddenJarNames = Regex("^(ojdbc|db2jcc).*\\.jar$")
+// connections, and must not inherit a web app's code. Fails with the offending coordinates. The
+// forbidden lists are shared with the remote backend's verifyRemoteBoundary (siard-web/build.gradle.kts).
+@Suppress("UNCHECKED_CAST")
+val forbiddenProjects = extra["webForbiddenProjects"] as List<String> + ":siard-web:remote"
+@Suppress("UNCHECKED_CAST")
+val forbiddenGroups = extra["webForbiddenDriverGroups"] as Set<String>
+val forbiddenGroupPrefixes = extra["webForbiddenDriverGroupPrefixes"] as List<*>
+val forbiddenJarNames = extra["webForbiddenDriverJarNames"] as Regex
 
 val verifyCoreBoundary = tasks.register("verifyCoreBoundary") {
     description = "Fails if siard-cmd, a jdbc-* module, a web app or a JDBC driver is on the core's runtime classpath."
@@ -131,17 +131,12 @@ val verifyCoreBoundary = tasks.register("verifyCoreBoundary") {
         val offending = mutableListOf<String>()
         runtimeClasspath.get().incoming.resolutionResult.allComponents.forEach { component ->
             when (val id = component.id) {
-                is ProjectComponentIdentifier -> {
-                    val path = id.projectPath
-                    if (path == ":siard-cmd" || path.startsWith(":jdbc-") || path.startsWith(":siard-web:local")) {
-                        offending += "project $path"
-                    }
-                }
-                is ModuleComponentIdentifier -> {
-                    if (id.group in forbiddenGroups || id.group.startsWith("com.oracle")) {
+                is ProjectComponentIdentifier ->
+                    if (forbiddenProjects.any { id.projectPath.startsWith(it) }) offending += "project ${id.projectPath}"
+                is ModuleComponentIdentifier ->
+                    if (id.group in forbiddenGroups || forbiddenGroupPrefixes.any { id.group.startsWith(it as String) }) {
                         offending += id.displayName
                     }
-                }
             }
         }
         runtimeClasspath.get().files.filter { forbiddenJarNames.matches(it.name) }
@@ -160,7 +155,7 @@ tasks.named("check") {
 }
 
 tasks.test {
-    // the compiled main classes, scanned by CoreBoundaryTest for references to the local app
+    // the compiled main classes, scanned by CoreBoundaryTest for references to the web apps
     systemProperty("webcore.classesDirs", sourceSets.main.get().output.classesDirs.asPath)
     // the archive fixtures are read in place, never copied (design D13)
     systemProperty("siard.testfiles", project(":siard-api").file("src/test/resources/testfiles").absolutePath)
