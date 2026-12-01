@@ -78,11 +78,14 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('siard-web/package-lock.json') }}
       # lint/typecheck/unit tests only run on Linux: a Windows checkout has CRLF line endings
       # and the Prettier check fails on every file; macOS and Windows only run the e2e tests
-      - name: Check web modules (core, shared frontend, local app)
+      - name: Check web modules (core, shared frontend, local and remote app)
         if: runner.os == 'Linux'
         run: ./gradlew :siard-web:check
-      - name: Run Playwright browser tests
+      - name: Run Playwright browser tests (local app)
         run: ./gradlew :siard-web:local:e2eTest
+      - name: Run Playwright browser tests (remote app)
+        if: success() || failure()
+        run: ./gradlew :siard-web:remote:e2eTest
       - name: Upload browser reports and screenshots
         if: always()
         uses: actions/upload-artifact@v6
@@ -91,6 +94,8 @@ jobs:
           path: |
             siard-web/local/frontend/playwright-report/
             siard-web/local/frontend/test-results/
+            siard-web/remote/frontend/playwright-report/
+            siard-web/remote/frontend/test-results/
           retention-days: 7
           if-no-files-found: warn
 
