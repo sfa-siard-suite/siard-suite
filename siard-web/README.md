@@ -7,7 +7,8 @@ The browser-based SIARD Suite apps and the code they share.
 | Path | Gradle project | npm package | Contents |
 |---|---|---|---|
 | `local/` | `:siard-web:local` (`backend`, `frontend`) | `@siard-web/local` | The local web app, see [`local/README.md`](local/README.md) |
-| `backend-core/` | `:siard-web:backend-core` | – | Shared Quarkus library: error format (`ProblemDetail`, `ProblemException`), archive registry and archive API (`/api/archives/**`) |
+| `remote/` | `:siard-web:remote` (`backend`, `frontend`) | `@siard-web/remote` | The server-hosted web app, see [`remote/README.md`](remote/README.md) |
+| `backend-core/` | `:siard-web:backend-core` | – | Shared Quarkus library: error format (`ProblemDetail`, `ProblemException`), archive registry and archive API (`/api/archives/**`), the Fetch Metadata rule (`FetchMetadata`), and the test fixture `SharedApiDescriptionTestBase` |
 | `frontend-shared/` | `:siard-web:frontend-shared` | `@siard-web/shared` | Shared frontend sources: theme, fonts, i18n, `createApiClient<Paths>()`, test helpers |
 
 `siard-web/` is also the npm workspace root: one Node version (`.nvmrc`), one `package-lock.json`,
@@ -49,7 +50,8 @@ An app provides:
 
 1. **One `ScopeResolver` bean** that maps each `/api/archives/**` request to an `ArchiveScope`
    (none: `401`). There is no default, so an app without one fails at startup. Locally,
-   `LocalScopeResolver` returns one fixed scope per agent instance.
+   `LocalScopeResolver` returns one fixed scope per agent instance; remotely,
+   `RemoteScopeResolver` returns the scope named by the browser session's scope cookie.
 2. **A way to obtain archive files** (a picker locally, an upload remotely), calling
    `register(scope, path, onRelease)` for each and passing the returned id to the frontend.
    `register` throws `IOException` for a file that is not a SIARD archive and
@@ -58,7 +60,7 @@ An app provides:
    uploaded copy). It runs exactly once on every path: failed registration, `DELETE`, idle
    eviction and shutdown. It must not throw or call back into the registry.
 
-Configuration (defaults, listed in the local app's `application.properties`):
+Configuration (defaults, listed in each app's `application.properties`):
 
 | Property | Default | Meaning |
 |---|---|---|
@@ -75,9 +77,9 @@ Configuration (defaults, listed in the local app's `application.properties`):
 generates its types from it. Each app's own description must contain the `/api/archives/**` paths
 and their schemas unchanged (checked by a test in the app). After changing the shared API, run
 
-    ./gradlew :siard-web:backend-core:openApiUpdate :siard-web:local:backend:openApiUpdate
+    ./gradlew :siard-web:backend-core:openApiUpdate :siard-web:local:backend:openApiUpdate :siard-web:remote:backend:openApiUpdate
 
-and commit both `openapi.yaml` files. `openApiCheck`, part of each module's `check`, fails while
+and commit the three `openapi.yaml` files. `openApiCheck`, part of each module's `check`, fails while
 one is out of date.
 
 ## Checks
@@ -86,13 +88,21 @@ one is out of date.
 
 runs the checks of `backend-core`, `frontend-shared` and every web app, including the boundary checks:
 
-- `verifyCoreBoundary` fails when `siard-cmd`, a `jdbc-*` module, a web app or a JDBC driver is on
-  the core's runtime classpath, and lists the offending projects, modules or jars.
+- `verifyCoreBoundary` (backend-core) fails when `siard-cmd`, a `jdbc-*` module, a web app
+  (`:siard-web:local*`, `:siard-web:remote*`) or a JDBC driver is on the core's runtime classpath,
+  and lists the offending projects, modules or jars. (A project dependency of the core on an app's
+  backend already fails earlier, as a task cycle naming that project.)
 - `CoreBoundaryTest` fails when a JDBC driver is registered in the core's tests or a compiled core
-  class references the local app's package (`ch.admin.bar.siardsuite.localwebapp`).
+  class references an app's package (`ch.admin.bar.siardsuite.localwebapp`,
+  `ch.admin.bar.siardsuite.remotewebapp`).
+- `verifyRemoteBoundary` (remote backend) fails when `siard-cmd`, a `jdbc-*` module, the local app or
+  a JDBC driver is on the remote backend's runtime classpath. It reads the same forbidden lists as
+  `verifyCoreBoundary` (`siard-web/build.gradle.kts`). `RemoteBoundaryTest` fails when a JDBC driver
+  is registered in the remote backend's tests.
 - ESLint (`no-restricted-imports`) fails when a file in `frontend-shared` imports from `local/`,
   `remote/` or an app package.
 - `frontend-shared/src/boundary.test.ts` fails when the shared sources contain `siard_session_` or
   `/launch`.
-- `SharedApiDescriptionTest` (local backend) fails when the local app's description differs from
+- `SharedApiDescriptionTest` (local and remote backend, each a subclass of the core's test fixture
+  `SharedApiDescriptionTestBase`) fails when the app's description differs from
   `backend-core/openapi.yaml` in an `/api/archives/**` path or a schema it references.
