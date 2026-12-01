@@ -155,6 +155,8 @@ export default function OpenView() {
                   <IconButton
                     edge="end"
                     aria-label={t("open.remove", { name: file.fileName })}
+                    // a second click while the DELETE runs would get a 404
+                    disabled={removeEntry.isPending}
                     onClick={() => remove(file.id)}
                   >
                     <DeleteIcon fontSize="small" />
