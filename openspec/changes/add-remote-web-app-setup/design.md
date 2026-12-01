@@ -104,7 +104,7 @@ siard-web/remote/
 - Backend dependencies: `backend-core`, `quarkus-rest`, `-rest-jackson`, `-smallrye-health`, `-smallrye-openapi`, `-arc`, the Quarkus BOM (advisory) and the JAXB/activation `strictly()` pins (restructure R2). No `siard-cmd`, no drivers. Tests and launchers use `extra["siardApiJvmArgs"]`.
 - `SpaFallback` is copied, not shared: its exclusions differ per app (`/launch` is local), and it is about ten lines.
 - No `jpackage`/`runtime` plugin: the deliverable is the Quarkus fast-jar in a container.
-- `quarkus.http.host=0.0.0.0`, `quarkus.http.port=8080`. `/q/openapi` and Swagger UI are off in prod; the OpenAPI description is still written at build time for `openApiCheck`. *Implemented:* Quarkus serves `/q/openapi` in prod by default, so `%prod.quarkus.smallrye-openapi.enable=false` is set; Swagger UI is off by its default.
+- `quarkus.http.host=0.0.0.0`, `quarkus.http.port=8080`. `/q/openapi` and Swagger UI are off in prod; the OpenAPI description is still written at build time for `openApiCheck`. *Implemented:* Quarkus serves `/q/openapi` in prod by default, so `%prod.quarkus.smallrye-openapi.enabled=false` is set; Swagger UI is off by its default.
 - *Implemented:* the Quarkus plugin is declared once with `apply false` in `siard-web/build.gradle.kts`: with three sibling projects applying it, its shared build service fails across their classloaders.
 - *Implemented:* the "Setting through the environment" scenario runs as `environmentTest` (a `Test` task with `SIARD_ARCHIVES_MAX_PER_SCOPE=1`, tag `environment`), the "Invalid setting" one in `quarkusIntTest` against the packaged jar; both are part of `check`.
 - `siard.archives.*` defaults are listed in `application.properties` like in the local app; Quarkus maps them to `SIARD_ARCHIVES_*` environment variables.
@@ -148,7 +148,7 @@ just web-remote-dev  remote: Quarkus localhost:8081  <-- Vite :5174  (opens /)
 ```
 
 - Own dev ports (`%dev.quarkus.http.port=8081`, Vite `5174` with its proxy to `8081`), so both apps can run at the same time. The production port stays `8080` (D5).
-- The recipe opens `http://localhost:5174/`. There is no launch token: the start page itself issues the scope cookie (D1). Chrome and Firefox store `Secure`/`__Host-` cookies on plain `http://localhost`; Safari may not, which `remote/README.md` notes.
+- The recipe opens `http://localhost:5174/`. There is no launch token. In dev mode Vite serves the start page, so the backend issues the scope cookie (D1) with the response to the first proxied request (`/api`, `/q`), not with the page load; a first `/api/archives/**` call therefore answers `401` and sets the cookie. Nothing calls the API yet; the opening-archives change must make the page load reach the backend in dev mode (e.g. a proxied request on startup), or the frontend must retry that first `401` once. The packaged app issues the cookie with the page load as specified. Chrome and Firefox store `Secure`/`__Host-` cookies on plain `http://localhost`; Safari may not, which `remote/README.md` notes.
 - Like `web-dev`, the recipe is a bash script. All developers work on Linux; the requirement to run on Windows, macOS and Linux applies to the products, not to the dev tooling. If a developer on Windows joins, the recipes are reconsidered then.
 
 *Alternative:* only documenting the two commands in the README: two terminals and manual cleanup, which `web-dev` was written to avoid.
