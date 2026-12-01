@@ -1,5 +1,7 @@
 plugins {
     `java-library`
+    // the shared API description test that every app subclasses (remote web app design D7)
+    `java-test-fixtures`
     // only for @QuarkusTest, which needs the plugin's application model (design R4); the core is
     // not an application, so its packaging task is disabled below
     alias(libs.plugins.quarkus)
@@ -42,7 +44,15 @@ dependencies {
     api("jakarta.activation:jakarta.activation-api") { version { strictly("1.2.2") } }
 }
 
+// the JAXB/activation pins above win against the BOM only where they are declared directly, so the
+// fixtures (which apply the BOM) inherit the core's api declarations instead of getting them transitively
+configurations.testFixturesApi { extendsFrom(configurations.api.get()) }
+
 dependencies {
+    testFixturesImplementation(platform(libs.quarkus.bom))
+    testFixturesImplementation("org.junit.jupiter:junit-jupiter-api")
+    testFixturesImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
+
     testImplementation(platform(libs.quarkus.bom))
     testImplementation("io.quarkus:quarkus-junit5")
     testImplementation("io.rest-assured:rest-assured")
