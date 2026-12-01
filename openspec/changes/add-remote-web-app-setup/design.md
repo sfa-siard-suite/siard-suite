@@ -121,6 +121,17 @@ Quarkus' standard `Dockerfile.jvm` (base `registry.access.redhat.com/ubi9/openjd
 - The remote backend gets the `DriverManager.getDrivers()` test the core has.
 - `SharedApiDescriptionTest` moves into `backend-core`'s `testFixtures` as an abstract test taking the two description paths; local and remote each have a one-line subclass. The local test's assertions stay identical (moved, not replaced).
 
+  Coverage equivalence (local `SharedApiDescriptionTest` before → `SharedApiDescriptionTestBase.appDescriptionCarriesTheSharedApi` in `backend-core/src/testFixtures`):
+
+  | Local assertion | Fixture assertion |
+  |---|---|
+  | `assertFalse(corePaths.isEmpty())`: the core describes a `/api/archives` path | same, unchanged |
+  | `assertEquals(corePaths, sharedPaths(app))`: the same set of `/api/archives/**` paths | same, unchanged |
+  | per core path: `assertEquals` of the path item in core and app | same, unchanged |
+  | per schema referenced (transitively) by those paths: `assertEquals` of the schema in core and app | same, unchanged |
+
+  Only the inputs change: the two paths and the app's Gradle path (for the `openApiUpdate` hint) come from the subclass's constructor instead of system properties read inside the test.
+
 ### D8 Tests that need a registered archive
 
 The remote app has no way to register an archive yet. Its tests register through the `ArchiveRegistry` bean directly (`@QuarkusTest`, fixture from `siard.testfiles` like the local backend), with the scope taken from a cookie obtained by `GET /`. No test-only endpoint is shipped.

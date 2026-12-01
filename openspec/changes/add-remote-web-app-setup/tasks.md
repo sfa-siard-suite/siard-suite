@@ -2,9 +2,9 @@
 
 ## 1. Shared backend pieces (local app unchanged)
 
-- [ ] 1.1 Add `FetchMetadata.isFromOwnPage(String)` to `backend-core` (D2), moving the rule and its comment from `RequestFilters.requireOwnPages`, and let the local handler call it; verify a core unit test covers `null`, `same-origin`, `none` (true) and `same-site`, `cross-site` (false), and that the local tests pass unchanged: `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test`
-- [ ] 1.2 Add an abstract shared API description test to `backend-core`'s `testFixtures` taking the core and app description paths (D7), with the assertions of the local `SharedApiDescriptionTest`, and record in design.md D7 a coverage-equivalence matrix (each assertion of the local test -> the fixture assertion that replaces it); verify the matrix lists every assertion and `./gradlew :siard-web:backend-core:check` passes
-- [ ] 1.3 **Needs the user's explicit approval:** replace the local `SharedApiDescriptionTest` body with a subclass of the fixture; verify `./gradlew :siard-web:local:backend:check` passes and a probe (one `/api/archives/**` path edited in `siard-web/local/openapi.yaml`) fails it, then revert the probe
+- [x] 1.1 Add `FetchMetadata.isFromOwnPage(String)` to `backend-core` (D2), moving the rule and its comment from `RequestFilters.requireOwnPages`, and let the local handler call it; verify a core unit test covers `null`, `same-origin`, `none` (true) and `same-site`, `cross-site` (false), and that the local tests pass unchanged: `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test`
+- [x] 1.2 Add an abstract shared API description test to `backend-core`'s `testFixtures` taking the core and app description paths (D7), with the assertions of the local `SharedApiDescriptionTest`, and record in design.md D7 a coverage-equivalence matrix (each assertion of the local test -> the fixture assertion that replaces it); verify the matrix lists every assertion and `./gradlew :siard-web:backend-core:check` passes
+- [x] 1.3 **Needs the user's explicit approval:** replace the local `SharedApiDescriptionTest` body with a subclass of the fixture; verify `./gradlew :siard-web:local:backend:check` passes and a probe (one `/api/archives/**` path edited in `siard-web/local/openapi.yaml`) fails it, then revert the probe
 
 ## 2. Remote module scaffolding
 

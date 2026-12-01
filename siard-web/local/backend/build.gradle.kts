@@ -66,8 +66,8 @@ dependencies {
 
     testImplementation("io.quarkus:quarkus-junit5")
     testImplementation("io.rest-assured:rest-assured")
-    // reads both OpenAPI descriptions in SharedApiDescriptionTest
-    testImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
+    // SharedApiDescriptionTest's base class
+    testImplementation(testFixtures(project(":siard-web:backend-core")))
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
