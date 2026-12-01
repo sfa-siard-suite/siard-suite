@@ -131,13 +131,10 @@ tasks.register("openApiUpdate") {
 }
 
 // Boundary of the remote backend (web-module-boundaries): a server on the internal network must not
-// be able to open database connections. The forbidden lists are shared with verifyCoreBoundary.
+// be able to open database connections. The check is shared with
+// verifyCoreBoundary (siard-web/build.gradle.kts).
 @Suppress("UNCHECKED_CAST")
-val forbiddenProjects = extra["webForbiddenProjects"] as List<String>
-@Suppress("UNCHECKED_CAST")
-val forbiddenGroups = extra["webForbiddenDriverGroups"] as Set<String>
-val forbiddenGroupPrefixes = extra["webForbiddenDriverGroupPrefixes"] as List<*>
-val forbiddenJarNames = extra["webForbiddenDriverJarNames"] as Regex
+val forbiddenDependencies = extra["webForbiddenDependencies"] as (Configuration, List<String>) -> List<String>
 
 val verifyRemoteBoundary = tasks.register("verifyRemoteBoundary") {
     description = "Fails if siard-cmd, a jdbc-* module, the local app or a JDBC driver is on the remote backend's runtime classpath."
@@ -145,23 +142,11 @@ val verifyRemoteBoundary = tasks.register("verifyRemoteBoundary") {
     val runtimeClasspath = configurations.runtimeClasspath
     inputs.files(runtimeClasspath)
     doLast {
-        val offending = mutableListOf<String>()
-        runtimeClasspath.get().incoming.resolutionResult.allComponents.forEach { component ->
-            when (val id = component.id) {
-                is ProjectComponentIdentifier ->
-                    if (forbiddenProjects.any { id.projectPath.startsWith(it) }) offending += "project ${id.projectPath}"
-                is ModuleComponentIdentifier ->
-                    if (id.group in forbiddenGroups || forbiddenGroupPrefixes.any { id.group.startsWith(it as String) }) {
-                        offending += id.displayName
-                    }
-            }
-        }
-        runtimeClasspath.get().files.filter { forbiddenJarNames.matches(it.name) }
-            .forEach { offending += "jar ${it.name}" }
+        val offending = forbiddenDependencies(runtimeClasspath.get(), emptyList())
         if (offending.isNotEmpty()) {
             throw GradleException(
                 "siard-web:remote:backend must not depend on siard-cmd, a jdbc-* module, the local app or a " +
-                    "JDBC driver (web-module-boundaries). Found:\n  " + offending.distinct().joinToString("\n  ")
+                    "JDBC driver (web-module-boundaries). Found:\n  " + offending.joinToString("\n  ")
             )
         }
     }
