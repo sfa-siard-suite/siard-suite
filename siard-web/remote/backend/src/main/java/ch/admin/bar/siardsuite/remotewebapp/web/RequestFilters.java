@@ -10,15 +10,16 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
 /**
- * Router-level handlers that run before static files, REST and {@code /q/*}: every response to a
- * request without a well-formed scope cookie issues one (design D1), and {@code /api/*} requests
- * from other pages are refused (design D2).
+ * Router-level handlers that run before static files, REST and {@code /q/*}: every response outside
+ * {@code /q/*} to a request without a well-formed scope cookie issues one (design D1), and
+ * {@code /api/*} requests from other pages are refused (design D2).
  */
 @ApplicationScoped
 public class RequestFilters {
 
     void register(@Observes Router router) {
-        router.route().order(Integer.MIN_VALUE).handler(this::issueScopeCookie);
+        // not /q/*: health probes never keep a cookie, so each one would get a fresh scope
+        router.routeWithRegex("^(?!/q/).*").order(Integer.MIN_VALUE).handler(this::issueScopeCookie);
         router.route("/api/*").order(Integer.MIN_VALUE + 1).handler(this::requireOwnPages);
     }
 

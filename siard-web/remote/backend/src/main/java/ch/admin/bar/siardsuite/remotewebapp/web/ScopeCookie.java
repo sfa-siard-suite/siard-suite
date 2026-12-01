@@ -28,7 +28,11 @@ public final class ScopeCookie {
         return value != null && WELL_FORMED.matcher(value).matches();
     }
 
-    /** A new cookie with a fresh random value; no Max-Age or Expires, so it ends with the browser session. */
+    /**
+     * A new cookie with a fresh random value; no Max-Age or Expires, so it ends with the browser session.
+     * Lax, not Strict: a link from another site must not arrive without the cookie and replace the scope
+     * of open tabs; {@code /api} is guarded by the Fetch Metadata check instead.
+     */
     static Cookie issue() {
         byte[] value = new byte[BYTES];
         RANDOM.nextBytes(value);
@@ -36,6 +40,6 @@ public final class ScopeCookie {
                 .setPath("/")
                 .setSecure(true)
                 .setHttpOnly(true)
-                .setSameSite(CookieSameSite.STRICT);
+                .setSameSite(CookieSameSite.LAX);
     }
 }

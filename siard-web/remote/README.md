@@ -8,8 +8,8 @@ shows its start screen; opening and browsing archives follow in later changes.
 - **`frontend/`**: React + MUI with the shared theme and i18n of `frontend-shared`, packed into a
   jar under `META-INF/resources`.
 - **Session**: no login yet. Each browser session gets its own archive scope through the random
-  cookie `__Host-siard_scope` (`Secure`, `HttpOnly`, `SameSite=Strict`, ends with the browser
-  session). `/api/*` requests that the browser labels as coming from another page
+  cookie `__Host-siard_scope` (`Secure`, `HttpOnly`, `SameSite=Lax`, ends with the browser
+  session; not set on `/q/*`). `/api/*` requests that the browser labels as coming from another page
   (`Sec-Fetch-Site` other than `same-origin`/`none`) answer `403`.
 - **`openapi.yaml`**: the committed API description; `openApiCheck` (part of `check`) fails when it
   drifts, `./gradlew :siard-web:remote:backend:openApiUpdate` refreshes it.
@@ -28,8 +28,7 @@ app's (`8080`/`5173`), so `just web-dev` can run at the same time.
 
 The scope cookie is `Secure`. Chrome and Firefox store such cookies on plain `http://localhost`;
 Safari may not, so use Chrome or Firefox for development. In dev mode Vite serves the start page,
-so the browser gets the cookie with the first proxied `/api` or `/q` response, not with the page
-load.
+so the browser gets the cookie with the first proxied `/api` response, not with the page load.
 
 Checks and the browser smoke test:
 
@@ -44,7 +43,7 @@ Checks and the browser smoke test:
 
 The image (`registry.access.redhat.com/ubi9/openjdk-21-runtime`) runs as a non-root user and
 listens on port `8080` on all interfaces. It runs on OpenShift/Kubernetes and on a VM with Docker
-or Podman. Health endpoints for probes, answered without a cookie:
+or Podman. Health endpoints for probes, answered without a cookie and setting none:
 
 - liveness: `GET /q/health/live`
 - readiness: `GET /q/health/ready`
