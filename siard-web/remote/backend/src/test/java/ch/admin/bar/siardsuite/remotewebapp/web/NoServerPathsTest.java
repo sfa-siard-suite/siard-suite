@@ -11,7 +11,7 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
-/** Spec requirement "No server paths exposed": responses. The startup log is checked in NoPathsInLogIT. */
+/** Spec requirement "No server paths exposed": responses. The startup log is checked in PackagedAppIT. */
 @QuarkusTest
 class NoServerPathsTest {
 
