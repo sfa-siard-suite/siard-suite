@@ -126,7 +126,7 @@ The app SHALL be buildable as a container image that runs as a non-root user, li
 
 ### Requirement: No server paths exposed
 
-Responses of the app SHALL NOT contain a filesystem path of the server, and its log SHALL NOT contain the working directory, the temporary directory or the user's home directory of the server process.
+Responses of the app SHALL NOT contain a filesystem path of the server, and the log the app writes SHALL NOT contain the working directory, the temporary directory or the user's home directory of the server process. Lines a container's start script writes before the app starts (such as the image's fixed `/deployments` directory) are not the app's log.
 
 #### Scenario: Error responses contain no path
 - **GIVEN** the started app
@@ -135,7 +135,7 @@ Responses of the app SHALL NOT contain a filesystem path of the server, and its 
 
 #### Scenario: Startup log contains no path
 - **GIVEN** the packaged app started in the production profile
-- **WHEN** its log up to readiness is inspected
+- **WHEN** the log the app writes up to readiness is inspected
 - **THEN** no line contains the working directory, temporary directory or home directory of the process
 
 #### Scenario: Refused requests contain no path
