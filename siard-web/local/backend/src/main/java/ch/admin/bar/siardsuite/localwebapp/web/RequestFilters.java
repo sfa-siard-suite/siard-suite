@@ -1,6 +1,7 @@
 package ch.admin.bar.siardsuite.localwebapp.web;
 
 import ch.admin.bar.siardsuite.webcore.error.ProblemDetail;
+import ch.admin.bar.siardsuite.webcore.web.FetchMetadata;
 import ch.admin.bar.siardsuite.localwebapp.agent.AgentPort;
 import ch.admin.bar.siardsuite.localwebapp.agent.LaunchCredentials;
 import io.vertx.core.http.Cookie;
@@ -22,7 +23,7 @@ import jakarta.inject.Inject;
 public class RequestFilters {
 
     public static final String SESSION_COOKIE_PREFIX = "siard_session_";
-    static final String SEC_FETCH_SITE = "Sec-Fetch-Site";
+    static final String SEC_FETCH_SITE = FetchMetadata.SEC_FETCH_SITE;
 
     @Inject
     AgentPort port;
@@ -51,18 +52,9 @@ public class RequestFilters {
         reject(context, ProblemDetail.of(403, "Open SIARD Suite via http://127.0.0.1:" + expectedPort + "/"));
     }
 
-    /*
-     * Cookies are not scoped by port, and for an IP address every port is the same site, so the
-     * SameSite=Strict session cookie also travels with requests from pages on other
-     * 127.0.0.1 ports (another local server, or another user's on a shared terminal server).
-     * Browsers label each request with Sec-Fetch-Site: the agent's own pages send "same-origin",
-     * a page on another port "same-site", a foreign site "cross-site"; "none" is a navigation the
-     * user started. Requests without the header come from non-browser clients, which cannot carry
-     * the user's cookie.
-     */
+    // the rule and its reasoning live in the core (FetchMetadata), shared with the remote app
     private void requireOwnPages(RoutingContext context) {
-        String site = context.request().getHeader(SEC_FETCH_SITE);
-        if (site == null || "same-origin".equals(site) || "none".equals(site)) {
+        if (FetchMetadata.isFromOwnPage(context.request().getHeader(SEC_FETCH_SITE))) {
             context.next();
             return;
         }
