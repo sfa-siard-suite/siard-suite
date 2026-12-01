@@ -30,10 +30,10 @@ Lets the user of the local web app open a SIARD archive on their computer by its
 
 ### Requirement: Inspect workflow
 
-Choosing a `.siard` file in the chooser started from the start page's Open button SHALL open it and navigate to `/archives/{archiveId}`, which shows the archive with the shared archive browse views. A Close action SHALL close the archive and return to `/`.
+Choosing a `.siard` file in the chooser started from the `/open` page, or selecting one of its recent files, SHALL open it and navigate to `/archives/{archiveId}`, which shows the archive with the shared archive browse views. A Close action SHALL close the archive and return to `/`.
 
 #### Scenario: Inspect an archive
-- **GIVEN** a valid local session and the chooser opened from Open
+- **GIVEN** a valid local session and the chooser opened from the `/open` page
 - **WHEN** the user chooses a valid `.siard` file
 - **THEN** the route becomes `/archives/{archiveId}` and the archive's schemas are shown
 - **AND** activating Close sends `DELETE /api/archives/{archiveId}` and the route becomes `/`
@@ -42,7 +42,7 @@ Choosing a `.siard` file in the chooser started from the start page's Open butto
 - **GIVEN** a valid local session
 - **WHEN** the user chooses a file the agent answers with 422 (or 429, or another error), or visits `/archives/{archiveId}` for an archive that was closed or evicted
 - **THEN** an error in the current interface language says the file cannot be opened as a SIARD archive (422), that too many archives are open (429), that the archive could not be opened (other errors), or that it is no longer open
-- **AND** a failed open leaves the user on the start page; on the archive page, a link leads back to `/`
+- **AND** a failed open leaves the user on the `/open` page; on the archive page, a link leads back to `/`
 
 #### Scenario: Inspect without a session
 - **GIVEN** the session of the window is no longer valid
