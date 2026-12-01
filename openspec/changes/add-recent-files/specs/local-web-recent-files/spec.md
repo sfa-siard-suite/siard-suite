@@ -127,6 +127,12 @@ The `/open` route SHALL show a heading, a "Choose file…" action that starts th
 - **THEN** `POST /api/archive-files` is sent with the entry's path in the body and the route becomes `/archives/{archiveId}`
 - **AND** the path appears neither in the address bar nor in any request URL
 
+#### Scenario: Second activation while opening
+- **GIVEN** the `/open` page listing a valid archive
+- **WHEN** the user selects its row and selects it again before `POST /api/archive-files` is answered
+- **THEN** exactly one `POST /api/archive-files` is sent
+- **AND** "Choose file…" and the rows are disabled until the answer arrives
+
 #### Scenario: Open from the chooser
 - **GIVEN** the `/open` page
 - **WHEN** the user activates "Choose file…"

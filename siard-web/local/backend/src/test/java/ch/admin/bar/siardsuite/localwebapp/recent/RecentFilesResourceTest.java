@@ -19,6 +19,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Spec requirements "List recent files" and "Remove a recent file". */
 @QuarkusTest
@@ -66,8 +67,8 @@ class RecentFilesResourceTest {
         // a stored entry, so the 401 body is checked for a path that could leak
         store.record(dir.resolve("persisted.siard"));
 
-        assertUnauthorized(given().get("/api/recent-files"));
-        assertUnauthorized(given().cookie(Sessions.cookieName(), "invalid").get("/api/recent-files"));
+        assertUnauthorized(given().get("/api/recent-files"), "persisted.siard");
+        assertUnauthorized(given().cookie(Sessions.cookieName(), "invalid").get("/api/recent-files"), "persisted.siard");
     }
 
     @Test
@@ -95,17 +96,20 @@ class RecentFilesResourceTest {
         store.record(dir.resolve("customers.siard"));
         long id = store.list().get(0).id();
 
-        assertUnauthorized(given().delete("/api/recent-files/" + id));
-        assertUnauthorized(given().cookie(Sessions.cookieName(), "invalid").delete("/api/recent-files/" + id));
+        assertUnauthorized(given().delete("/api/recent-files/" + id), "customers.siard");
+        assertUnauthorized(given().cookie(Sessions.cookieName(), "invalid").delete("/api/recent-files/" + id),
+                "customers.siard");
 
         authenticated().get("/api/recent-files").then().statusCode(200).body("size()", is(1));
     }
 
-    private void assertUnauthorized(io.restassured.response.Response response) {
+    /** 401 problem details that do not name the recorded file. */
+    private static void assertUnauthorized(io.restassured.response.Response response, String recordedFileName) {
         String body = response.then()
                 .statusCode(401)
                 .contentType("application/problem+json")
                 .extract().asString();
-        assertEquals(-1, body.indexOf(dir.toString()), "no path in the body");
+        // the file name, not the path: JSON escapes Windows backslashes, so a leaked path would not match
+        assertFalse(body.contains(recordedFileName), "no recorded file in the body: " + body);
     }
 }
