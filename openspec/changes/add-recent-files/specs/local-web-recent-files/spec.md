@@ -98,6 +98,12 @@ Recent files SHALL be stored in the same SQLite database as the saved connection
 - **WHEN** the agent starts and `GET /api/recent-files` and `GET /api/connections` are requested
 - **THEN** both answer 200, the recent-files list is empty and the saved connections are unchanged
 
+#### Scenario: Persisted list requires a session
+- **GIVEN** the agent is running and a recorded file is stored in the database
+- **WHEN** `GET /api/recent-files` is requested without a session cookie or with an invalid one
+- **THEN** the response status is 401 with content type `application/problem+json`
+- **AND** the body contains no path of the recorded file
+
 #### Scenario: Store cannot be opened
 - **GIVEN** a configured database path that cannot be created or opened
 - **WHEN** `GET /api/recent-files` is requested with a valid session
@@ -159,6 +165,17 @@ The `/open` page SHALL end with a footer like the archive wizard's that offers a
 - **GIVEN** the `/open` page
 - **WHEN** the user activates "Home" in the footer
 - **THEN** the route becomes `/` and no `POST /api/archive-files` is sent
+
+#### Scenario: Home after a failed list load
+- **GIVEN** the `/open` page whose `GET /api/recent-files` was answered 500
+- **WHEN** the user activates "Home" in the footer
+- **THEN** the route becomes `/` and the start page is shown
+
+#### Scenario: Home without a session
+- **GIVEN** the `/open` page whose session is no longer valid
+- **WHEN** the user activates "Home" in the footer
+- **THEN** the route becomes `/` and no `POST /api/archive-files` is sent
+- **AND** no launch token appears in the address bar or in any request URL or payload
 
 ### Requirement: Remove from list on the open page
 

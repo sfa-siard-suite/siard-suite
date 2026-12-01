@@ -63,8 +63,11 @@ class RecentFilesResourceTest {
 
     @Test
     void listNeedsASession() {
-        unauthorized(given().get("/api/recent-files"));
-        unauthorized(given().cookie(Sessions.cookieName(), "invalid").get("/api/recent-files"));
+        // a stored entry, so the 401 body is checked for a path that could leak
+        store.record(dir.resolve("persisted.siard"));
+
+        assertUnauthorized(given().get("/api/recent-files"));
+        assertUnauthorized(given().cookie(Sessions.cookieName(), "invalid").get("/api/recent-files"));
     }
 
     @Test
@@ -92,13 +95,13 @@ class RecentFilesResourceTest {
         store.record(dir.resolve("customers.siard"));
         long id = store.list().get(0).id();
 
-        unauthorized(given().delete("/api/recent-files/" + id));
-        unauthorized(given().cookie(Sessions.cookieName(), "invalid").delete("/api/recent-files/" + id));
+        assertUnauthorized(given().delete("/api/recent-files/" + id));
+        assertUnauthorized(given().cookie(Sessions.cookieName(), "invalid").delete("/api/recent-files/" + id));
 
         authenticated().get("/api/recent-files").then().statusCode(200).body("size()", is(1));
     }
 
-    private void unauthorized(io.restassured.response.Response response) {
+    private void assertUnauthorized(io.restassured.response.Response response) {
         String body = response.then()
                 .statusCode(401)
                 .contentType("application/problem+json")

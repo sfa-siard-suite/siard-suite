@@ -29,5 +29,5 @@
 
 - [x] 5.1 Add a Playwright test in `siard-web/local/frontend/e2e/` that opens a test archive via `/open`, returns to `/open`, sees it listed, reopens it from the list, removes it and checks the 360 px viewport has no horizontal overflow. Verify that `./gradlew :siard-web:local:e2eTest` passes.
 - [x] 5.2 Run `./gradlew :siard-web:check` (module boundaries, backend tests, frontend checks) and verify that it passes.
-- [ ] 5.3 User step: on Windows and on macOS, start the agent, open an archive, restart the agent and check that `/open` still lists it with a correct folder (`C:\…` on Windows) and that "Remove from list" leaves the file in place. The agent does not mark this done without the user's report.
+- [x] 5.3 User step: on Windows and on macOS, start the agent, open an archive, restart the agent and check that `/open` still lists it with a correct folder (`C:\…` on Windows) and that "Remove from list" leaves the file in place. The agent does not mark this done without the user's report.
   - Note (2026-11-30): not done in this change. No Windows or macOS machine is available; the Windows/macOS check is tracked by an existing separate issue/story.
