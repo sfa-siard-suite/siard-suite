@@ -39,6 +39,7 @@
 5. **`RecentFilesResource`** (`localwebapp/recent`, `/api/recent-files`) has `GET` and `DELETE /{id}`, built like `ConnectionsResource`. Session handling is unchanged: the existing filter covers all `/api/*` paths. Store failures are left to backend-core's `ErrorResponseMapper`, which logs them and answers a generic 500 problem without details, as for connection store errors.
 
 6. **Frontend `OpenView` at `/open`**, routed under `ConnectedLayout` next to `archive`.
+   - While `openArchiveAt` waits for its POST, "Choose file…" and the rows are disabled, so a second click cannot open the archive twice.
    - The open flow (`openArchive`, `openFailure`) moves out of `StartView`. The shared helper `openArchiveAt(path)` POSTs the path and navigates, and both the chooser and row selection use it.
    - The list uses `$api.useQuery("get", "/api/recent-files")` and `useMutation("delete", …)`; a successful delete invalidates the query.
    - The remove icon is the connections list's trash icon (`Delete`), with `aria-label` "Remove {{name}} from list"; the label tells it apart from deleting a connection.
