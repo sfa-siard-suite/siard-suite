@@ -60,7 +60,7 @@
       "connection": "Connection data for archiving",
       "databaseUser": "Database login for archiving",
       "description": "Description of the database",
-      "dataOwner": "Sending body: data databaseOwner before archiving",
+      "dataOwner": "Sending body: data owner before archiving",
       "dataOriginTimespan": "Creation date of the data",
       "archivalDate": "Archive date",
       "archiver": "Database archived by",

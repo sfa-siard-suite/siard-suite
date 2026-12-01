@@ -65,7 +65,7 @@
       "archivalDate": "Data di archiviazione",
       "archiver": "Database archiviato da",
       "archiverContact": "Informazioni di contatto dell'archiver",
-      "lobFolder": "Elenco per i LOBs (large objects)"
+      "lobFolder": "Cartella per i LOB (large objects)"
     }
   },
   "archiveWizard": {
