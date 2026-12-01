@@ -36,17 +36,32 @@ subprojects {
     )
 
     // What must never be on the runtime classpath of the core (verifyCoreBoundary) or the remote
-    // backend (verifyRemoteBoundary), kept in one place so the two checks cannot drift
-    // (web-module-boundaries; remote web app design D7). Project path prefixes:
-    extra["webForbiddenProjects"] = listOf(":siard-cmd", ":jdbc-", ":siard-web:local")
+    // backend (verifyRemoteBoundary), checked by one function so the two checks cannot drift
+    // (web-module-boundaries; remote web app design D7). Takes the runtime classpath and the
+    // project path prefixes the module forbids beyond siard-cmd, the jdbc-* modules and the local
+    // app; returns the offending components, empty if there are none.
+    val forbiddenProjects = listOf(":siard-cmd", ":jdbc-", ":siard-web:local")
     // JDBC driver groups: PostgreSQL, MySQL, MS SQL Server, MariaDB, DB2, the DB2 license jar, MS Access
-    extra["webForbiddenDriverGroups"] = setOf(
+    val forbiddenGroups = setOf(
         "org.postgresql", "com.mysql", "com.microsoft.sqlserver", "org.mariadb.jdbc", "com.ibm.db2",
         "com.mysitex.sx.lib", "com.healthmarketscience.jackcess"
     )
-    extra["webForbiddenDriverGroupPrefixes"] = listOf("com.oracle")
     // the DB2 and Oracle drivers are local jar files in jdbc-db2/lib and jdbc-oracle/lib, not modules
-    extra["webForbiddenDriverJarNames"] = Regex("^(ojdbc|db2jcc).*\\.jar$")
+    val forbiddenJarNames = Regex("^(ojdbc|db2jcc).*\\.jar$")
+    extra["webForbiddenDependencies"] = { runtimeClasspath: Configuration, moreForbiddenProjects: List<String> ->
+        val projects = forbiddenProjects + moreForbiddenProjects
+        val offending = mutableListOf<String>()
+        runtimeClasspath.incoming.resolutionResult.allComponents.forEach { component ->
+            when (val id = component.id) {
+                is ProjectComponentIdentifier ->
+                    if (projects.any { id.projectPath.startsWith(it) }) offending += "project ${id.projectPath}"
+                is ModuleComponentIdentifier ->
+                    if (id.group in forbiddenGroups || id.group.startsWith("com.oracle")) offending += id.displayName
+            }
+        }
+        runtimeClasspath.files.filter { forbiddenJarNames.matches(it.name) }.forEach { offending += "jar ${it.name}" }
+        offending.distinct()
+    }
 
     // Every Quarkus module writes its OpenAPI description to build/openapi (store-schema-directory)
     // as a side effect of the augmentation, which the Quarkus plugin does not declare as an output:

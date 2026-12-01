@@ -114,13 +114,9 @@ tasks.register("openApiUpdate") {
 
 // Boundary of the core (design R3): a server built on the core must not be able to open database
 // connections, and must not inherit a web app's code. Fails with the offending coordinates. The
-// forbidden lists are shared with the remote backend's verifyRemoteBoundary (siard-web/build.gradle.kts).
+// check itself is shared with the remote backend's verifyRemoteBoundary (siard-web/build.gradle.kts).
 @Suppress("UNCHECKED_CAST")
-val forbiddenProjects = extra["webForbiddenProjects"] as List<String> + ":siard-web:remote"
-@Suppress("UNCHECKED_CAST")
-val forbiddenGroups = extra["webForbiddenDriverGroups"] as Set<String>
-val forbiddenGroupPrefixes = extra["webForbiddenDriverGroupPrefixes"] as List<*>
-val forbiddenJarNames = extra["webForbiddenDriverJarNames"] as Regex
+val forbiddenDependencies = extra["webForbiddenDependencies"] as (Configuration, List<String>) -> List<String>
 
 val verifyCoreBoundary = tasks.register("verifyCoreBoundary") {
     description = "Fails if siard-cmd, a jdbc-* module, a web app or a JDBC driver is on the core's runtime classpath."
@@ -128,23 +124,11 @@ val verifyCoreBoundary = tasks.register("verifyCoreBoundary") {
     val runtimeClasspath = configurations.runtimeClasspath
     inputs.files(runtimeClasspath)
     doLast {
-        val offending = mutableListOf<String>()
-        runtimeClasspath.get().incoming.resolutionResult.allComponents.forEach { component ->
-            when (val id = component.id) {
-                is ProjectComponentIdentifier ->
-                    if (forbiddenProjects.any { id.projectPath.startsWith(it) }) offending += "project ${id.projectPath}"
-                is ModuleComponentIdentifier ->
-                    if (id.group in forbiddenGroups || forbiddenGroupPrefixes.any { id.group.startsWith(it as String) }) {
-                        offending += id.displayName
-                    }
-            }
-        }
-        runtimeClasspath.get().files.filter { forbiddenJarNames.matches(it.name) }
-            .forEach { offending += "jar ${it.name}" }
+        val offending = forbiddenDependencies(runtimeClasspath.get(), listOf(":siard-web:remote"))
         if (offending.isNotEmpty()) {
             throw GradleException(
                 "siard-web:backend-core must not depend on siard-cmd, a jdbc-* module, a web app or a " +
-                    "JDBC driver (restructure design R3). Found:\n  " + offending.distinct().joinToString("\n  ")
+                    "JDBC driver (restructure design R3). Found:\n  " + offending.joinToString("\n  ")
             )
         }
     }
