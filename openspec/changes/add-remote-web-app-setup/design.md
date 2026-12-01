@@ -28,16 +28,17 @@ See proposal.md for the motivation and specs for the behaviour. Relevant current
 
 The scope is the cookie value itself: 16 random bytes from `SecureRandom`, base64url without padding (22 chars). A well-formed value (exactly 22 chars of the base64url alphabet) is accepted as the scope; anything else counts as no cookie.
 
-- A Vert.x route handler on every path (order before static files and REST) sets the cookie when the request has no well-formed one. It does not give that request a scope: an API request without the cookie still answers `401` (spec), and the page load that precedes every API call in a browser already got the cookie.
+- A Vert.x route handler on every path except `/q/*` (order before static files and REST) sets the cookie when the request has no well-formed one. Health probes never keep a cookie, so on `/q/*` each probe would get a fresh scope. It does not give that request a scope: an API request without the cookie still answers `401` (spec), and the page load that precedes every API call in a browser already got the cookie.
 - `RemoteScopeResolver` (the app's `ScopeResolver`) reads the well-formed cookie from the request and returns `ArchiveScope` for it, else empty (core answers `401`).
 - Cookie name `__Host-siard_scope`: the `__Host-` prefix makes the browser refuse the cookie unless it is `Secure`, `Path=/` and has no `Domain`, so a sibling subdomain cannot plant or overwrite it. Browsers accept `Secure` cookies on `http://localhost`, so `quarkusDev` works without TLS; on the server TLS ends at a proxy in front of the app (README).
+- `SameSite=Lax`, not `Strict`: a Strict cookie is withheld on a link from another site, so that page load would issue a new cookie and replace the scope of the user's open tabs. Lax additionally sends it only on top-level navigations from other sites; `/api/*` is guarded by the Fetch Metadata check (D2) either way.
 - No `Max-Age`/`Expires`: the scope ends with the browser session. The archives of a scope are closed by the registry's idle timeout.
 
 *Alternatives:* an HMAC-signed value (rejects values the server never issued) needs a secret shared by all instances and adds no protection against guessing 128 random bits; kept for when the scope carries more than an id. A server-side set of issued ids loses every session on restart and grows without bound. Quarkus' own session/OIDC machinery is the later login change.
 
 ### D2 Fetch Metadata check moves into `backend-core` as a predicate
 
-Why a check is needed: the app and other intranet apps share one site, e.g. `siard.bar.admin.ch` and `wiki.bar.admin.ch` both belong to `admin.ch`. `SameSite=Strict` only withholds the cookie from requests of *another site*, so a page of the other app (for example through an XSS bug there) can send a request to our API and the browser attaches the user's scope cookie:
+Why a check is needed: the app and other intranet apps share one site, e.g. `siard.bar.admin.ch` and `wiki.bar.admin.ch` both belong to `admin.ch`. `SameSite` only withholds the cookie from requests of *another site*, so a page of the other app (for example through an XSS bug there) can send a request to our API and the browser attaches the user's scope cookie:
 
 ```
   tab 1: https://siard.bar.admin.ch   (our app, cookie set)
@@ -148,7 +149,7 @@ just web-remote-dev  remote: Quarkus localhost:8081  <-- Vite :5174  (opens /)
 ```
 
 - Own dev ports (`%dev.quarkus.http.port=8081`, Vite `5174` with its proxy to `8081`), so both apps can run at the same time. The production port stays `8080` (D5).
-- The recipe opens `http://localhost:5174/`. There is no launch token. In dev mode Vite serves the start page, so the backend issues the scope cookie (D1) with the response to the first proxied request (`/api`, `/q`), not with the page load; a first `/api/archives/**` call therefore answers `401` and sets the cookie. Nothing calls the API yet; the opening-archives change must make the page load reach the backend in dev mode (e.g. a proxied request on startup), or the frontend must retry that first `401` once. The packaged app issues the cookie with the page load as specified. Chrome and Firefox store `Secure`/`__Host-` cookies on plain `http://localhost`; Safari may not, which `remote/README.md` notes.
+- The recipe opens `http://localhost:5174/`. There is no launch token. In dev mode Vite serves the start page, so the backend issues the scope cookie (D1) with the response to the first proxied `/api` request, not with the page load; a first `/api/archives/**` call therefore answers `401` and sets the cookie. Nothing calls the API yet; the opening-archives change must make the page load reach the backend in dev mode (e.g. a proxied request on startup), or the frontend must retry that first `401` once. The packaged app issues the cookie with the page load as specified. Chrome and Firefox store `Secure`/`__Host-` cookies on plain `http://localhost`; Safari may not, which `remote/README.md` notes.
 - Like `web-dev`, the recipe is a bash script. All developers work on Linux; the requirement to run on Windows, macOS and Linux applies to the products, not to the dev tooling. If a developer on Windows joins, the recipes are reconsidered then.
 
 *Alternative:* only documenting the two commands in the README: two terminals and manual cleanup, which `web-dev` was written to avoid.

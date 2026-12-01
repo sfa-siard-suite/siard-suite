@@ -32,7 +32,7 @@ test("start screen under the CSP, with a scope cookie", async ({ browser }) => {
       name: "__Host-siard_scope",
       httpOnly: true,
       secure: true,
-      sameSite: "Strict",
+      sameSite: "Lax",
     }),
   );
   expect(cspViolations).toEqual([]);

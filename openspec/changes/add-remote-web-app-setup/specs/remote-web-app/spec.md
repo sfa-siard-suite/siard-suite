@@ -8,13 +8,13 @@ Defines the server-hosted SIARD web app for the Swiss Federal Archives' internal
 
 ### Requirement: Anonymous session scope
 
-Every response to a request without a valid scope cookie SHALL set a new scope cookie `__Host-siard_scope` with a random value of at least 128 bits, `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/` and neither `Max-Age` nor `Expires`. A request carrying a well-formed cookie SHALL be served in the scope its value names and SHALL NOT get a new cookie. Archives SHALL be isolated per scope as the archive registry defines.
+Every response outside `/q/*` to a request without a valid scope cookie SHALL set a new scope cookie `__Host-siard_scope` with a random value of at least 128 bits, `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` and neither `Max-Age` nor `Expires`. A request carrying a well-formed cookie SHALL be served in the scope its value names and SHALL NOT get a new cookie. Archives SHALL be isolated per scope as the archive registry defines.
 
 #### Scenario: First request gets a scope cookie
 - **GIVEN** a browser without cookies for the app
 - **WHEN** it requests `GET /`
 - **THEN** the response status is 200
-- **AND** it has a `Set-Cookie` header for `__Host-siard_scope` with `Secure`, `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Max-Age` and no `Expires`
+- **AND** it has a `Set-Cookie` header for `__Host-siard_scope` with `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/`, no `Max-Age` and no `Expires`
 - **AND** the cookie value decodes to at least 16 random bytes
 
 #### Scenario: Existing cookie is kept
@@ -26,6 +26,11 @@ Every response to a request without a valid scope cookie SHALL set a new scope c
 - **GIVEN** two requests to `GET /` without cookies
 - **WHEN** both responses are inspected
 - **THEN** the two `__Host-siard_scope` values differ
+
+#### Scenario: Health probes get no scope cookie
+- **GIVEN** a request without cookies
+- **WHEN** it requests `GET /q/health/live`
+- **THEN** the response has no `Set-Cookie` header for `__Host-siard_scope`
 
 #### Scenario: Malformed cookie is replaced
 - **GIVEN** a request whose `__Host-siard_scope` cookie is empty, too short or contains characters outside the encoding's alphabet

@@ -7,7 +7,7 @@ The Swiss Federal Archives cannot install the local web app on their laptops, so
 ## What Changes
 
 - **New modules `siard-web/remote/backend`** (Quarkus, on `backend-core`) **and `siard-web/remote/frontend`** (React, served by the backend, using theme, i18n and API client from `frontend-shared`), wired into `./gradlew :siard-web:check` and the npm workspace.
-- **Anonymous browser session**: without a login, each browser session gets its own archive scope through a random `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Strict`, no expiry). It is the app's `ScopeResolver`, and OIDC replaces it later.
+- **Anonymous browser session**: without a login, each browser session gets its own archive scope through a random `__Host-` cookie (`Secure`, `HttpOnly`, `SameSite=Lax`, no expiry). It is the app's `ScopeResolver`, and OIDC replaces it later.
 - **Request protection**: API requests sent from another intranet app's page in the same browser are refused (checked with the browser's `Sec-Fetch-Site` header), because the session cookie alone does not separate apps under the same domain. The check moves from the local app into `backend-core` as a reusable predicate, and both apps use it.
 - **Security headers** on every response (CSP, `nosniff`, framing, referrer, HSTS).
 - **Start screen**: the remote app's own start screen with the action "Open SIARD archive", disabled until opening archives is implemented. It uses only the shared theme and i18n, not the local start page's layout. Later it also lists the user's recently opened archives.

@@ -48,7 +48,7 @@ class ScopeCookieTest {
         List<String> attributes = Stream.of(parts).skip(1).map(a -> a.toLowerCase(Locale.ROOT)).toList();
         assertTrue(attributes.contains("secure"), attributes.toString());
         assertTrue(attributes.contains("httponly"), attributes.toString());
-        assertTrue(attributes.contains("samesite=strict"), attributes.toString());
+        assertTrue(attributes.contains("samesite=lax"), attributes.toString());
         assertTrue(attributes.contains("path=/"), attributes.toString());
         assertFalse(attributes.stream()
                 .anyMatch(a -> a.startsWith("max-age") || a.startsWith("expires") || a.startsWith("domain")),
@@ -61,6 +61,14 @@ class ScopeCookieTest {
     @Test
     void existingCookieIsKept() {
         Response response = given().cookie(ScopeCookie.NAME, Scopes.newScope()).get("/");
+
+        response.then().statusCode(200);
+        assertEquals(List.of(), Scopes.scopeCookies(response));
+    }
+
+    @Test
+    void healthProbesGetNoScopeCookie() {
+        Response response = given().get("/q/health/live");
 
         response.then().statusCode(200);
         assertEquals(List.of(), Scopes.scopeCookies(response));
