@@ -64,7 +64,9 @@ export default function ArchiveInspectView() {
     >
       <ArchiveBrowser archiveId={archiveId} onUnauthorized={onUnauthorized} />
       <Box role="group" sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Button variant="outlined" onClick={() => void close()}>{t("inspect.close")}</Button>
+        <Button variant="outlined" onClick={() => void close()}>
+          {t("inspect.close")}
+        </Button>
       </Box>
     </Box>
   );
