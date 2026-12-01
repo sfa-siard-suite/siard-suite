@@ -1,17 +1,16 @@
 package ch.admin.bar.siardsuite.remotewebapp.web;
 
+import ch.admin.bar.siardsuite.webcore.web.ClientRoutes;
 import io.vertx.ext.web.Router;
 import io.vertx.ext.web.RoutingContext;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 
 /**
- * Serves {@code index.html} for client-side routes, so a reload or deep link works (copied from
- * the local app, remote web app design D5). It runs after the request filters but before static
- * files and REST, which answers every unmatched path with a 404 itself (a problem response under {@code /api/}).
- * Only GET requests to paths without an extension in the last segment are rerouted, so static
- * files are never shadowed and a mistyped {@code .js} stays a 404; the app's own paths
- * ({@code /api}, {@code /q}) never fall back.
+ * Serves {@code index.html} for client-side routes, so a reload or deep link works (remote web
+ * app design D5). It runs after the request filters but before static files and REST, which
+ * answers every unmatched path with a 404 itself (a problem response under {@code /api/}).
+ * {@link ClientRoutes} decides which paths are client routes.
  */
 @ApplicationScoped
 public class SpaFallback {
@@ -21,22 +20,10 @@ public class SpaFallback {
     }
 
     private void fallBackToIndex(RoutingContext context) {
-        if (isClientRoute(context.normalizedPath())) {
+        if (ClientRoutes.isClientRoute(context.normalizedPath())) {
             context.reroute("/");
         } else {
             context.next();
         }
-    }
-
-    static boolean isClientRoute(String path) {
-        if (path.equals("/") || isUnder(path, "/api") || isUnder(path, "/q")) {
-            return false;
-        }
-        String lastSegment = path.substring(path.lastIndexOf('/') + 1);
-        return !lastSegment.contains(".");
-    }
-
-    private static boolean isUnder(String path, String prefix) {
-        return path.equals(prefix) || path.startsWith(prefix + "/");
     }
 }
