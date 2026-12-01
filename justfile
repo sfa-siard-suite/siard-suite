@@ -106,8 +106,9 @@ web-remote-dev:
     trap stop EXIT
     trap 'exit 130' INT TERM
 
-    # once the backend and Vite answer, open the start page (siard-web/remote/README.md); it
-    # issues the scope cookie itself, so there is no launch token
+    # once the backend and Vite answer, open the start page (siard-web/remote/README.md); there is
+    # no launch token. Vite serves the page, so the scope cookie only comes with the first proxied
+    # /api response, which answers 401
     if command -v curl >/dev/null 2>&1; then
         url="http://localhost:5174/"
         (
