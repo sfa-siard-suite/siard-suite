@@ -77,6 +77,23 @@ tasks.named<Test>("quarkusIntTest") {
     systemProperty("siard.api-jvm-args", siardJvmArgs.joinToString("\n"))
 }
 
+// The image sets the JVM flags by hand (Dockerfile.jvm); the tests only use siardJvmArgs, so a flag
+// missing from the image would fail only in the deployed app
+val dockerfile = layout.projectDirectory.file("src/main/docker/Dockerfile.jvm")
+val verifyDockerfileJvmArgs = tasks.register("verifyDockerfileJvmArgs") {
+    description = "Fails if Dockerfile.jvm lacks one of the JVM flags siard-api needs."
+    group = "verification"
+    inputs.file(dockerfile)
+    inputs.property("siardJvmArgs", siardJvmArgs)
+    doLast {
+        val missing = siardJvmArgs.filterNot { it in dockerfile.asFile.readText() }
+        if (missing.isNotEmpty()) {
+            throw GradleException("${dockerfile.asFile} lacks these JVM flags in JAVA_OPTS_APPEND:\n  " +
+                missing.joinToString("\n  "))
+        }
+    }
+}
+
 // OpenAPI description: written to build/openapi/ by quarkusBuild (cache output declared in
 // siard-web/build.gradle.kts); the committed copy is ../openapi.yaml
 val generatedOpenApi = layout.buildDirectory.file("openapi/openapi.yaml")
@@ -151,5 +168,5 @@ val verifyRemoteBoundary = tasks.register("verifyRemoteBoundary") {
 }
 
 tasks.named("check") {
-    dependsOn(verifyRemoteBoundary, openApiCheck, environmentTest, "quarkusIntTest")
+    dependsOn(verifyRemoteBoundary, verifyDockerfileJvmArgs, openApiCheck, environmentTest, "quarkusIntTest")
 }
