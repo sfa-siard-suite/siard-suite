@@ -71,6 +71,9 @@ class StructureTest {
                 .body("databaseProduct", equalTo("Fictitious SIARD database"))
                 .body("connection", equalTo("jdbc:siard:sample"))
                 .body("databaseUser", equalTo("SampleUser"))
+                .body("userCount", equalTo(2))
+                .body("roleCount", equalTo(0))
+                .body("privilegeCount", equalTo(1))
                 .body("schemas", hasSize(1))
                 .body("schemas[0].index", equalTo(0))
                 .body("schemas[0].name", equalTo("SampleSchema"));

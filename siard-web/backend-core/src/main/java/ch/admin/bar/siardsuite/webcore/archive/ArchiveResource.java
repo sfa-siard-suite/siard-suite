@@ -13,6 +13,8 @@ import ch.admin.bar.siard2.api.TableRecord;
 import ch.admin.bar.siard2.api.facade.TableRecordFacade;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ArchiveDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.CellDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.PrivilegeDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RoleDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ColumnDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RowDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RowsDto;
@@ -21,6 +23,7 @@ import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SchemaRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TableDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TableRef;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.UserDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewRef;
 import ch.admin.bar.siardsuite.webcore.error.ProblemException;
@@ -95,7 +98,45 @@ public class ArchiveResource {
                     md.getArchiver(), md.getArchiverContact(), toLocalDate(md.getArchivalDate()), md.getVersion(),
                     md.getDatabaseProduct(), md.getConnection(), md.getDatabaseUser(),
                     md.getLobFolder() == null ? null : md.getLobFolder().toString(),
-                    schemas);
+                    md.getMetaUsers(), md.getMetaRoles(), md.getMetaPrivileges(), schemas);
+        }
+    }
+
+    @GET
+    @Path("/users")
+    public List<UserDto> users() {
+        try (ArchiveLease lease = acquire()) {
+            MetaData md = lease.archive().getMetaData();
+            return IntStream.range(0, md.getMetaUsers())
+                    .mapToObj(md::getMetaUser)
+                    .map(user -> new UserDto(user.getName(), user.getDescription()))
+                    .toList();
+        }
+    }
+
+    @GET
+    @Path("/roles")
+    public List<RoleDto> roles() {
+        try (ArchiveLease lease = acquire()) {
+            MetaData md = lease.archive().getMetaData();
+            return IntStream.range(0, md.getMetaRoles())
+                    .mapToObj(md::getMetaRole)
+                    .map(role -> new RoleDto(role.getName(), role.getAdmin(), role.getDescription()))
+                    .toList();
+        }
+    }
+
+    @GET
+    @Path("/privileges")
+    public List<PrivilegeDto> privileges() {
+        try (ArchiveLease lease = acquire()) {
+            MetaData md = lease.archive().getMetaData();
+            return IntStream.range(0, md.getMetaPrivileges())
+                    .mapToObj(md::getMetaPrivilege)
+                    .map(privilege -> new PrivilegeDto(privilege.getType(), privilege.getObject(),
+                            privilege.getGrantor(), privilege.getGrantee(), privilege.getOption(),
+                            privilege.getDescription()))
+                    .toList();
         }
     }
 
