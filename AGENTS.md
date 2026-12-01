@@ -53,6 +53,11 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - For timing comparisons, use `--rerun-tasks --no-build-cache` and exclude runs that never reached the database.
 
 
+## Web app tests
+
+- `./gradlew :siard-web:check` does not run the Playwright tests. Layout and viewport scenarios (for example 360 px) need an e2e test in `siard-web/local/frontend/e2e/`; run `./gradlew :siard-web:local:e2eTest` separately, as its own command.
+- In the sandbox, Quarkus packaging (`openApiUpdate`, `e2eTest`) needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR`, because `/tmp` is read-only. The first `e2eTest` downloads its browser from `cdn.playwright.dev`.
+
 ## Approach
 
 - Think before acting. Read existing files before writing code.
