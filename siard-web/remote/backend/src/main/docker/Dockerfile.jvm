@@ -17,7 +17,7 @@ COPY --chown=185 build/quarkus-app/quarkus/ /deployments/quarkus/
 EXPOSE 8080
 USER 185
 
-# the JVM flags siard-api needs (siardApiJvmArgs in siard-web/build.gradle.kts; keep both in sync)
+# the JVM flags siard-api needs (siardApiJvmArgs in siard-web/build.gradle.kts; verifyDockerfileJvmArgs checks both match)
 ENV JAVA_OPTS_APPEND="-Djava.util.logging.manager=org.jboss.logmanager.LogManager \
  -Djavax.xml.parsers.SAXParserFactory=com.sun.org.apache.xerces.internal.jaxp.SAXParserFactoryImpl \
  --add-opens=java.xml/com.sun.org.apache.xerces.internal.jaxp=ALL-UNNAMED \
