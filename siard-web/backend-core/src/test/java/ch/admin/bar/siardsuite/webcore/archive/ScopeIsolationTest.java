@@ -71,6 +71,19 @@ class ScopeIsolationTest {
         assertEquals(unissued.asString(), foreign.asString());
     }
 
+    // spec requirement "Type and routine details", scenario "Archive of another scope"
+    @Test
+    void anotherScopeCannotReadARoutine() throws IOException {
+        String id = registry.register(newScope(), fixture("sample.siard"), () -> { }).value();
+        ArchiveScope b = newScope();
+
+        Response foreign = get(b, "/api/archives/" + id + "/schemas/0/routines/1");
+        Response unissued = get(b, "/api/archives/" + ArchiveId.random().value() + "/schemas/0/routines/1");
+
+        foreign.then().statusCode(404).contentType(startsWith(ProblemDetail.MEDIA_TYPE));
+        assertEquals(unissued.asString(), foreign.asString());
+    }
+
     @Test
     void requestWithoutAScope() throws IOException {
         String id = register(newScope());

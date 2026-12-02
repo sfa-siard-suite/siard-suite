@@ -57,9 +57,10 @@ The API SHALL expose, addressed by zero-based indexes: a schema with its tables 
 - **THEN** its attribute `NESTEDROW` has `type` `null`, `typeSchema` `SampleSchema` and `typeName` `TUDTS`
 
 #### Scenario: Routine with source and parameters
-- **GIVEN** `sample.siard` is open
+- **GIVEN** `sample-datalink-2-2.siard` is open, whose routine `compare` stores its source with escaped line breaks (`\u000D\u000A`), as SIARD Suite writes them
 - **WHEN** `GET /api/archives/{archiveId}/schemas/0/routines/1` is requested (routine `compare`)
 - **THEN** the response status is 200, `returnType` is `INTEGER`, `body` is `null` and `source` is the 6-line text starting `int iCompare = 0;`, with its line breaks
+- **AND** for `sample.siard`, whose `compare` has unescaped line breaks in the XML, `source` is the same text on one line, as the desktop reads it
 - **AND** `parameters` are `s1` (position 1) and `s2` (position 2), each with mode `IN` and type `VARCHAR(256)`
 
 #### Scenario: Index out of range
@@ -164,7 +165,7 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **AND** the row of `GET_PHONE_NUMBER_F` shows return type `VARCHAR` and `2` parameters
 
 #### Scenario: Routine page with source
-- **GIVEN** the tree of `sample.siard` is shown with `Routines (2)` expanded
+- **GIVEN** the tree of `sample.siard` is shown with `Routines (2)` expanded, and the mocked source of `compare` is the 6-line text of `sample-datalink-2-2.siard`
 - **WHEN** the user selects `compare`
 - **THEN** the page shows the return type `INTEGER`, the source in 6 lines in a read-only field, and a grid of the parameters `s1` and `s2`
 - **AND** when the user enters `s2` in the parameters grid's filter field, only the row `s2` remains

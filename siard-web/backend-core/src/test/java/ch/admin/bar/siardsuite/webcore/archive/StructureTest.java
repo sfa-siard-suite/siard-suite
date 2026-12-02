@@ -25,7 +25,9 @@ import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.get;
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.newScope;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -123,6 +125,35 @@ class StructureTest {
                 .body("tables.name", contains("TSIMPLE", "TCOMPLEX"))
                 .body("tables.rows", contains(4, 2))
                 .body("views.name", contains("VIEW1", "VIEW2"));
+    }
+
+    @Test
+    void typesAndRoutinesOfASchema() throws IOException {
+        String archive = open(fixture("sample.siard"));
+
+        get(scope, archive + "/schemas/0").then()
+                .statusCode(200)
+                .body("types.name", contains("TDISTINCT", "TUDTS", "TUDTC"))
+                .body("types.category", contains("distinct", "udt", "udt"))
+                .body("types.base", contains("INTEGER", null, null))
+                .body("types.attributeCount", contains(0, 3, 2))
+                .body("types.instantiable", everyItem(equalTo(true)))
+                .body("types.final", everyItem(equalTo(true)))
+                .body("routines.name", contains("digest", "compare"))
+                .body("routines.specificName", contains("digest", "compare"))
+                .body("routines.parameterCount", contains(1, 2))
+                .body("routines.returnType", contains(null, "INTEGER"));
+    }
+
+    @Test
+    void schemaWithoutTypesAndRoutines() throws IOException {
+        String archive = open(fixture("sfdboe.siard"));
+
+        get(scope, archive + "/schemas/0").then()
+                .statusCode(200)
+                .body("name", equalTo("HR"))
+                .body("types", empty())
+                .body("routines", empty());
     }
 
     @Test
