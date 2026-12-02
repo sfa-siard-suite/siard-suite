@@ -55,9 +55,10 @@ test("inspect an archive and close it", async () => {
 
   await openThroughOpenPage();
 
+  // the tree starts with the database, which links to the archive's start page
   expect(
-    await screen.findByRole("heading", { name: "Sample Database" }),
-  ).toBeInTheDocument();
+    await screen.findByRole("link", { name: "Sample Database" }),
+  ).toHaveAttribute("href", `/archives/${ARCHIVE_ID}`);
   // the route is /archives/a1: the browser's links are relative to it
   expect(await screen.findByRole("link", { name: "TSIMPLE" })).toHaveAttribute(
     "href",
@@ -119,7 +120,7 @@ test("without a session the archive page shows the session warning and nothing e
 
   expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: en.inspect.close })).toBeNull();
-  expect(screen.queryByRole("heading", { name: "Sample Database" })).toBeNull();
+  expect(screen.queryByText("Sample Database")).toBeNull();
 });
 
 test("the archive's path appears only in the body of the open request", async () => {

@@ -108,8 +108,9 @@ test("selecting a row opens its archive with the path only in the POST body", as
     await screen.findByRole("button", { name: /^customers\.siard/ }),
   );
 
+  // the opened archive's browser: its tree starts with the database
   expect(
-    await screen.findByRole("heading", { name: "Customers" }),
+    await screen.findByRole("link", { name: "Customers" }),
   ).toBeInTheDocument();
   const posts = requests.filter((request) => request.method === "POST");
   expect(posts.map((request) => JSON.parse(request.body))).toEqual([

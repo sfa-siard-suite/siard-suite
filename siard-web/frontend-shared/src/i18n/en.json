@@ -51,7 +51,22 @@
       "matchCase": "Match case"
     },
     "notOpen": "This archive is not or no longer open. Please open it again.",
-    "contentLoadError": "The archive content could not be loaded."
+    "contentLoadError": "The archive content could not be loaded.",
+    "metadata": {
+      "title": "SIARD file",
+      "version": "Version SIARD format",
+      "dbName": "Name of the database",
+      "databaseProduct": "Database product",
+      "connection": "Connection data for archiving",
+      "databaseUser": "Database login for archiving",
+      "description": "Description of the database",
+      "dataOwner": "Sending body: data owner before archiving",
+      "dataOriginTimespan": "Creation date of the data",
+      "archivalDate": "Archive date",
+      "archiver": "Database archived by",
+      "archiverContact": "Archiver contact information",
+      "lobFolder": "Directory for LOBs (large objects)"
+    }
   },
   "archiveWizard": {
     "selectConnection": "Select connection",

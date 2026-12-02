@@ -51,7 +51,22 @@
       "matchCase": "Respecter la casse"
     },
     "notOpen": "Cette archive n'est pas ou plus ouverte. Veuillez l'ouvrir à nouveau.",
-    "contentLoadError": "Le contenu de l'archive n'a pas pu être chargé."
+    "contentLoadError": "Le contenu de l'archive n'a pas pu être chargé.",
+    "metadata": {
+      "title": "Fichier SIARD",
+      "version": "Version format SIARD",
+      "dbName": "Nom de la base de données",
+      "databaseProduct": "Produit de base de données",
+      "connection": "Données de connexion pour l'archivage",
+      "databaseUser": "Connexion à la base de données pour l'archivage",
+      "description": "Description de la base de données",
+      "dataOwner": "Corps d'envoi : propriétaire des données avant l'archivage",
+      "dataOriginTimespan": "Date de création des données",
+      "archivalDate": "Date d'archivage",
+      "archiver": "Base de données archivée par",
+      "archiverContact": "Coordonnées de l'archiveur",
+      "lobFolder": "Répertoire pour LOBs"
+    }
   },
   "archiveWizard": {
     "selectConnection": "Sélectionner une connexion",

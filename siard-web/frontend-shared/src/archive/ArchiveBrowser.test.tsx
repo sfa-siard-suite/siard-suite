@@ -7,6 +7,7 @@ import {
   type Handler,
   mockApi,
   renderBrowser,
+  SAMPLE_METADATA,
   VIEW1,
 } from "../test/archive";
 
@@ -309,4 +310,122 @@ describe("ArchiveBrowser", () => {
       }
     }
   });
+  // spec requirement "Database metadata view", scenario "Metadata is the start page"
+  it("shows the database metadata as start page", async () => {
+    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    renderBrowser();
+
+    const entry = await screen.findByRole("link", { name: "Sample Database" });
+    expect(screen.getAllByRole("link")[0]).toBe(entry);
+    expect(entry).toHaveAttribute("href", "/archives/a1");
+    expect(entry).toHaveAttribute("aria-current", "page");
+    const metadata = await metadataList();
+    for (const [label, value] of [
+      [en.archive.metadata.databaseProduct, "Fictitious SIARD database"],
+      [en.archive.metadata.connection, "jdbc:siard:sample"],
+      [en.archive.metadata.databaseUser, "SampleUser"],
+      [en.archive.metadata.dataOwner, "Public"],
+      [en.archive.metadata.dataOriginTimespan, "August 2016"],
+      [en.archive.metadata.archiver, "Hartwig Thomas"],
+      [en.archive.metadata.archiverContact, "info@enterag.ch"],
+    ]) {
+      expect(valueOf(metadata, label)).toBe(value);
+    }
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  // spec requirement "Database metadata view", scenario "Back to the metadata from a table"
+  it("goes back to the metadata from a table", async () => {
+    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    renderBrowser("/schemas/0/tables/0");
+    await screen.findAllByText("r3");
+
+    fireEvent.click(screen.getByRole("link", { name: "Sample Database" }));
+
+    expect(
+      screen.getByRole("link", { name: "Sample Database" }),
+    ).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "TSIMPLE" })).not.toHaveAttribute(
+      "aria-current",
+    );
+    expect(await metadataList()).toBeInTheDocument();
+    expect(screen.queryByRole("grid")).not.toBeInTheDocument();
+  });
+
+  // spec requirement "Database metadata view", scenario "Missing values"
+  it("shows missing metadata values empty", async () => {
+    const base = archiveHandler([TSIMPLE]);
+    mockApi((path, query) =>
+      path === "/api/archives/a1"
+        ? [
+            200,
+            {
+              ...SAMPLE_METADATA,
+              description: null,
+              lobFolder: null,
+              schemas: [],
+            },
+          ]
+        : base(path, query),
+    );
+    renderBrowser();
+
+    const metadata = await metadataList();
+    expect(valueOf(metadata, en.archive.metadata.description)).toBe("");
+    expect(valueOf(metadata, en.archive.metadata.lobFolder)).toBe("");
+    expect(document.body.textContent).not.toMatch(/null/);
+  });
+
+  // spec requirement "Database metadata view", scenario "Archive no longer open"
+  it("shows that the archive is no longer open instead of its metadata", async () => {
+    mockApi(() => [404, { status: 404 }]);
+    renderBrowser();
+
+    expect(
+      await screen.findByText(/not or no longer open/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Sample Database")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hartwig Thomas")).not.toBeInTheDocument();
+  });
+
+  // spec requirement "Database metadata view", scenario "Session lost"
+  it("reports a lost session instead of showing the metadata", async () => {
+    mockApi(() => [401, { status: 401 }]);
+    const onUnauthorized = vi.fn();
+    renderBrowser("", onUnauthorized);
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("Sample Database")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hartwig Thomas")).not.toBeInTheDocument();
+  });
+
+  // spec requirement "Database metadata view", scenario "Language"
+  it("shows the metadata labels in German", async () => {
+    await i18n.changeLanguage("de");
+    mockApi(archiveHandler([TSIMPLE]));
+    renderBrowser();
+
+    const metadata = await metadataList();
+    expect(valueOf(metadata, "Datenbankprodukt")).toBe(
+      "Fictitious SIARD database",
+    );
+    expect(valueOf(metadata, "Archivierungsdatum")).toBe("01.02.2018");
+    expect(document.body.textContent).not.toMatch(
+      /\barchive\.metadata\.[A-Za-z]+/,
+    );
+  });
 });
+
+/** The metadata view's field area (one description list per group), once shown. */
+function metadataList() {
+  return screen.findByRole("region", {
+    name: i18n.t("archive.metadata.title"),
+  });
+}
+
+/** The text of the value next to a label in the description list. */
+function valueOf(list: HTMLElement, label: string) {
+  const term = within(list).getByText(label, { selector: "dt" });
+  return term.nextElementSibling?.textContent;
+}

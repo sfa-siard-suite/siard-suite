@@ -12,3 +12,5 @@
 - [add-recent-files] Gradle lock rule for all tasks: dropped, not needed (2026-12-01).
 - [add-recent-files] e2e tests missing from the migration matrix: config.yaml `rules.tasks` search rule (2026-12-01).
 - [add-recent-files] new pages reuse sibling layout: config.yaml `rules.design` (2026-12-01).
+- [add-local-file-chooser] content referenced by an archive is never opened or fetched without a recorded decision: AGENTS.md "Web apps" (2026-12-01).
+- [add-local-file-chooser] + [archive-database-metadata] desktop app as reference for look and behaviour, deviations in design.md: AGENTS.md "Web apps" (2026-12-01).

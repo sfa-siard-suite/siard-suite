@@ -51,7 +51,22 @@
       "matchCase": "Gross-/Kleinschreibung beachten"
     },
     "notOpen": "Dieses Archiv ist nicht oder nicht mehr geöffnet. Bitte öffnen Sie es erneut.",
-    "contentLoadError": "Der Inhalt des Archivs konnte nicht geladen werden."
+    "contentLoadError": "Der Inhalt des Archivs konnte nicht geladen werden.",
+    "metadata": {
+      "title": "SIARD-Datei",
+      "version": "Version SIARD-Format",
+      "dbName": "Name der Datenbank",
+      "databaseProduct": "Datenbankprodukt",
+      "connection": "Verbindungsdaten für Archivierung",
+      "databaseUser": "Datenbank-Anmeldung für Archivierung",
+      "description": "Beschreibung der Datenbank",
+      "dataOwner": "Abliefernde Stelle: Dateneigentümer vor Archivierung",
+      "dataOriginTimespan": "Entstehungszeitpunkt der Daten",
+      "archivalDate": "Archivierungsdatum",
+      "archiver": "Datenbank archiviert von",
+      "archiverContact": "Kontaktangaben Archivierer",
+      "lobFolder": "Verzeichnis für LOBs (large objects)"
+    }
   },
   "archiveWizard": {
     "selectConnection": "Verbindung auswählen",

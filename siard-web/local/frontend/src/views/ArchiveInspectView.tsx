@@ -50,13 +50,24 @@ export default function ArchiveInspectView() {
     );
   }
   return (
-    <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+    // fills the page below the app bar (height 0 + grow: its content does not stretch the page), so the
+    // browser fits the window and scrolls inside, as in the desktop app; small windows scroll the page
+    <Box
+      sx={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 2,
+        flexGrow: 1,
+        height: 0,
+        minHeight: 400,
+      }}
+    >
+      <ArchiveBrowser archiveId={archiveId} onUnauthorized={onUnauthorized} />
+      <Box role="group" sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
         <Button variant="outlined" onClick={() => void close()}>
           {t("inspect.close")}
         </Button>
       </Box>
-      <ArchiveBrowser archiveId={archiveId} onUnauthorized={onUnauthorized} />
     </Box>
   );
 }

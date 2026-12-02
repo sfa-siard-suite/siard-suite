@@ -1,6 +1,4 @@
 import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes, useLocation, useParams } from "react-router";
@@ -11,6 +9,8 @@ import {
   ReportErrorContext,
   useReportError,
 } from "./errors";
+import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
+import { ArchiveMetadataView } from "./ArchiveMetadataView";
 import { StructureTree } from "./StructureTree";
 import { TableView } from "./TableView";
 import { ViewView } from "./ViewView";
@@ -25,7 +25,8 @@ export interface ArchiveBrowserProps {
 /**
  * Browse views of one open archive (archive design D11). The app mounts it under its own route,
  * e.g. `archives/:archiveId/*`; the routes below are relative to that mount point, so the position
- * in the archive lives in the URL. The app provides the router and the QueryClientProvider.
+ * in the archive lives in the URL. The app provides the router, the QueryClientProvider and the
+ * shared theme (its colours, e.g. `palette.border`).
  */
 export function ArchiveBrowser({
   archiveId,
@@ -87,20 +88,21 @@ function Browser({ archiveId }: { archiveId: string }) {
   });
   useReportError(archive.error);
   return (
-    <Box sx={{ display: "flex", gap: 3, alignItems: "flex-start" }}>
-      <Box component="nav" sx={{ minWidth: 220 }}>
-        <Typography variant="h6" component="h2">
-          {archive.data?.dbName}
-        </Typography>
+    <BrowserCard>
+      <TreePane>
         <StructureTree
           mountPath={mountPath}
           archiveId={archiveId}
+          dbName={archive.data?.dbName}
           schemas={archive.data?.schemas ?? []}
         />
-      </Box>
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+      </TreePane>
+      <ContentPane>
         <Routes>
-          <Route index element={null} />
+          <Route
+            index
+            element={<ArchiveMetadataView archiveId={archiveId} />}
+          />
           <Route
             path="schemas/:s/tables/:t"
             element={<TableView archiveId={archiveId} />}
@@ -110,7 +112,7 @@ function Browser({ archiveId }: { archiveId: string }) {
             element={<ViewView archiveId={archiveId} />}
           />
         </Routes>
-      </Box>
-    </Box>
+      </ContentPane>
+    </BrowserCard>
   );
 }

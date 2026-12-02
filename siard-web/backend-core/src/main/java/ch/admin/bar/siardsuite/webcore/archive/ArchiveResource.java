@@ -93,6 +93,8 @@ public class ArchiveResource {
                     .toList();
             return new ArchiveDto(md.getDbName(), md.getDescription(), md.getDataOwner(), md.getDataOriginTimespan(),
                     md.getArchiver(), md.getArchiverContact(), toLocalDate(md.getArchivalDate()), md.getVersion(),
+                    md.getDatabaseProduct(), md.getConnection(), md.getDatabaseUser(),
+                    md.getLobFolder() == null ? null : md.getLobFolder().toString(),
                     schemas);
         }
     }
