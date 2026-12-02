@@ -115,17 +115,17 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 "Types (n)" SHALL open a read-only grid of the schema's types (name, category, instantiable, final, base, description). Each type SHALL open its page: its fields and a grid of its attributes (name, type, cardinality). Both grids SHALL have the users grid's quick filter. Below a type with attributes, "Attributes (n)" SHALL open the same page and list the attributes, each opening a page with all its fields. Missing values SHALL be shown empty.
 
 #### Scenario: Types overview
-- **GIVEN** the browse views with a mocked API of `sfdboe.siard`'s data
-- **WHEN** the user selects `Types (7)` below `OE`
-- **THEN** the grid has the columns Name, Category, Instantiable, Final, Base type and Description and 7 rows, the first `CUST_ADDRESS_TYP`
-- **AND** when the user enters `order` in the filter field, exactly the rows `ORDER_TYP` and `ORDER_ITEM_TYP` remain
+- **GIVEN** the browse views with a mocked API of `sample.siard`'s data
+- **WHEN** the user selects `Types (3)` below `SampleSchema`
+- **THEN** the grid has the columns Name, Category, Instantiable, Final, Base type and Description and 3 rows, the first `TDISTINCT`
+- **AND** when the user enters `tudt` in the filter field, exactly the rows `TUDTS` and `TUDTC` remain
 
 #### Scenario: Type page and its attributes
-- **GIVEN** the tree of `sfdboe.siard` is shown with `Types (7)` of `OE` expanded
-- **WHEN** the user selects `CUST_ADDRESS_TYP`
-- **THEN** the page shows its name, category `udt` and a table of 5 attributes, `CITY` with type `VARCHAR(30)`
-- **AND** below `CUST_ADDRESS_TYP` the tree shows `Attributes (5)`, which links to the same page, with the attributes `STREET_ADDRESS` to `COUNTRY_ID` below it
-- **AND** when the user enters `city` in the attributes grid's filter field, only the row `CITY` remains
+- **GIVEN** the tree of `sample.siard` is shown with `Types (3)` expanded
+- **WHEN** the user selects `TUDTS`
+- **THEN** the page shows its name, category `udt` and a table of 3 attributes, `SOUND` with type `BLOB`
+- **AND** below `TUDTS` the tree shows `Attributes (3)`, which links to the same page, with the attributes `TABLEID`, `TRANSCRIPTION` and `SOUND` below it
+- **AND** when the user enters `sound` in the attributes grid's filter field, only the row `SOUND` remains
 
 #### Scenario: Type without attributes
 - **GIVEN** the tree of `sample.siard` is shown with `Types (3)` expanded, whose type `TDISTINCT` has no attributes
@@ -140,19 +140,19 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **AND** the SQL type, default value and cardinality are shown empty and no text `null` appears
 
 #### Scenario: Type request fails
-- **GIVEN** the browse views are mounted at the address of `CUST_ADDRESS_TYP`
+- **GIVEN** the browse views are mounted at the address of `TUDTS`
 - **WHEN** the type request is answered 404
 - **THEN** the views show the message that the archive is not or no longer open and no attribute is shown
 
 #### Scenario: Session lost
-- **GIVEN** the browse views are mounted at the address of `CUST_ADDRESS_TYP` with a host callback for a lost session
+- **GIVEN** the browse views are mounted at the address of `TUDTS` with a host callback for a lost session
 - **WHEN** the type request is answered 401
 - **THEN** the callback is called once and no attribute is shown
 
 #### Scenario: Language
 - **GIVEN** the interface language is German
-- **WHEN** the tree and the types overview of `sfdboe.siard` are shown
-- **THEN** the base type column is labelled `Basistyp`, an instantiable type shows `Ja`, and no label shows a raw translation key
+- **WHEN** the tree and the types overview of `sample.siard` are shown
+- **THEN** the tree shows `Typen (3)`, the base type column is labelled `Basistyp`, an instantiable type shows `Ja`, and no label shows a raw translation key
 
 ### Requirement: Routines, parameters and their pages
 

@@ -367,6 +367,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ParameterDto"
+      required:
+      - parameters
     RoutineRef:
       type: object
       properties:
@@ -575,6 +577,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/AttributeDto"
+      required:
+      - attributes
     TypeRef:
       type: object
       properties:

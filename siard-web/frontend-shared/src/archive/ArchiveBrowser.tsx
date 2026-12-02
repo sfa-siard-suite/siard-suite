@@ -14,6 +14,7 @@ import { ArchiveMetadataView } from "./ArchiveMetadataView";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { StructureTree } from "./StructureTree";
 import { TableView } from "./TableView";
+import { AttributeView, TypesView, TypeView } from "./TypeViews";
 import { ViewView } from "./ViewView";
 
 export interface ArchiveBrowserProps {
@@ -110,6 +111,24 @@ function Browser({ archiveId }: { archiveId: string }) {
           <Route
             path="schemas/:s/views/:v"
             element={<ViewView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas/:s/types"
+            element={<TypesView archiveId={archiveId} />}
+          />
+          {/* the "Attributes (n)" node shows its type's page */}
+          {["schemas/:s/types/:t", "schemas/:s/types/:t/attributes"].map(
+            (path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<TypeView archiveId={archiveId} />}
+              />
+            ),
+          )}
+          <Route
+            path="schemas/:s/types/:t/attributes/:a"
+            element={<AttributeView archiveId={archiveId} />}
           />
           <Route path="users" element={<UsersView archiveId={archiveId} />} />
           <Route path="roles" element={<RolesView archiveId={archiveId} />} />

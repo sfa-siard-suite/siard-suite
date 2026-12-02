@@ -11,8 +11,8 @@
 
 ## 3. Frontend: types and attributes
 
-- [ ] 3.1 Extract the data grid with quick filter from `AccessListView` into `MetadataGrid.tsx`; users, roles and privileges use it, each with its `PaneTitle` above. Verify: the existing users, roles and privileges tests pass unchanged.
-- [ ] 3.2 Add the types overview, the type page (fields + attributes table), the attribute page, the routes and, in the tree, each type with "Attributes (n)" and its attributes (collapsed, expanded along the current address, details loaded on expand). Verify: tests for "Types overview", "Type page and its attributes", "Type without attributes", "Attribute page", "Type request fails", "Session lost" and "Language" (types).
+- [x] 3.1 Extract the data grid with quick filter from `AccessListView` into `MetadataGrid.tsx`; users, roles and privileges use it, each with its `PaneTitle` above. Verify: the existing users, roles and privileges tests pass unchanged.
+- [x] 3.2 Add the types overview, the type page (fields + attributes table), the attribute page, the routes and, in the tree, each type with "Attributes (n)" and its attributes (collapsed, expanded along the current address, details loaded on expand). Verify: tests for "Types overview", "Type page and its attributes", "Type without attributes", "Attribute page", "Type request fails", "Session lost" and "Language" (types).
 
 ## 4. Frontend: routines and parameters
 

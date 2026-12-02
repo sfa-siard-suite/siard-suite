@@ -65,9 +65,10 @@ public final class ArchiveDtos {
                                String description) {
     }
 
+    /** {@code attributes} is always sent, empty when the type has none. */
     public record TypeDto(int index, String name, String category, boolean instantiable,
                           @JsonProperty("final") boolean isFinal, String base, String description,
-                          List<AttributeDto> attributes) {
+                          @Schema(required = true) List<AttributeDto> attributes) {
     }
 
     /** A parameter of a routine; {@code cardinality} is null when it is not an array. */
@@ -75,8 +76,10 @@ public final class ArchiveDtos {
                                String typeName, String typeOriginal, Integer cardinality, String description) {
     }
 
+    /** {@code parameters} is always sent, empty when the routine has none. */
     public record RoutineDto(int index, String name, String specificName, String characteristics, String returnType,
-                             String source, String body, String description, List<ParameterDto> parameters) {
+                             String source, String body, String description,
+                             @Schema(required = true) List<ParameterDto> parameters) {
     }
 
     public record ColumnDto(int index, String name, String type, boolean nullable, String description, boolean lob) {
