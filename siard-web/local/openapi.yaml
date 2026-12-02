@@ -241,6 +241,21 @@ components:
         path:
           type: string
           description: Absolute path
+    PrivilegeDto:
+      type: object
+      properties:
+        type:
+          type: string
+        object:
+          type: string
+        grantor:
+          type: string
+        grantee:
+          type: string
+        option:
+          type: string
+        description:
+          type: string
     RecentFile:
       description: A recently opened archive
       type: object
@@ -262,21 +277,6 @@ components:
         openedAt:
           type: string
           $ref: "#/components/schemas/Instant"
-    PrivilegeDto:
-      type: object
-      properties:
-        type:
-          type: string
-        object:
-          type: string
-        grantor:
-          type: string
-        grantee:
-          type: string
-        option:
-          type: string
-        description:
-          type: string
     RevealRequest:
       description: The entry to show in the system file manager
       type: object
