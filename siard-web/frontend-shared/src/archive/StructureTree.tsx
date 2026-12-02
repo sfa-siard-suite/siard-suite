@@ -13,6 +13,7 @@ import { indent, TreeGroup } from "./TreeGroup";
 type ArchiveDto = components["schemas"]["ArchiveDto"];
 type SchemaRef = components["schemas"]["SchemaRef"];
 type TypeRef = components["schemas"]["TypeRef"];
+type RoutineRef = components["schemas"]["RoutineRef"];
 
 /**
  * The database, then the schemas with their groups of types, tables, routines and views, then the
@@ -86,13 +87,15 @@ type GroupKind = (typeof GROUPS)[number];
 /** The node a type or routine lists its children under, e.g. "types/0/attributes". */
 const CHILD_NODES: Partial<Record<GroupKind, string>> = {
   types: "attributes",
+  routines: "parameters",
 };
 
 /**
  * The trail to the shown page, like a breadcrumb: the tree nodes of a schema that the page lies
  * in. `pagePath` is the page's address below the schema; for `types/0/attributes/2` the trail is
  * the group `types`, the type `types/0`, its node `types/0/attributes` and the attribute itself.
- * A type's own page also opens its attributes node, so the user sees what it contains.
+ * A type's or routine's own page also opens its attributes or parameters node, so the user sees
+ * what it contains.
  */
 function trailOf(pagePath: string): string[] {
   const segments = pagePath.split("/").filter(Boolean);
@@ -171,6 +174,7 @@ function SchemaNode({
   // the groups with an overview page of their own
   const groupPages: Partial<Record<GroupKind, string>> = {
     types: `${schemaPath}types`,
+    routines: `${schemaPath}routines`,
   };
   return (
     <li>
@@ -206,14 +210,25 @@ function SchemaNode({
                       folding={folding}
                     />
                   ))
-                : entries.map((entry) => (
-                    <TreeLink
-                      key={entry.index}
-                      to={`${schemaPath}${kind}/${entry.index}`}
-                      depth={1}
-                      name={entry.name}
-                    />
-                  ))}
+                : kind === "routines"
+                  ? schemaDetail.data?.routines.map((routine) => (
+                      <RoutineNode
+                        key={routine.index}
+                        archiveId={archiveId}
+                        schemaIndex={schemaIndex}
+                        schemaPath={schemaPath}
+                        routine={routine}
+                        folding={folding}
+                      />
+                    ))
+                  : entries.map((entry) => (
+                      <TreeLink
+                        key={entry.index}
+                        to={`${schemaPath}${kind}/${entry.index}`}
+                        depth={1}
+                        name={entry.name}
+                      />
+                    ))}
             </TreeGroup>
           );
         })}
@@ -240,10 +255,71 @@ function TreeLink({
 }
 
 /**
- * A type and, below it, "Attributes (n)" with its attributes (design: an attributes node like the
- * desktop's parameters node); a type without attributes has neither. The attribute names come with
- * the type's own request, made once the type is expanded.
+ * A type or routine and, below it, its "Attributes (n)" or "Parameters (n)" node with the
+ * attributes or parameters (design: an attributes node like the desktop's parameters node); one
+ * without them has neither. Their names come with the type's or routine's own request, which the
+ * caller makes once the node is expanded.
  */
+function ParentNode({
+  schemaPath,
+  parentNode,
+  name,
+  childrenNode,
+  childrenLabel,
+  childrenTitle,
+  childCount,
+  childNames,
+  folding,
+}: {
+  schemaPath: string;
+  /** The node's address below the schema, e.g. `types/1`. */
+  parentNode: string;
+  name: string | undefined;
+  /** The address of the node listing the children, e.g. `types/1/attributes`. */
+  childrenNode: string;
+  /** The label of that node, e.g. "Attributes (3)". */
+  childrenLabel: string;
+  /** Its list's title, e.g. "Attributes". */
+  childrenTitle: string;
+  childCount: number;
+  /** The children's names; undefined until the request is answered. */
+  childNames: (string | undefined)[] | undefined;
+  folding: Folding;
+}) {
+  if (childCount === 0) {
+    return <TreeLink to={`${schemaPath}${parentNode}`} depth={1} name={name} />;
+  }
+  return (
+    <TreeGroup
+      label={name ?? ""}
+      to={`${schemaPath}${parentNode}`}
+      depth={1}
+      expanded={folding.isExpanded(parentNode)}
+      onToggle={() => folding.toggle(parentNode)}
+      listLabel={name ?? ""}
+    >
+      <TreeGroup
+        label={childrenLabel}
+        to={`${schemaPath}${childrenNode}`}
+        depth={2}
+        expanded={folding.isExpanded(childrenNode)}
+        onToggle={() => folding.toggle(childrenNode)}
+        listLabel={`${name}: ${childrenTitle}`}
+      >
+        {childNames?.map((childName, index) => (
+          <TreeLink
+            key={index}
+            to={`${schemaPath}${childrenNode}/${index}`}
+            depth={3}
+            name={childName}
+          />
+        ))}
+      </TreeGroup>
+    </TreeGroup>
+  );
+}
+
+/** A type with its attributes, loaded once the type is expanded. */
 function TypeNode({
   archiveId,
   schemaIndex,
@@ -259,48 +335,74 @@ function TypeNode({
 }) {
   const { t } = useTranslation();
   const typeNode = `types/${type.index}`;
-  const attributesNode = `${typeNode}/attributes`;
+  const attributeCount = type.attributeCount ?? 0;
   const typeExpanded = folding.isExpanded(typeNode);
   const typeDetail = coreApi.useQuery(
     "get",
     "/api/archives/{archiveId}/schemas/{s}/types/{t}",
     { params: { path: { archiveId, s: schemaIndex, t: type.index ?? 0 } } },
-    { enabled: typeExpanded && (type.attributeCount ?? 0) > 0 },
+    { enabled: typeExpanded && attributeCount > 0 },
   );
   useReportError(typeDetail.error);
-  if (!type.attributeCount) {
-    return (
-      <TreeLink to={`${schemaPath}${typeNode}`} depth={1} name={type.name} />
-    );
-  }
   return (
-    <TreeGroup
-      label={type.name ?? ""}
-      to={`${schemaPath}${typeNode}`}
-      depth={1}
-      expanded={typeExpanded}
-      onToggle={() => folding.toggle(typeNode)}
-      listLabel={type.name ?? ""}
-    >
-      <TreeGroup
-        label={t("archive.structure.attributes", {
-          count: type.attributeCount,
-        })}
-        to={`${schemaPath}${attributesNode}`}
-        depth={2}
-        expanded={folding.isExpanded(attributesNode)}
-        onToggle={() => folding.toggle(attributesNode)}
-        listLabel={`${type.name}: ${t("archive.type.attributes")}`}
-      >
-        {typeDetail.data?.attributes.map((attribute, index) => (
-          <TreeLink
-            key={index}
-            to={`${schemaPath}${attributesNode}/${index}`}
-            depth={3}
-            name={attribute.name}
-          />
-        ))}
-      </TreeGroup>
-    </TreeGroup>
+    <ParentNode
+      schemaPath={schemaPath}
+      parentNode={typeNode}
+      name={type.name}
+      childrenNode={`${typeNode}/attributes`}
+      childrenLabel={t("archive.structure.attributes", {
+        count: attributeCount,
+      })}
+      childrenTitle={t("archive.type.attributes")}
+      childCount={attributeCount}
+      childNames={typeDetail.data?.attributes.map(
+        (attribute) => attribute.name,
+      )}
+      folding={folding}
+    />
+  );
+}
+
+/** A routine with its parameters, loaded once the routine is expanded. */
+function RoutineNode({
+  archiveId,
+  schemaIndex,
+  schemaPath,
+  routine,
+  folding,
+}: {
+  archiveId: string;
+  schemaIndex: number;
+  schemaPath: string;
+  routine: RoutineRef;
+  folding: Folding;
+}) {
+  const { t } = useTranslation();
+  const routineNode = `routines/${routine.index}`;
+  const parameterCount = routine.parameterCount ?? 0;
+  const routineExpanded = folding.isExpanded(routineNode);
+  const routineDetail = coreApi.useQuery(
+    "get",
+    "/api/archives/{archiveId}/schemas/{s}/routines/{r}",
+    { params: { path: { archiveId, s: schemaIndex, r: routine.index ?? 0 } } },
+    { enabled: routineExpanded && parameterCount > 0 },
+  );
+  useReportError(routineDetail.error);
+  return (
+    <ParentNode
+      schemaPath={schemaPath}
+      parentNode={routineNode}
+      name={routine.name}
+      childrenNode={`${routineNode}/parameters`}
+      childrenLabel={t("archive.structure.parameters", {
+        count: parameterCount,
+      })}
+      childrenTitle={t("archive.routine.parameters")}
+      childCount={parameterCount}
+      childNames={routineDetail.data?.parameters.map(
+        (parameter) => parameter.name,
+      )}
+      folding={folding}
+    />
   );
 }

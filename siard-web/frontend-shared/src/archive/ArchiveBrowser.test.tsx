@@ -94,6 +94,13 @@ async function openGroup(label: string) {
   fireEvent.click(toggle);
 }
 
+/** The text of each data row's first cell. */
+function firstCells() {
+  return dataRows().map(
+    (row) => within(row).getAllByRole("gridcell")[0].textContent,
+  );
+}
+
 /** The grid's data rows, without its header row. */
 function dataRows() {
   return within(screen.getByRole("grid")).getAllByRole("row").slice(1);
@@ -603,13 +610,6 @@ describe("ArchiveBrowser", () => {
     const sample = () =>
       archiveHandler({ tables: [TSIMPLE], types: SAMPLE_TYPES });
 
-    /** The text of each data row's first cell. */
-    function firstCells() {
-      return dataRows().map(
-        (row) => within(row).getAllByRole("gridcell")[0].textContent,
-      );
-    }
-
     // spec requirement "Types, attributes and their pages", scenario "Types overview"
     it("lists the types and filters them", async () => {
       mockApi(sample());
@@ -756,6 +756,189 @@ describe("ArchiveBrowser", () => {
       expect(within(dataRows()[0]).getAllByText("Ja")).toHaveLength(2);
       expect(
         screen.getByRole("link", { name: "Typen (3)" }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/\barchive\./);
+    });
+  });
+
+  describe("routines and parameters", () => {
+    const sample = () =>
+      archiveHandler({ tables: [TSIMPLE], routines: SAMPLE_ROUTINES });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routines overview"
+    it("lists the routines", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "Routines (2)" }),
+      );
+
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual([
+        "Row",
+        "Routine name",
+        "Specific name",
+        "Characteristics",
+        "Return type",
+        "Parameters",
+      ]);
+      expect(
+        within(dataRows()[1])
+          .getAllByRole("gridcell")
+          .map((cell) => cell.textContent),
+      ).toEqual(["2", "compare", "compare", "", "INTEGER", "2"]);
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routine page with source"
+    it("shows a routine with its source and parameters", async () => {
+      mockApi(sample());
+      renderBrowser();
+      await openGroup("Routines (2)");
+
+      fireEvent.click(await screen.findByRole("link", { name: "compare" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "compare" }),
+      ).toBeInTheDocument();
+      expect(valueOf(document.body, en.archive.routine.field.returnType)).toBe(
+        "INTEGER",
+      );
+      const source = valueOf(document.body, en.archive.routine.field.source);
+      expect(source?.split(/\r?\n/)).toHaveLength(6);
+      expect(source).toMatch(/^int iCompare = 0;/);
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(
+        dataRows().map(
+          (row) => within(row).getAllByRole("gridcell")[1].textContent,
+        ),
+      ).toEqual(["s1", "s2"]);
+      expect(
+        await screen.findByRole("link", { name: "Parameters (2)" }),
+      ).toHaveAttribute("href", "/archives/a1/schemas/0/routines/1/parameters");
+      const parameters = await screen.findByRole("list", {
+        name: "compare: Parameters",
+      });
+      await waitFor(() =>
+        expect(
+          within(parameters)
+            .getAllByRole("link")
+            .map((link) => link.textContent),
+        ).toEqual(["s1", "s2"]),
+      );
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "s2" },
+      });
+      await waitFor(() => expect(dataRows()).toHaveLength(1));
+      expect(within(dataRows()[0]).getByText("s2")).toBeInTheDocument();
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Parameter page"
+    it("shows a parameter", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/routines/1");
+
+      fireEvent.click(await screen.findByRole("link", { name: "s2" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "s2" }),
+      ).toBeInTheDocument();
+      const field = en.archive.parameter.field;
+      for (const [label, value] of [
+        [field.position, "2"],
+        [field.mode, "IN"],
+        [field.type, "VARCHAR(256)"],
+        [field.typeSchema, ""],
+        [field.typeName, ""],
+        [field.typeOriginal, ""],
+        [field.cardinality, ""],
+        [field.description, ""],
+      ]) {
+        expect(valueOf(document.body, label)).toBe(value);
+      }
+      expect(document.body.textContent).not.toMatch(/\bnull\b/);
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routine without parameters"
+    it("shows a routine without parameters", async () => {
+      // INSERT_ORD_LINE of sfdboe.siard, schema OE: sample.siard has no routine without parameters
+      const withoutParameters = {
+        name: "INSERT_ORD_LINE",
+        specificName: "INSERT_ORD_LINE",
+        characteristics: null,
+        returnType: null,
+        source: null,
+        body: null,
+        description: null,
+        parameters: [],
+      };
+      mockApi(
+        archiveHandler({ schemaName: "OE", routines: [withoutParameters] }),
+      );
+      renderBrowser();
+      await openGroup("Routines (1)");
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "INSERT_ORD_LINE" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "INSERT_ORD_LINE",
+        }),
+      ).toBeInTheDocument();
+      expect(dataRows()).toHaveLength(0);
+      expect(queryToggle("INSERT_ORD_LINE")).toBeNull();
+      expect(screen.queryByRole("link", { name: /^Parameters/ })).toBeNull();
+    });
+
+    /** The handler with the routine request answered by the given status. */
+    function failingRoutine(status: number): Handler {
+      const base = sample();
+      return (path, query) =>
+        path.endsWith("/routines/1") ? [status, { status }] : base(path, query);
+    }
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routine request fails"
+    it("shows that the archive is no longer open instead of the routine", async () => {
+      mockApi(failingRoutine(404));
+      renderBrowser("/schemas/0/routines/1");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/iCompare/)).toBeNull();
+      expect(screen.queryByText("s1")).toBeNull();
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Session lost"
+    it("reports a lost session instead of the routine", async () => {
+      mockApi(failingRoutine(401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/routines/1", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/iCompare/)).toBeNull();
+      expect(screen.queryByText("s1")).toBeNull();
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Language"
+    it("shows a routine in German", async () => {
+      await i18n.changeLanguage("de");
+      mockApi(sample());
+      renderBrowser("/schemas/0/routines/1");
+
+      expect(
+        await screen.findByRole("link", { name: "Parameter (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Routinen (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Quellcode der Routine", { selector: "dt" }),
       ).toBeInTheDocument();
       expect(document.body.textContent).not.toMatch(/\barchive\./);
     });

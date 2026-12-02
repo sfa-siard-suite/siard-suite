@@ -21,10 +21,37 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 - **Change:** `archive-users-roles-privileges`
 - **Applies to:** all web apps
 
-### Filtering users, roles and privileges matches every word
+### Filtering lists of metadata matches every word
 
-- **Web app:** the filter splits the input at spaces and keeps a row when every word appears in one of its columns, ignoring case (`pm references` keeps the one `REFERENCES` privilege granted to `PM`).
+- **Web app:** in the lists of users, roles, privileges, types, attributes, routines and parameters, the filter splits the input at spaces and keeps a row when every word appears in one of its columns, ignoring case (`pm references` keeps the one `REFERENCES` privilege granted to `PM`).
 - **Desktop:** keeps a row when one column contains the whole input, ignoring case (`pm references` finds nothing). For a single word both behave alike.
 - **Reason:** the web app uses the data grid's built-in quick filter, which narrows results better and needs no custom code.
-- **Change:** `archive-users-roles-privileges`
+- **Change:** `archive-users-roles-privileges`, extended to types and routines by `archive-routines-types`
+- **Applies to:** all web apps
+
+### Types and routines list their attributes and parameters the same way
+
+- **Web app:** in the structure tree, a type lists its attributes under an "Attributes (n)" node and a routine its parameters under a "Parameters (n)" node; each node opens its type's or routine's page. A type without attributes or a routine without parameters has no such node and cannot be expanded.
+- **Desktop:** lists a type's attributes directly under the type, but a routine's parameters under a "Parameters (n)" node, which it shows even as "Parameters (0)".
+- **Reason:** types and routines look the same in the tree, the number of attributes is visible without opening the type, and an empty node leads nowhere (the page already shows the empty table).
+- **Change:** `archive-routines-types`
+- **Applies to:** all web apps
+
+### A routine's source and body are shown on several lines
+
+- **Web app:** shows a routine's source code and body in full, in a monospaced block that keeps the line breaks and scrolls when it is long or wide.
+- **Desktop:** shows them in a one-line field, which drops the line breaks.
+- **Reason:** code on one line is hard to read. The block can only show the line breaks the archive keeps: SIARD Suite writes them escaped and keeps them; an archive with raw line breaks in its XML is read as one line by both apps.
+- **Change:** `archive-routines-types`
+- **Applies to:** all web apps
+## Bug Fixes
+
+Desktop behaviour the web apps do not copy because it is a bug, not a decision.
+
+### A missing cardinality is shown empty
+
+- **Web app:** shows an empty cardinality for an attribute or parameter that is not an array, everywhere.
+- **Desktop:** shows it empty in the attribute page and in the attributes and parameters tables, but `-1` (siard-api's "not set") on the parameter page, which uses a different converter (`ParameterOverviewForm`).
+- **Reason:** `-1` is an internal value, not a cardinality.
+- **Change:** `archive-routines-types`
 - **Applies to:** all web apps

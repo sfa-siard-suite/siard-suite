@@ -1,47 +1,11 @@
-import Typography from "@mui/material/Typography";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
-import { PaneTitle } from "./PaneTitle";
-
-/** A metadata value as text: empty when missing, Yes/No for a boolean (design: booleans as Yes/No). */
-export function displayValue(value: unknown, t: TFunction): string {
-  if (value === null || value === undefined) {
-    return "";
-  }
-  if (typeof value === "boolean") {
-    return t(`archive.boolean.${value}`);
-  }
-  return String(value);
-}
-
-/** The entries with each field as shown, so the grid's filter matches what the user sees. */
-export function displayed(
-  entries: object[] | undefined,
-  t: TFunction,
-): Record<string, string>[] | undefined {
-  return entries?.map((entry) =>
-    Object.fromEntries(
-      Object.entries(entry).map(([field, value]) => [
-        field,
-        displayValue(value, t),
-      ]),
-    ),
-  );
-}
-
-/** A heading for a grid below a page's fields, e.g. "Attributes". */
-export function SectionTitle({ children }: { children: string }) {
-  return (
-    <Typography variant="subtitle1" component="h3" sx={{ mt: 4, mb: 1 }}>
-      {children}
-    </Typography>
-  );
-}
+import { displayed, displayValue } from "./metadataValue";
+import { PaneTitle, SectionTitle } from "./PaneTitle";
 
 const TYPE_FIELDS = [
   "name",

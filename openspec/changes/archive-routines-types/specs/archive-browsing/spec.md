@@ -159,10 +159,10 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 "Routines (n)" SHALL open a read-only grid of the schema's routines (row, name, specific name, characteristics, return type, number of parameters). Each routine SHALL open its page: its fields, source and body in full with line breaks, and a grid of its parameters (position, name, mode, type, cardinality). Both grids SHALL have the users grid's quick filter. Below a routine with parameters, "Parameters (n)" SHALL open the same page and list them, each opening a page with all its fields.
 
 #### Scenario: Routines overview
-- **GIVEN** the browse views with a mocked API of `sfdboe.siard`'s data
-- **WHEN** the user selects `Routines (12)` below `OE`
-- **THEN** the grid has the columns Row, Name, Specific name, Characteristics, Return type and Parameters and 12 rows
-- **AND** the row of `GET_PHONE_NUMBER_F` shows return type `VARCHAR` and `2` parameters
+- **GIVEN** the browse views with a mocked API of `sample.siard`'s data
+- **WHEN** the user selects `Routines (2)` below `SampleSchema`
+- **THEN** the grid has the columns Row, Name, Specific name, Characteristics, Return type and Parameters and 2 rows
+- **AND** the row of `compare` shows row `2`, return type `INTEGER` and `2` parameters
 
 #### Scenario: Routine page with source
 - **GIVEN** the tree of `sample.siard` is shown with `Routines (2)` expanded, and the mocked source of `compare` is the 6-line text of `sample-datalink-2-2.siard`

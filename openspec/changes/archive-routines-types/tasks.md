@@ -16,12 +16,12 @@
 
 ## 4. Frontend: routines and parameters
 
-- [ ] 4.1 Add the routines overview, the routine page (fields, source and body in a multi-line read-only block, parameters table), the parameter page, the routes and, in the tree, each routine with "Parameters (n)" and its parameters. Verify: tests for "Routines overview", "Routine page with source", "Parameter page", "Routine without parameters", "Routine request fails", "Session lost" and "Language" (routines).
-- [ ] 4.2 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
+- [x] 4.1 Add the routines overview, the routine page (fields, source and body in a multi-line read-only block, parameters table), the parameter page, the routes and, in the tree, each routine with "Parameters (n)" and its parameters. Verify: tests for "Routines overview", "Routine page with source", "Parameter page", "Routine without parameters", "Routine request fails", "Session lost" and "Language" (routines).
+- [x] 4.2 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
 
 ## 5. Documentation
 
-- [ ] 5.1 Add the three differences ("Attributes (n)" node; no "Parameters (0)" node; source and body in full on several lines) to `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing, and a new short section "Bug Fixes" with the cardinality shown empty instead of `-1` on the parameter page. Verify: the four entries are there with web app, desktop, reason, change and applies to.
+- [x] 5.1 Add the two differences (attributes and parameters listed the same way, including no "Parameters (0)" node; source and body in full on several lines) to `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing, and a new short section "Bug Fixes" with the cardinality shown empty instead of `-1` on the parameter page. Verify: the three entries are there with web app, desktop, reason, change and applies to.
 
 ## 6. Manual check
 
