@@ -75,7 +75,7 @@ The API SHALL expose, addressed by zero-based indexes: a schema with its tables 
 
 ### Requirement: Schema groups in the structure tree
 
-The structure tree of the shared browse views SHALL show each schema's entries in groups, in this order: "Types (n)", "Tables (n)", "Routines (n)", "Views (n)", labelled with their count and each shown only when the schema has at least one. Each group SHALL be collapsible and start collapsed, except the group holding the shown page, which starts expanded. The links of tables and views SHALL stay unchanged.
+The structure tree of the shared browse views SHALL show each schema's entries in groups, in this order: "Types (n)", "Tables (n)", "Routines (n)", "Views (n)", labelled with their count and each shown only when the schema has at least one. Each group SHALL start collapsed and expand or collapse only through its toggle, never by selecting an entry; when the tree first loads on an address, the nodes above that page start expanded. The links of tables and views SHALL stay unchanged.
 
 #### Scenario: Groups of a schema
 - **GIVEN** an app mounts the browse views at `/archives/a1` with a mocked API of `sample.siard`'s data
@@ -88,6 +88,12 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **WHEN** the tree is shown
 - **THEN** `Tables (2)` is expanded and `TSIMPLE` is marked as the current page
 - **AND** `Types (3)`, `Routines (2)` and `Views (2)` are collapsed
+
+#### Scenario: Selecting does not expand
+- **GIVEN** the tree of `sample.siard` is shown with all groups collapsed
+- **WHEN** the user selects `Types (3)`, then expands `Types (3)` with its toggle and selects `TUDTS`
+- **THEN** the types overview and then the page of `TUDTS` are shown
+- **AND** after the first selection `Types (3)` is still collapsed, and after the second `TUDTS` is still collapsed
 
 #### Scenario: Collapse and expand
 - **GIVEN** the tree of `sample.siard` is shown with `Tables (2)` expanded
@@ -124,7 +130,7 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **GIVEN** the tree of `sample.siard` is shown with `Types (3)` expanded
 - **WHEN** the user selects `TUDTS`
 - **THEN** the page shows its name, category `udt` and a table of 3 attributes, `SOUND` with type `BLOB`
-- **AND** below `TUDTS` the tree shows `Attributes (3)`, which links to the same page, with the attributes `TABLEID`, `TRANSCRIPTION` and `SOUND` below it
+- **AND** when the user expands `TUDTS` and its `Attributes (3)`, the tree shows `Attributes (3)` linking to the same page, with the attributes `TABLEID`, `TRANSCRIPTION` and `SOUND` below it
 - **AND** when the user enters `sound` in the attributes grid's filter field, only the row `SOUND` remains
 
 #### Scenario: Type without attributes
@@ -134,7 +140,7 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **AND** the tree shows no `Attributes` entry and no toggle for `TDISTINCT`
 
 #### Scenario: Attribute page
-- **GIVEN** the type `TUDTC` of `sample.siard` is expanded in the tree
+- **GIVEN** the type `TUDTC` of `sample.siard` and its `Attributes (2)` are expanded in the tree
 - **WHEN** the user selects its attribute `NESTEDROW`
 - **THEN** the page shows position `2`, UDT schema `SampleSchema` and UDT name `TUDTS`
 - **AND** the SQL type, default value and cardinality are shown empty and no text `null` appears
@@ -169,10 +175,10 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **WHEN** the user selects `compare`
 - **THEN** the page shows the return type `INTEGER`, the source in 6 lines in a read-only field, and a grid of the parameters `s1` and `s2`
 - **AND** when the user enters `s2` in the parameters grid's filter field, only the row `s2` remains
-- **AND** below `compare` the tree shows `Parameters (2)`, which links to the same page, with `s1` and `s2` below it
+- **AND** when the user expands `compare` and its `Parameters (2)`, the tree shows `Parameters (2)` linking to the same page, with `s1` and `s2` below it
 
 #### Scenario: Parameter page
-- **GIVEN** the routine `compare` of `sample.siard` is expanded in the tree
+- **GIVEN** the routine `compare` of `sample.siard` and its `Parameters (2)` are expanded in the tree
 - **WHEN** the user selects its parameter `s2`
 - **THEN** the page shows position `2`, mode `IN` and type `VARCHAR(256)`
 - **AND** type schema, type name, original type, cardinality and description are shown empty and no text `null` appears
@@ -195,5 +201,5 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 
 #### Scenario: Language
 - **GIVEN** the interface language is German
-- **WHEN** the tree and the page of `compare` are shown
+- **WHEN** the page of `compare` is shown and the user expands `compare` in the tree
 - **THEN** the tree shows `Routinen (2)` and `Parameter (2)`, the source is labelled `Quellcode der Routine`, and no label shows a raw translation key

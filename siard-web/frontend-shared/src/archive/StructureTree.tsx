@@ -84,48 +84,25 @@ export function StructureTree({
 const GROUPS = ["types", "tables", "routines", "views"] as const;
 type GroupKind = (typeof GROUPS)[number];
 
-/** The node a type or routine lists its children under, e.g. "types/0/attributes". */
-const CHILD_NODES: Partial<Record<GroupKind, string>> = {
-  types: "attributes",
-  routines: "parameters",
-};
-
 /**
  * The trail to the shown page, like a breadcrumb: the tree nodes of a schema that the page lies
  * in. `pagePath` is the page's address below the schema; for `types/0/attributes/2` the trail is
  * the group `types`, the type `types/0`, its node `types/0/attributes` and the attribute itself.
- * A type's or routine's own page also opens its attributes or parameters node, so the user sees
- * what it contains.
  */
 function trailOf(pagePath: string): string[] {
   const segments = pagePath.split("/").filter(Boolean);
-  const nodes = segments.map((_, depth) =>
-    segments.slice(0, depth + 1).join("/"),
-  );
-  const child = CHILD_NODES[segments[0] as GroupKind];
-  if (child && segments.length === 2) {
-    nodes.push(`${segments[0]}/${segments[1]}/${child}`);
-  }
-  return nodes;
+  return segments.map((_, depth) => segments.slice(0, depth + 1).join("/"));
 }
 
 /**
- * Which nodes of a schema are expanded. All start collapsed, as in the desktop; the nodes of the
- * shown page expand whenever the address moves into them, and the user's folding stays while the
- * browser navigates (the schema's node stays mounted).
+ * Which nodes of a schema are expanded. As in the desktop, only the user's click on a node's icon
+ * expands or collapses it; selecting an entry does not. When the tree first loads on an address
+ * (a bookmark, a reload), the nodes above that page start expanded, so its entry is visible.
  */
 function useFolding(pagePath: string) {
-  const trail = trailOf(pagePath).join("|");
-  const [expanded, setExpanded] = useState(() => new Set(trailOf(pagePath)));
-  // adjusted while rendering, not in an effect (react.dev, "you might not need an effect")
-  const [lastTrail, setLastTrail] = useState(trail);
-  if (trail !== lastTrail) {
-    setLastTrail(trail);
-    const toExpand = trailOf(pagePath).filter((node) => !expanded.has(node));
-    if (toExpand.length > 0) {
-      setExpanded(new Set([...expanded, ...toExpand]));
-    }
-  }
+  const [expanded, setExpanded] = useState(
+    () => new Set(trailOf(pagePath).slice(0, -1)),
+  );
   return {
     isExpanded: (node: string) => expanded.has(node),
     toggle: (node: string) =>

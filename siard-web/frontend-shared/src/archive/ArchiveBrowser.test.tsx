@@ -533,7 +533,7 @@ describe("ArchiveBrowser", () => {
       mockApi(sampleHandler());
       renderBrowser("/schemas/0/tables/0");
       await screen.findByRole("link", { name: "TCOMPLEX" });
-      const tables = screen.getByRole("button", { name: "Tables (2)" });
+      const tables = queryToggle("Tables (2)") as HTMLElement;
 
       fireEvent.click(tables);
 
@@ -553,6 +553,30 @@ describe("ArchiveBrowser", () => {
       ).toBeInTheDocument();
     });
 
+    // spec requirement "Schema groups in the structure tree", scenario "Selecting does not expand"
+    it("expands only through the toggle, not by selecting", async () => {
+      mockApi(sampleHandler());
+      renderBrowser();
+
+      fireEvent.click(await screen.findByRole("link", { name: "Types (3)" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "Types" }),
+      ).toBeInTheDocument();
+      expect(queryToggle("Types (3)")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+
+      await openGroup("Types (3)");
+      fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "TUDTS" }),
+      ).toBeInTheDocument();
+      expect(queryToggle("TUDTS")).toHaveAttribute("aria-expanded", "false");
+    });
+
     // spec requirement "Schema groups in the structure tree", scenario "Empty groups are not shown"
     it("leaves out empty groups", async () => {
       const hrTables = [1, 2, 3, 4, 5, 6].map((n) => ({
@@ -565,11 +589,11 @@ describe("ArchiveBrowser", () => {
       );
       renderBrowser();
 
-      await screen.findByRole("button", { name: "Tables (6)" });
+      await findToggle("Tables (6)");
       expect(screen.getByText("HR")).toBeInTheDocument();
-      expect(
-        screen.getAllByRole("button").map((button) => button.textContent),
-      ).toEqual(["Tables (6)"]);
+      expect(screen.getAllByRole("button")).toEqual([
+        queryToggle("Tables (6)"),
+      ]);
     });
 
     // spec requirement "Schema groups in the structure tree", scenario "Schema request fails"
@@ -653,6 +677,8 @@ describe("ArchiveBrowser", () => {
       const sound = dataRows()[2];
       expect(within(sound).getByText("SOUND")).toBeInTheDocument();
       expect(within(sound).getByText("BLOB")).toBeInTheDocument();
+      await openGroup("TUDTS");
+      await openGroup("Attributes (3)");
       expect(
         await screen.findByRole("link", { name: "Attributes (3)" }),
       ).toHaveAttribute("href", "/archives/a1/schemas/0/types/1/attributes");
@@ -695,6 +721,8 @@ describe("ArchiveBrowser", () => {
     it("shows an attribute", async () => {
       mockApi(sample());
       renderBrowser("/schemas/0/types/2");
+      await openGroup("TUDTC");
+      await openGroup("Attributes (2)");
 
       fireEvent.click(await screen.findByRole("link", { name: "NESTEDROW" }));
 
@@ -815,6 +843,8 @@ describe("ArchiveBrowser", () => {
           (row) => within(row).getAllByRole("gridcell")[1].textContent,
         ),
       ).toEqual(["s1", "s2"]);
+      await openGroup("compare");
+      await openGroup("Parameters (2)");
       expect(
         await screen.findByRole("link", { name: "Parameters (2)" }),
       ).toHaveAttribute("href", "/archives/a1/schemas/0/routines/1/parameters");
@@ -839,6 +869,8 @@ describe("ArchiveBrowser", () => {
     it("shows a parameter", async () => {
       mockApi(sample());
       renderBrowser("/schemas/0/routines/1");
+      await openGroup("compare");
+      await openGroup("Parameters (2)");
 
       fireEvent.click(await screen.findByRole("link", { name: "s2" }));
 
@@ -930,6 +962,7 @@ describe("ArchiveBrowser", () => {
       await i18n.changeLanguage("de");
       mockApi(sample());
       renderBrowser("/schemas/0/routines/1");
+      await openGroup("compare");
 
       expect(
         await screen.findByRole("link", { name: "Parameter (2)" }),

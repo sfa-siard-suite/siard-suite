@@ -15,8 +15,8 @@ export const indent = (depth: number) => 2 + depth * 2;
 
 /**
  * A foldable node of the structure tree, like the desktop's tree items: a row and, when expanded,
- * its entries. A node with a page (`to`) shows a link and a separate toggle button; a node without
- * one is a toggle button itself.
+ * its entries. The row shows the node's name, a link when the node has a page (`to`), and a
+ * toggle button.
  */
 export function TreeGroup({
   label,
@@ -45,31 +45,26 @@ export function TreeGroup({
   );
   return (
     <li>
-      {to === undefined ? (
-        <ListItemButton
-          aria-expanded={expanded}
-          onClick={onToggle}
-          sx={{ pl: indent(depth) }}
-        >
-          <ListItemText primary={label} />
-          {icon}
-        </ListItemButton>
-      ) : (
-        <ListItem
-          component="div"
-          disablePadding
-          secondaryAction={
-            <IconButton
-              edge="end"
-              size="small"
-              aria-label={t("archive.structure.toggle", { name: label })}
-              aria-expanded={expanded}
-              onClick={onToggle}
-            >
-              {icon}
-            </IconButton>
-          }
-        >
+      {/* only the icon expands or collapses, as in the desktop; the name opens the node's page */}
+      <ListItem
+        component="div"
+        disablePadding
+        secondaryAction={
+          <IconButton
+            edge="end"
+            size="small"
+            aria-label={t("archive.structure.toggle", { name: label })}
+            aria-expanded={expanded}
+            onClick={onToggle}
+          >
+            {icon}
+          </IconButton>
+        }
+      >
+        {to === undefined ? (
+          // padded like a dense ListItemButton, so the names line up
+          <ListItemText primary={label} sx={{ pl: indent(depth), py: 0.5 }} />
+        ) : (
           <ListItemButton
             component={NavLink}
             to={to}
@@ -78,8 +73,8 @@ export function TreeGroup({
           >
             <ListItemText primary={label} />
           </ListItemButton>
-        </ListItem>
-      )}
+        )}
+      </ListItem>
       <Collapse in={expanded} unmountOnExit>
         <List dense disablePadding aria-label={listLabel}>
           {children}

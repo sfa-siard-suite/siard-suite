@@ -7,12 +7,12 @@
 ## 2. Frontend: groups in the tree
 
 - [x] 2.1 Add the texts for groups, overviews, pages and fields in de/fr/it/en (desktop labels, misspellings corrected; Yes/No). Verify: `keys.test.ts` passes.
-- [x] 2.2 Group each schema's entries in `StructureTree` ("Types (n)", "Tables (n)", "Routines (n)", "Views (n)", hidden at 0, collapsible, starting collapsed except the group of the shown page); types and routines as entries in their groups for now. Verify: tests for "Groups of a schema", "Group of the shown page starts expanded", "Collapse and expand", "Empty groups are not shown", "Schema request fails" and "Session lost" in `ArchiveBrowser.test.tsx`, with mocked `sample.siard` and `sfdboe.siard` types and routines in the test data; all existing `ArchiveBrowser`, `ArchiveInspectView` and `OpenView` tests pass, those that find a table or view from the start page after expanding its group, with their assertions unchanged.
+- [x] 2.2 Group each schema's entries in `StructureTree` ("Types (n)", "Tables (n)", "Routines (n)", "Views (n)", hidden at 0, starting collapsed, expanded only by their toggle; on first load the nodes above the shown page expand); types and routines as entries in their groups for now. Verify: tests for "Groups of a schema", "Group of the shown page starts expanded", "Selecting does not expand", "Collapse and expand", "Empty groups are not shown", "Schema request fails" and "Session lost" in `ArchiveBrowser.test.tsx`, with mocked `sample.siard` and `sfdboe.siard` types and routines in the test data; all existing `ArchiveBrowser`, `ArchiveInspectView` and `OpenView` tests pass, those that find a table or view from the start page after expanding its group, with their assertions unchanged.
 
 ## 3. Frontend: types and attributes
 
 - [x] 3.1 Extract the data grid with quick filter from `AccessListView` into `MetadataGrid.tsx`; users, roles and privileges use it, each with its `PaneTitle` above. Verify: the existing users, roles and privileges tests pass unchanged.
-- [x] 3.2 Add the types overview, the type page (fields + attributes table), the attribute page, the routes and, in the tree, each type with "Attributes (n)" and its attributes (collapsed, expanded along the current address, details loaded on expand). Verify: tests for "Types overview", "Type page and its attributes", "Type without attributes", "Attribute page", "Type request fails", "Session lost" and "Language" (types).
+- [x] 3.2 Add the types overview, the type page (fields + attributes table), the attribute page, the routes and, in the tree, each type with "Attributes (n)" and its attributes (collapsed, expanded only by their toggle, details loaded on expand). Verify: tests for "Types overview", "Type page and its attributes", "Type without attributes", "Attribute page", "Type request fails", "Session lost" and "Language" (types).
 
 ## 4. Frontend: routines and parameters
 
