@@ -1,25 +1,17 @@
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
-import { deDE, enUS, frFR, itIT } from "@mui/x-data-grid/locales";
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
+import { gridLocaleText } from "./gridLocale";
 import { PaneTitle } from "./PaneTitle";
 import { type Match, TableSearch } from "./TableSearch";
 
 type CellDto = components["schemas"]["CellDto"];
-
-// the grid's own (built-in) texts (pagination, loading) in the interface language
-const gridLocales = { de: deDE, fr: frFR, it: itIT, en: enUS };
-
-function gridLocaleText(language: string) {
-  const locale = gridLocales[language as keyof typeof gridLocales] ?? enUS;
-  return locale.components.MuiDataGrid.defaultProps.localeText;
-}
 
 /** One page size (archive design D12): the Community grid's maximum. */
 const PAGE_SIZE = 100;

@@ -66,6 +66,31 @@
       "archiver": "Database archived by",
       "archiverContact": "Archiver contact information",
       "lobFolder": "Directory for LOBs (large objects)"
+    },
+    "access": {
+      "users": {
+        "title": "Users",
+        "tree": "Users ({{count}})"
+      },
+      "roles": {
+        "title": "Roles",
+        "tree": "Roles ({{count}})"
+      },
+      "privileges": {
+        "title": "Privileges",
+        "tree": "Privileges ({{count}})"
+      },
+      "column": {
+        "userName": "User name",
+        "roleName": "Name",
+        "description": "Description",
+        "admin": "Administrator",
+        "type": "Type",
+        "object": "Object",
+        "grantor": "Grantor",
+        "grantee": "Receiver",
+        "option": "Option"
+      }
     }
   },
   "archiveWizard": {

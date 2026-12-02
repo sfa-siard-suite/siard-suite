@@ -36,6 +36,8 @@ SIARD Suite is an application that allows users to archive data from relational 
 | Commnand line tool | A command line tool covers the basic import and export functionality |
 | Performance | SIARD Suite must be able to handle large datasets |
 
+The web apps (`siard-web`) follow the desktop app's look and behaviour; their deliberate differences are listed in [Web App Differences from the Desktop App](web-app-differences-from-desktop.md).
+
 
 ### 1.2. Quality Goals
 

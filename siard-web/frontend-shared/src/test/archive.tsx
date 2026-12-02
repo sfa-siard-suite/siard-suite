@@ -93,9 +93,19 @@ const text = (value: string) => ({ type: "text", value, truncated: false });
  * A handler for one schema with the given tables; rows are generated as `r<row>` per cell, and
  * search requests are answered by the optional `search` handler.
  */
+/** The users, roles and privileges an archive handler serves; none by default. */
+export interface AccessLists {
+  users: unknown[];
+  roles: unknown[];
+  privileges: unknown[];
+}
+
+const NO_ACCESS: AccessLists = { users: [], roles: [], privileges: [] };
+
 export function archiveHandler(
   tables: { name: string; rows: number; columns: string[] }[],
   search?: (query: URLSearchParams) => unknown,
+  access: AccessLists = NO_ACCESS,
 ): Handler {
   return (path, query) => {
     if (search && path.endsWith("/search")) {
@@ -104,8 +114,19 @@ export function archiveHandler(
     if (path === BASE) {
       return [
         200,
-        { ...SAMPLE_METADATA, schemas: [{ index: 0, name: "SampleSchema" }] },
+        {
+          ...SAMPLE_METADATA,
+          userCount: access.users.length,
+          roleCount: access.roles.length,
+          privilegeCount: access.privileges.length,
+          schemas: [{ index: 0, name: "SampleSchema" }],
+        },
       ];
+    }
+    for (const kind of ["users", "roles", "privileges"] as const) {
+      if (path === `${BASE}/${kind}`) {
+        return [200, access[kind]];
+      }
     }
     if (path === `${BASE}/schemas/0`) {
       return [

@@ -1,6 +1,13 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
+import {
+  SAMPLE_PRIVILEGES,
+  SAMPLE_USERS,
+  SFDBOE_PRIVILEGES,
+  SFDBOE_ROLES,
+  SFDBOE_USERS,
+} from "../test/accessLists";
 import en from "../i18n/en.json";
 import {
   archiveHandler,
@@ -414,6 +421,183 @@ describe("ArchiveBrowser", () => {
     expect(document.body.textContent).not.toMatch(
       /\barchive\.metadata\.[A-Za-z]+/,
     );
+  });
+  describe("users, roles and privileges", () => {
+    const SFDBOE = {
+      users: SFDBOE_USERS,
+      roles: SFDBOE_ROLES,
+      privileges: SFDBOE_PRIVILEGES,
+    };
+
+    /** The quick filter's text field, expanded from its toolbar button if needed. */
+    async function filterField() {
+      const field = await screen.findByRole("searchbox");
+      return field;
+    }
+
+    async function showPrivileges() {
+      const requests = mockApi(archiveHandler([TSIMPLE], undefined, SFDBOE));
+      renderBrowser("/privileges");
+      await waitFor(() => expect(dataRows()).toHaveLength(25));
+      return requests;
+    }
+
+    // spec requirement "Users, roles and privileges views", scenario "Tree entries"
+    it("lists users, roles and privileges after the schemas", async () => {
+      mockApi(archiveHandler([TSIMPLE], undefined, SFDBOE));
+      renderBrowser();
+
+      await screen.findByRole("link", { name: "Privileges (25)" });
+      // the schema's tables and views come with a request of their own
+      await screen.findByRole("link", { name: "VIEW1" });
+      const names = screen.getAllByRole("link").map((link) => link.textContent);
+      expect(names.slice(-4)).toEqual([
+        "VIEW1",
+        "Users (2)",
+        "Roles (2)",
+        "Privileges (25)",
+      ]);
+      for (const [name, href] of [
+        ["Users (2)", "/archives/a1/users"],
+        ["Roles (2)", "/archives/a1/roles"],
+        ["Privileges (25)", "/archives/a1/privileges"],
+      ]) {
+        expect(screen.getByRole("link", { name })).toHaveAttribute(
+          "href",
+          href,
+        );
+      }
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Empty lists have no entry"
+    it("leaves out an empty list", async () => {
+      mockApi(
+        archiveHandler([TSIMPLE], undefined, {
+          users: SAMPLE_USERS,
+          roles: [],
+          privileges: SAMPLE_PRIVILEGES,
+        }),
+      );
+      renderBrowser();
+
+      expect(
+        await screen.findByRole("link", { name: "Privileges (1)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Users (2)" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /^Roles/ })).toBeNull();
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Privileges table"
+    it("shows the privileges and the roles", async () => {
+      mockApi(archiveHandler([TSIMPLE], undefined, SFDBOE));
+      renderBrowser();
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "Privileges (25)" }),
+      );
+
+      await waitFor(() => expect(dataRows()).toHaveLength(25));
+      for (const column of Object.values(en.archive.access.column).filter(
+        (label) => !["User name", "Name", "Administrator"].includes(label),
+      )) {
+        expect(
+          screen.getByRole("columnheader", { name: column }),
+        ).toBeInTheDocument();
+      }
+      fireEvent.click(screen.getByRole("link", { name: "Roles (2)" }));
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(dataRows().map((row) => row.textContent)).toEqual([
+        "PMOE",
+        "BIOE",
+      ]);
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Filter"
+    it("filters the privileges in the browser", async () => {
+      const requests = await showPrivileges();
+      const before = requests.length;
+
+      fireEvent.change(await filterField(), { target: { value: "pm" } });
+
+      await waitFor(() => expect(dataRows()).toHaveLength(8));
+      for (const row of dataRows()) {
+        expect(within(row).getByText("PM")).toBeInTheDocument();
+      }
+      expect(requests).toHaveLength(before);
+      fireEvent.change(await filterField(), { target: { value: "" } });
+      await waitFor(() => expect(dataRows()).toHaveLength(25));
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Filter with several words"
+    it("filters by every word", async () => {
+      await showPrivileges();
+
+      fireEvent.change(await filterField(), {
+        target: { value: "pm references" },
+      });
+
+      await waitFor(() => expect(dataRows()).toHaveLength(1));
+      const row = dataRows()[0];
+      expect(within(row).getByText("REFERENCES")).toBeInTheDocument();
+      expect(
+        within(row).getByText("OE.PRODUCT_INFORMATION"),
+      ).toBeInTheDocument();
+      expect(within(row).getByText("PM")).toBeInTheDocument();
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Filter without match"
+    it("says when the filter matches nothing", async () => {
+      await showPrivileges();
+
+      fireEvent.change(await filterField(), { target: { value: "xyz" } });
+
+      expect(await screen.findByText("No results found.")).toBeInTheDocument();
+      expect(dataRows()).toHaveLength(0);
+    });
+
+    function failingPrivileges(status: number) {
+      const base = archiveHandler([TSIMPLE], undefined, SFDBOE);
+      const handler: Handler = (path, query) =>
+        path.endsWith("/privileges") ? [status, { status }] : base(path, query);
+      return handler;
+    }
+
+    // spec requirement "Users, roles and privileges views", scenario "Archive no longer open"
+    it("shows that the archive is no longer open instead of the privileges", async () => {
+      mockApi(failingPrivileges(404));
+      renderBrowser("/privileges");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("HR.COUNTRIES")).toBeNull();
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Session lost"
+    it("reports a lost session instead of showing the privileges", async () => {
+      mockApi(failingPrivileges(401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/privileges", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText("HR.COUNTRIES")).toBeNull();
+    });
+
+    // spec requirement "Users, roles and privileges views", scenario "Language"
+    it("shows the access list labels in German", async () => {
+      await i18n.changeLanguage("de");
+      await showPrivileges();
+
+      expect(
+        screen.getByRole("link", { name: "Rollen (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("columnheader", { name: "Empfänger" }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/\barchive\.access\./);
+    });
   });
 });
 

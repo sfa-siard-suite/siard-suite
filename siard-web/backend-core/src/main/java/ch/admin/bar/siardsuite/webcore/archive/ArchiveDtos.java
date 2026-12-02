@@ -23,7 +23,17 @@ public final class ArchiveDtos {
     public record ArchiveDto(String dbName, String description, String dataOwner, String dataOriginTimespan,
                              String archiver, String archiverContact, LocalDate archivalDate, String version,
                              String databaseProduct, String connection, String databaseUser, String lobFolder,
-                             List<SchemaRef> schemas) {
+                             int userCount, int roleCount, int privilegeCount, List<SchemaRef> schemas) {
+    }
+
+    public record UserDto(String name, String description) {
+    }
+
+    public record RoleDto(String name, String admin, String description) {
+    }
+
+    public record PrivilegeDto(String type, String object, String grantor, String grantee, String option,
+                               String description) {
     }
 
     public record TableRef(int index, String name, long rows) {

@@ -66,6 +66,31 @@
       "archiver": "Base de données archivée par",
       "archiverContact": "Coordonnées de l'archiveur",
       "lobFolder": "Répertoire pour LOBs"
+    },
+    "access": {
+      "users": {
+        "title": "Utilisateurs",
+        "tree": "Utilisateurs ({{count}})"
+      },
+      "roles": {
+        "title": "Rôles",
+        "tree": "Rôles ({{count}})"
+      },
+      "privileges": {
+        "title": "Privilèges",
+        "tree": "Privilèges ({{count}})"
+      },
+      "column": {
+        "userName": "Nom d'utilisateur",
+        "roleName": "Nom",
+        "description": "Description",
+        "admin": "Administrateur",
+        "type": "Type",
+        "object": "Objet",
+        "grantor": "Accordé par",
+        "grantee": "Bénéficiaire",
+        "option": "Option"
+      }
     }
   },
   "archiveWizard": {

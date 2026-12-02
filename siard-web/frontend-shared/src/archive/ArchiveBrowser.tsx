@@ -11,6 +11,7 @@ import {
 } from "./errors";
 import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
 import { ArchiveMetadataView } from "./ArchiveMetadataView";
+import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { StructureTree } from "./StructureTree";
 import { TableView } from "./TableView";
 import { ViewView } from "./ViewView";
@@ -93,8 +94,7 @@ function Browser({ archiveId }: { archiveId: string }) {
         <StructureTree
           mountPath={mountPath}
           archiveId={archiveId}
-          dbName={archive.data?.dbName}
-          schemas={archive.data?.schemas ?? []}
+          archive={archive.data}
         />
       </TreePane>
       <ContentPane>
@@ -110,6 +110,12 @@ function Browser({ archiveId }: { archiveId: string }) {
           <Route
             path="schemas/:s/views/:v"
             element={<ViewView archiveId={archiveId} />}
+          />
+          <Route path="users" element={<UsersView archiveId={archiveId} />} />
+          <Route path="roles" element={<RolesView archiveId={archiveId} />} />
+          <Route
+            path="privileges"
+            element={<PrivilegesView archiveId={archiveId} />}
           />
         </Routes>
       </ContentPane>

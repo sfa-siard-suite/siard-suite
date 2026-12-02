@@ -58,6 +58,19 @@ class ScopeIsolationTest {
         assertEquals(unissued.asString(), foreign.asString());
     }
 
+    // spec requirement "Users, roles and privileges", scenario "Archive of another scope"
+    @Test
+    void anotherScopeCannotReadThePrivileges() throws IOException {
+        String id = registry.register(newScope(), fixture("sfdboe.siard"), () -> { }).value();
+        ArchiveScope b = newScope();
+
+        Response foreign = get(b, "/api/archives/" + id + "/privileges");
+        Response unissued = get(b, "/api/archives/" + ArchiveId.random().value() + "/privileges");
+
+        foreign.then().statusCode(404).contentType(startsWith(ProblemDetail.MEDIA_TYPE));
+        assertEquals(unissued.asString(), foreign.asString());
+    }
+
     @Test
     void requestWithoutAScope() throws IOException {
         String id = register(newScope());

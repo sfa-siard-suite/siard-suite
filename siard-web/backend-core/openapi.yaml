@@ -29,6 +29,15 @@ components:
           type: string
         lobFolder:
           type: string
+        userCount:
+          type: integer
+          format: int32
+        roleCount:
+          type: integer
+          format: int32
+        privilegeCount:
+          type: integer
+          format: int32
         schemas:
           type: array
           items:
@@ -74,6 +83,30 @@ components:
       - 2022-03-10
     NullCell:
       type: object
+    PrivilegeDto:
+      type: object
+      properties:
+        type:
+          type: string
+        object:
+          type: string
+        grantor:
+          type: string
+        grantee:
+          type: string
+        option:
+          type: string
+        description:
+          type: string
+    RoleDto:
+      type: object
+      properties:
+        name:
+          type: string
+        admin:
+          type: string
+        description:
+          type: string
     RowDto:
       type: object
       properties:
@@ -174,6 +207,13 @@ components:
           type: string
         truncated:
           type: boolean
+    UserDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
     ViewDto:
       type: object
       properties:
@@ -222,6 +262,46 @@ paths:
               schema:
                 $ref: "#/components/schemas/ArchiveDto"
       summary: Archive
+      tags:
+      - Archive Resource
+  /api/archives/{archiveId}/privileges:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PrivilegeDto"
+      summary: Privileges
+      tags:
+      - Archive Resource
+  /api/archives/{archiveId}/roles:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleDto"
+      summary: Roles
       tags:
       - Archive Resource
   /api/archives/{archiveId}/schemas/{s}:
@@ -432,6 +512,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/ViewDto"
       summary: View
+      tags:
+      - Archive Resource
+  /api/archives/{archiveId}/users:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserDto"
+      summary: Users
       tags:
       - Archive Resource
 info:

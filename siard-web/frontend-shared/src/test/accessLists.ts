@@ -1,0 +1,233 @@
+/**
+ * The users, roles and privileges of `sfdboe.siard` (siard-api test resources), as the archive API
+ * returns them.
+ */
+export const SFDBOE_USERS = [
+  { name: "OE", description: null },
+  { name: "HR", description: null },
+];
+
+export const SFDBOE_ROLES = [
+  { name: "PM", admin: "OE", description: null },
+  { name: "BI", admin: "OE", description: null },
+];
+
+export const SFDBOE_PRIVILEGES = [
+  {
+    type: "REFERENCES",
+    object: "HR.COUNTRIES",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "HR.COUNTRIES",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "HR.DEPARTMENTS",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "REFERENCES",
+    object: "HR.EMPLOYEES",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "HR.EMPLOYEES",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "HR.JOB_HISTORY",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "HR.JOBS",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "REFERENCES",
+    object: "HR.LOCATIONS",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "HR.LOCATIONS",
+    grantor: "HR",
+    grantee: "OE",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.CUSTOMERS",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.CUSTOMERS",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.INVENTORIES",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.INVENTORIES",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.ORDER_ITEMS",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.ORDER_ITEMS",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.ORDERS",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.ORDERS",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.PRODUCT_DESCRIPTIONS",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.PRODUCT_DESCRIPTIONS",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "REFERENCES",
+    object: "OE.PRODUCT_INFORMATION",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.PRODUCT_INFORMATION",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.PRODUCT_INFORMATION",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.PROMOTIONS",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.WAREHOUSES",
+    grantor: "OE",
+    grantee: "PM",
+    option: null,
+    description: null,
+  },
+  {
+    type: "SELECT",
+    object: "OE.WAREHOUSES",
+    grantor: "OE",
+    grantee: "BI",
+    option: null,
+    description: null,
+  },
+];
+
+/** The users and privileges of `sample.siard`; it has no roles. */
+export const SAMPLE_USERS = [
+  { name: "User1", description: "First database user" },
+  { name: "User2", description: null },
+];
+
+export const SAMPLE_PRIVILEGES = [
+  {
+    type: "SELECT",
+    object: "ALL TABLES",
+    grantor: "Grantor",
+    grantee: "Grantee",
+    option: null,
+    description: null,
+  },
+];

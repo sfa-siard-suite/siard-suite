@@ -58,7 +58,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 ## Web apps (siard-web)
 
 - Never open or fetch content an archive refers to (data links, external LOB folders, URLs, paths) without an explicit decision recorded in design.md.
-- The desktop app is the reference for look and behaviour: follow its FXML/CSS for layout (frame, panes, fields, sizing), and check its behaviour by running its code path on a fixture, not only by reading code. Record every deliberate deviation in design.md with its reason.
+- The desktop app is the reference for look and behaviour: follow its FXML/CSS for layout (frame, panes, fields, sizing), and check its behaviour by running its code path on a fixture, not only by reading code. Record every deliberate deviation in design.md with its reason and add it to `docs/sad/web-app-differences-from-desktop.md`.
 
 ## Web app tests
 
