@@ -5,6 +5,13 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 **Applies to:** *all web apps* when it is part of the shared browse views (`siard-web/frontend-shared`), *local app* when only the local app does it.
 
 ## Archive Browsing
+### Searching table rows covers the whole table
+
+- **Web app:** the search runs on the server over all rows and jumps to the next match; it compares the first 4096 characters of each cell.
+- **Desktop:** filters only the rows loaded so far by scrolling, so a match further down is not found; it compares the full text, including long texts (CLOB).
+- **Reason:** the web app's rows are not all in the browser, so it searches on the server. Whether matches beyond 4096 characters matter is open, to be confirmed with the users.
+- **Change:** `add-archive-browsing-core`
+- **Applies to:** all web apps
 
 ### Roles are listed
 
