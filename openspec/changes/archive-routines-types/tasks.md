@@ -25,4 +25,4 @@
 
 ## 6. Manual check
 
-- [ ] 6.1 User step: start `just web-dev`, open `sample.siard` and `sfdboe.siard` (siard-api test resources), check the groups, folding, the types and routines overviews with filter, `CUST_ADDRESS_TYP` with its attributes, `compare` with its source and parameters, and compare with the desktop. The agent does not mark this done without the user's report.
+- [x] 6.1 User step: start `just web-dev`, open `sample.siard` and `sfdboe.siard` (siard-api test resources), check the groups, folding, the types and routines overviews with filter, `CUST_ADDRESS_TYP` with its attributes, `compare` with its source and parameters, and compare with the desktop. The agent does not mark this done without the user's report.

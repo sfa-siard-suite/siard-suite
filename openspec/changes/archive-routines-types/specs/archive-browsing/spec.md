@@ -118,12 +118,13 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 
 ### Requirement: Types, attributes and their pages
 
-"Types (n)" SHALL open a read-only grid of the schema's types (name, category, instantiable, final, base, description). Each type SHALL open its page: its fields and a grid of its attributes (name, type, cardinality). Both grids SHALL have the users grid's quick filter. Below a type with attributes, "Attributes (n)" SHALL open the same page and list the attributes, each opening a page with all its fields. Missing values SHALL be shown empty.
+"Types (n)" SHALL open the schema's name and description and a read-only grid of its types (name, category, instantiable, final, base, description). Each type SHALL open its page: its fields and a grid of its attributes (name, type, cardinality). Both grids SHALL have the users grid's quick filter. Below a type with attributes, "Attributes (n)" SHALL open the same page and list the attributes, each opening a page with all its fields. Missing values SHALL be shown empty.
 
 #### Scenario: Types overview
 - **GIVEN** the browse views with a mocked API of `sample.siard`'s data
 - **WHEN** the user selects `Types (3)` below `SampleSchema`
-- **THEN** the grid has the columns Name, Category, Instantiable, Final, Base type and Description and 3 rows, the first `TDISTINCT`
+- **THEN** the page shows the schema name `SampleSchema` and an empty schema description (the archive has none)
+- **AND** the grid has the columns Name, Category, Instantiable, Final, Base type and Description and 3 rows, the first `TDISTINCT`
 - **AND** when the user enters `tudt` in the filter field, exactly the rows `TUDTS` and `TUDTC` remain
 
 #### Scenario: Type page and its attributes
@@ -162,12 +163,13 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 
 ### Requirement: Routines, parameters and their pages
 
-"Routines (n)" SHALL open a read-only grid of the schema's routines (row, name, specific name, characteristics, return type, number of parameters). Each routine SHALL open its page: its fields, source and body in full with line breaks, and a grid of its parameters (position, name, mode, type, cardinality). Both grids SHALL have the users grid's quick filter. Below a routine with parameters, "Parameters (n)" SHALL open the same page and list them, each opening a page with all its fields.
+"Routines (n)" SHALL open the schema's name and description and a read-only grid of its routines (row, name, specific name, characteristics, return type, number of parameters). Each routine SHALL open its page: its fields, source and body in full with line breaks, a grid of its parameters (position, name, mode, type, cardinality). Both grids SHALL have the users grid's quick filter. A routine's "Parameters (n)" SHALL open the same page and list them, each opening a page with all its fields.
 
 #### Scenario: Routines overview
 - **GIVEN** the browse views with a mocked API of `sample.siard`'s data
 - **WHEN** the user selects `Routines (2)` below `SampleSchema`
-- **THEN** the grid has the columns Row, Name, Specific name, Characteristics, Return type and Parameters and 2 rows
+- **THEN** the page shows the schema name `SampleSchema` and an empty schema description (the archive has none)
+- **AND** the grid has the columns Row, Name, Specific name, Characteristics, Return type and Parameters and 2 rows
 - **AND** the row of `compare` shows row `2`, return type `INTEGER` and `2` parameters
 
 #### Scenario: Routine page with source

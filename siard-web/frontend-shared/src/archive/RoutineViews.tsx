@@ -6,6 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
+import { SchemaFields } from "./SchemaFields";
 
 const OVERVIEW_COLUMNS = [
   "row",
@@ -56,6 +57,7 @@ export function RoutinesView({ archiveId }: { archiveId: string }) {
   return (
     <>
       <PaneTitle>{title}</PaneTitle>
+      <SchemaFields schema={schema.data} />
       <MetadataGrid
         columns={OVERVIEW_COLUMNS.map((field) => ({
           field,

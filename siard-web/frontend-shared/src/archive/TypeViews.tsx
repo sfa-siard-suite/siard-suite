@@ -6,6 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
+import { SchemaFields } from "./SchemaFields";
 
 const TYPE_FIELDS = [
   "name",
@@ -44,6 +45,7 @@ export function TypesView({ archiveId }: { archiveId: string }) {
   return (
     <>
       <PaneTitle>{title}</PaneTitle>
+      <SchemaFields schema={schema.data} />
       <MetadataGrid
         columns={TYPE_FIELDS.map((field) => ({
           field,

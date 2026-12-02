@@ -94,6 +94,14 @@ async function openGroup(label: string) {
   fireEvent.click(toggle);
 }
 
+/** The overview shows sample.siard's schema name and its empty description. */
+function expectSchemaFields() {
+  expect(valueOf(document.body, en.archive.schema.field.name)).toBe(
+    "SampleSchema",
+  );
+  expect(valueOf(document.body, en.archive.schema.field.description)).toBe("");
+}
+
 /** The text of each data row's first cell. */
 function firstCells() {
   return dataRows().map(
@@ -642,6 +650,7 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "Types (3)" }));
 
       await waitFor(() => expect(dataRows()).toHaveLength(3));
+      expectSchemaFields();
       expect(
         screen.getAllByRole("columnheader").map((header) => header.textContent),
       ).toEqual([
@@ -803,6 +812,7 @@ describe("ArchiveBrowser", () => {
       );
 
       await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expectSchemaFields();
       expect(
         screen.getAllByRole("columnheader").map((header) => header.textContent),
       ).toEqual([

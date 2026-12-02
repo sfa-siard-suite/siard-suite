@@ -188,6 +188,12 @@
     "boolean": {
       "true": "Oui",
       "false": "Non"
+    },
+    "schema": {
+      "field": {
+        "name": "Nom du schéma",
+        "description": "Description du schéma"
+      }
     }
   },
   "archiveWizard": {
