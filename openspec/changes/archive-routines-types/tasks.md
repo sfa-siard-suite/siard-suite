@@ -6,8 +6,8 @@
 
 ## 2. Frontend: groups in the tree
 
-- [ ] 2.1 Add the texts for groups, overviews, pages and fields in de/fr/it/en (desktop labels, misspellings corrected; Yes/No). Verify: `keys.test.ts` passes.
-- [ ] 2.2 Group each schema's entries in `StructureTree` ("Types (n)", "Tables (n)", "Routines (n)", "Views (n)", hidden at 0, collapsible, starting collapsed except the group of the shown page); types and routines as entries in their groups for now. Verify: tests for "Groups of a schema", "Group of the shown page starts expanded", "Collapse and expand", "Empty groups are not shown", "Schema request fails" and "Session lost" in `ArchiveBrowser.test.tsx`, with mocked `sample.siard` and `sfdboe.siard` types and routines in the test data; all existing `ArchiveBrowser`, `ArchiveInspectView` and `OpenView` tests pass, those that find a table or view from the start page after expanding its group, with their assertions unchanged.
+- [x] 2.1 Add the texts for groups, overviews, pages and fields in de/fr/it/en (desktop labels, misspellings corrected; Yes/No). Verify: `keys.test.ts` passes.
+- [x] 2.2 Group each schema's entries in `StructureTree` ("Types (n)", "Tables (n)", "Routines (n)", "Views (n)", hidden at 0, collapsible, starting collapsed except the group of the shown page); types and routines as entries in their groups for now. Verify: tests for "Groups of a schema", "Group of the shown page starts expanded", "Collapse and expand", "Empty groups are not shown", "Schema request fails" and "Session lost" in `ArchiveBrowser.test.tsx`, with mocked `sample.siard` and `sfdboe.siard` types and routines in the test data; all existing `ArchiveBrowser`, `ArchiveInspectView` and `OpenView` tests pass, those that find a table or view from the start page after expanding its group, with their assertions unchanged.
 
 ## 3. Frontend: types and attributes
 

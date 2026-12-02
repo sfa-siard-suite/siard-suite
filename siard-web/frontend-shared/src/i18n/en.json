@@ -91,6 +91,103 @@
         "grantee": "Receiver",
         "option": "Option"
       }
+    },
+    "structure": {
+      "types": "Types ({{count}})",
+      "tables": "Tables ({{count}})",
+      "routines": "Routines ({{count}})",
+      "views": "Views ({{count}})",
+      "attributes": "Attributes ({{count}})",
+      "parameters": "Parameters ({{count}})",
+      "toggle": "Show or hide {{name}}"
+    },
+    "types": {
+      "title": "Types",
+      "column": {
+        "name": "Name",
+        "category": "Category",
+        "instantiable": "Instantiable",
+        "final": "Final",
+        "base": "Base type",
+        "description": "Description"
+      }
+    },
+    "type": {
+      "attributes": "Attributes",
+      "field": {
+        "name": "Type name",
+        "category": "Type category",
+        "instantiable": "Instantiable",
+        "final": "Final",
+        "base": "Base type",
+        "description": "Type description"
+      }
+    },
+    "attribute": {
+      "column": {
+        "name": "Attribute name",
+        "type": "Attribute type",
+        "cardinality": "Cardinality"
+      },
+      "field": {
+        "name": "Attribute name",
+        "position": "Attribute position",
+        "type": "SQL data type of attribute",
+        "typeSchema": "Schema of UDT type of attribute",
+        "typeName": "Name of UDT type of attribute",
+        "typeOriginal": "Original data type of attribute",
+        "nullable": "Undefined value of attribute allowed",
+        "defaultValue": "Default value of attribute",
+        "cardinality": "Cardinality of array attribute",
+        "description": "Attribute description"
+      }
+    },
+    "routines": {
+      "title": "Routines",
+      "column": {
+        "row": "Row",
+        "name": "Routine name",
+        "specificName": "Specific name",
+        "characteristics": "Characteristics",
+        "returnType": "Return type",
+        "parameterCount": "Parameters"
+      }
+    },
+    "routine": {
+      "parameters": "Parameters",
+      "field": {
+        "name": "Routine name",
+        "specificName": "Specific name",
+        "source": "Routine source code",
+        "body": "Standard SQL routine body",
+        "characteristics": "Routine characteristic",
+        "returnType": "Routine return type",
+        "description": "Routine description"
+      }
+    },
+    "parameter": {
+      "column": {
+        "position": "Position",
+        "name": "Parameter name",
+        "mode": "Parameter mode",
+        "type": "Parameter type",
+        "cardinality": "Cardinality"
+      },
+      "field": {
+        "name": "Parameter name",
+        "position": "Parameter position",
+        "mode": "Parameter mode",
+        "type": "SQL data type of parameter",
+        "typeSchema": "Schema of UDT type of parameter",
+        "typeName": "Name of UDT type of parameter",
+        "typeOriginal": "Original data type of parameter",
+        "cardinality": "Cardinality of array parameter",
+        "description": "Parameter description"
+      }
+    },
+    "boolean": {
+      "true": "Yes",
+      "false": "No"
     }
   },
   "archiveWizard": {
