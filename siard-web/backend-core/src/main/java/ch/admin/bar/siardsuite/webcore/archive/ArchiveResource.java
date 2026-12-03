@@ -32,6 +32,7 @@ import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TableRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TypeDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TypeRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.UserDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewColumnDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewRef;
 import ch.admin.bar.siardsuite.webcore.error.ProblemException;
@@ -162,11 +163,14 @@ public class ArchiveResource {
             List<TableRef> tables = IntStream.range(0, schema.getTables())
                     .mapToObj(t -> {
                         MetaTable mt = schema.getTable(t).getMetaTable();
-                        return new TableRef(t, mt.getName(), mt.getRows());
+                        return new TableRef(t, mt.getName(), mt.getRows(), mt.getMetaColumns());
                     })
                     .toList();
             List<ViewRef> views = IntStream.range(0, ms.getMetaViews())
-                    .mapToObj(v -> new ViewRef(v, ms.getMetaView(v).getName()))
+                    .mapToObj(v -> {
+                        MetaView mv = ms.getMetaView(v);
+                        return new ViewRef(v, mv.getName(), mv.getMetaColumns(), rows(mv));
+                    })
                     .toList();
             List<TypeRef> types = IntStream.range(0, ms.getMetaTypes())
                     .mapToObj(t -> {
@@ -226,6 +230,11 @@ public class ArchiveResource {
         }
     }
 
+    /** siard-api reports a view's missing number of records (early SIARD files) as -1. */
+    private static Long rows(MetaView mv) {
+        return mv.getRows() < 0 ? null : mv.getRows();
+    }
+
     /** siard-api reports a missing cardinality (not an array) as -1. */
     private static Integer cardinality(int cardinality) {
         return cardinality < 0 ? null : cardinality;
@@ -253,11 +262,14 @@ public class ArchiveResource {
                 throw ArchiveRegistry.notFound();
             }
             MetaView mv = ms.getMetaView(v);
-            List<ColumnDto> columns = new ArrayList<>();
+            List<ViewColumnDto> columns = new ArrayList<>();
             for (int c = 0; c < mv.getMetaColumns(); c++) {
-                columns.add(column(c, mv.getMetaColumn(c)));
+                MetaColumn mc = mv.getMetaColumn(c);
+                columns.add(new ViewColumnDto(mc.getPosition(), mc.getName(), mc.getType(),
+                        cardinality(mc.getCardinality())));
             }
-            return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), columns);
+            return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), mv.getQueryOriginal(), rows(mv),
+                    columns);
         }
     }
 

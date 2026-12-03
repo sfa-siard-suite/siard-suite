@@ -104,7 +104,20 @@ class ScopeIsolationTest {
                 .statusCode(401)
                 .body(not(containsString("SampleSchema")))
                 .body(not(containsString("TSIMPLE")))
-                .body(not(containsString("TUDTS")));
+                .body(not(containsString("TUDTS")))
+                .body(not(containsString("VIEW2")));
+    }
+
+    // spec requirement "Schema, table and view structure", scenario "Request without a session"
+    @Test
+    void aViewNeedsASession() throws IOException {
+        String id = register(newScope());
+
+        given().get("/api/archives/" + id + "/schemas/0/views/1")
+                .then()
+                .statusCode(401)
+                .body(not(containsString("VIEW2")))
+                .body(not(containsString("SOMETABLE")));
     }
 
     // spec requirement "Type and routine details", scenario "Request without a session"

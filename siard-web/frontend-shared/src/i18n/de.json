@@ -194,6 +194,15 @@
         "name": "Name des Schemas",
         "description": "Beschreibung des Schemas"
       }
+    },
+    "kind": {
+      "schema": "Schema",
+      "table": "Tabelle",
+      "view": "View",
+      "type": "Typ",
+      "attribute": "Attribut",
+      "routine": "Routine",
+      "parameter": "Parameter"
     }
   },
   "archiveWizard": {

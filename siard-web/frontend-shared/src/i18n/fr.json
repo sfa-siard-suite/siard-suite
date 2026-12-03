@@ -194,6 +194,15 @@
         "name": "Nom du schéma",
         "description": "Description du schéma"
       }
+    },
+    "kind": {
+      "schema": "Schéma",
+      "table": "Tableau",
+      "view": "Vue",
+      "type": "Type",
+      "attribute": "Attribut",
+      "routine": "Routine",
+      "parameter": "Paramètre"
     }
   },
   "archiveWizard": {

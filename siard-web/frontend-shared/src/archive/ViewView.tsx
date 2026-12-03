@@ -43,7 +43,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
         </TableHead>
         <TableBody>
           {(view.data?.columns ?? []).map((column) => (
-            <TableRow key={column.index}>
+            <TableRow key={column.position}>
               <TableCell>{column.name}</TableCell>
               <TableCell>{column.type}</TableCell>
             </TableRow>
