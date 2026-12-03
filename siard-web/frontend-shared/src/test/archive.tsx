@@ -65,9 +65,11 @@ export const VIEW1 = {
   index: 0,
   name: "VIEW1",
   query: "SELECT CINTEGER, CVARCHAR FROM TSIMPLE",
+  queryOriginal: null,
+  rows: 0,
   columns: [
-    { index: 0, name: "CINTEGER", type: "INTEGER" },
-    { index: 1, name: "CVARCHAR", type: "VARCHAR(256)" },
+    { position: 1, name: "CINTEGER", type: "INTEGER", cardinality: null },
+    { position: 2, name: "CVARCHAR", type: "VARCHAR(256)", cardinality: null },
   ],
 };
 
@@ -166,8 +168,14 @@ export function archiveHandler({
             index,
             name: table.name,
             rows: table.rows,
+            columnCount: table.columns.length,
           })),
-          views: views.map((view, index) => ({ index, name: view.name })),
+          views: views.map((view, index) => ({
+            index,
+            name: view.name,
+            columnCount: view.columns.length,
+            rows: view.rows ?? null,
+          })),
           // the list entries carry the overview fields, as the API's TypeRef and RoutineRef do
           types: types.map((type, index) => ({
             index,

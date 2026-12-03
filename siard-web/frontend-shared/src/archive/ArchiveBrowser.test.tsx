@@ -51,13 +51,16 @@ const TSIMPLE = {
     "CINTERVALSECOND",
   ],
 };
-// VIEW2 of sample.siard, which stores no query for it
+// VIEW2 of sample.siard, which stores only its original query
 const VIEW2 = {
   name: "VIEW2",
+  description: "Projection of SOMETABLE",
   query: null,
+  queryOriginal: "SELECT COL1, COL2 FROM SOMETABLE",
+  rows: 0,
   columns: [
-    { index: 0, name: "ID", type: "INTEGER" },
-    { index: 1, name: "NAME", type: "VARCHAR(256)" },
+    { position: 1, name: "ID", type: "INTEGER", cardinality: null },
+    { position: 2, name: "NAME", type: "VARCHAR(256)", cardinality: null },
   ],
 };
 const TCOMPLEX = {
@@ -580,7 +583,10 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "TUDTS" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Type TUDTS",
+        }),
       ).toBeInTheDocument();
       expect(queryToggle("TUDTS")).toHaveAttribute("aria-expanded", "false");
     });
@@ -677,7 +683,10 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "TUDTS" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Type TUDTS",
+        }),
       ).toBeInTheDocument();
       expect(valueOf(document.body, en.archive.type.field.category)).toBe(
         "udt",
@@ -716,7 +725,10 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "TDISTINCT" }));
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "TDISTINCT" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Type TDISTINCT",
+        }),
       ).toBeInTheDocument();
       expect(valueOf(document.body, en.archive.type.field.base)).toBe(
         "INTEGER",
@@ -736,7 +748,10 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "NESTEDROW" }));
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "NESTEDROW" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Attribute NESTEDROW",
+        }),
       ).toBeInTheDocument();
       const field = en.archive.attribute.field;
       for (const [label, value] of [
@@ -839,7 +854,10 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "compare" }));
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "compare" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Routine compare",
+        }),
       ).toBeInTheDocument();
       expect(valueOf(document.body, en.archive.routine.field.returnType)).toBe(
         "INTEGER",
@@ -885,7 +903,10 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(await screen.findByRole("link", { name: "s2" }));
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "s2" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Parameter s2",
+        }),
       ).toBeInTheDocument();
       const field = en.archive.parameter.field;
       for (const [label, value] of [
@@ -929,7 +950,7 @@ describe("ArchiveBrowser", () => {
       expect(
         await screen.findByRole("heading", {
           level: 2,
-          name: "INSERT_ORD_LINE",
+          name: "Routine INSERT_ORD_LINE",
         }),
       ).toBeInTheDocument();
       expect(dataRows()).toHaveLength(0);

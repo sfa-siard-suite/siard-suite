@@ -89,7 +89,7 @@ export function TypeView({ archiveId }: { archiveId: string }) {
   const attributesTitle = t("archive.type.attributes");
   return (
     <>
-      <PaneTitle>{data.name}</PaneTitle>
+      <PaneTitle kind={t("archive.kind.type")}>{data.name}</PaneTitle>
       <MetadataFieldGroup>
         {TYPE_FIELDS.map((field) => (
           <MetadataField
@@ -123,7 +123,7 @@ export function AttributeView({ archiveId }: { archiveId: string }) {
   }
   return (
     <>
-      <PaneTitle>{data.name}</PaneTitle>
+      <PaneTitle kind={t("archive.kind.attribute")}>{data.name}</PaneTitle>
       <MetadataFieldGroup>
         {ATTRIBUTE_FIELDS.map((field) => (
           <MetadataField

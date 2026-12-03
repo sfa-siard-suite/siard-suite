@@ -37,10 +37,11 @@ public final class ArchiveDtos {
                                String description) {
     }
 
-    public record TableRef(int index, String name, long rows) {
+    public record TableRef(int index, String name, long rows, int columnCount) {
     }
 
-    public record ViewRef(int index, String name) {
+    /** {@code rows} is the number of records the archive states for the view, {@code null} when it states none. */
+    public record ViewRef(int index, String name, int columnCount, Long rows) {
     }
 
     /** A user-defined type as listed in its schema; {@code final} is a Java keyword, hence the rename. */
@@ -88,7 +89,13 @@ public final class ArchiveDtos {
     public record TableDto(int index, String name, String description, long rows, List<ColumnDto> columns) {
     }
 
-    public record ViewDto(int index, String name, String description, String query, List<ColumnDto> columns) {
+    /** A view's column; {@code position} is 1-based, {@code cardinality} {@code null} when not an array. */
+    public record ViewColumnDto(int position, String name, String type, Integer cardinality) {
+    }
+
+    /** {@code rows} is {@code null} when the archive states no number of records for the view. */
+    public record ViewDto(int index, String name, String description, String query, String queryOriginal, Long rows,
+                          @Schema(required = true) List<ViewColumnDto> columns) {
     }
 
     /** A cell: SQL NULL, text or a large object (design D6). */

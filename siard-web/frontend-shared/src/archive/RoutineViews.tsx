@@ -107,7 +107,7 @@ export function RoutineView({ archiveId }: { archiveId: string }) {
   const parametersTitle = t("archive.routine.parameters");
   return (
     <>
-      <PaneTitle>{data.name}</PaneTitle>
+      <PaneTitle kind={t("archive.kind.routine")}>{data.name}</PaneTitle>
       <MetadataFieldGroup>
         {ROUTINE_FIELDS.map((field) => (
           <MetadataField
@@ -144,7 +144,7 @@ export function ParameterView({ archiveId }: { archiveId: string }) {
   }
   return (
     <>
-      <PaneTitle>{data.name}</PaneTitle>
+      <PaneTitle kind={t("archive.kind.parameter")}>{data.name}</PaneTitle>
       <MetadataFieldGroup>
         {PARAMETER_FIELDS.map((field) => (
           <MetadataField
