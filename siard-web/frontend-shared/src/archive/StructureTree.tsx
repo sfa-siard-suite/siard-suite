@@ -1,18 +1,22 @@
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
-import ListSubheader from "@mui/material/ListSubheader";
-import { NavLink } from "react-router";
+import { useState } from "react";
+import { NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
+import { indent, TreeGroup } from "./TreeGroup";
 
 type ArchiveDto = components["schemas"]["ArchiveDto"];
 type SchemaRef = components["schemas"]["SchemaRef"];
+type TypeRef = components["schemas"]["TypeRef"];
+type RoutineRef = components["schemas"]["RoutineRef"];
 
 /**
- * The database, then the schemas with their tables and views, then the users, roles and privileges;
+ * The database, then the schemas with their groups of types, tables, routines and views, then the
+ * users, roles and privileges;
  * the links start at the browser's mount point, and the database links to the mount point itself
  * (its metadata view). Lists with count 0 get no entry.
  */
@@ -75,6 +79,44 @@ export function StructureTree({
   );
 }
 
+/** A schema's groups, in the desktop's order, with the key of their entries in the schema response. */
+export const GROUPS = ["types", "tables", "routines", "views"] as const;
+type GroupKind = (typeof GROUPS)[number];
+
+/**
+ * The trail to the shown page, like a breadcrumb: the tree nodes of a schema that the page lies
+ * in. `pagePath` is the page's address below the schema; for `types/0/attributes/2` the trail is
+ * the group `types`, the type `types/0`, its node `types/0/attributes` and the attribute itself.
+ */
+function trailOf(pagePath: string): string[] {
+  const segments = pagePath.split("/").filter(Boolean);
+  return segments.map((_, depth) => segments.slice(0, depth + 1).join("/"));
+}
+
+/**
+ * Which nodes of a schema are expanded. As in the desktop, only the user's click on a node's icon
+ * expands or collapses it; selecting an entry does not. When the tree first loads on an address
+ * (a bookmark, a reload), the nodes above that page start expanded, so its entry is visible.
+ */
+function useFolding(pagePath: string) {
+  const [expanded, setExpanded] = useState(
+    () => new Set(trailOf(pagePath).slice(0, -1)),
+  );
+  return {
+    isExpanded: (node: string) => expanded.has(node),
+    toggle: (node: string) =>
+      setExpanded((current) => {
+        const next = new Set(current);
+        if (!next.delete(node)) {
+          next.add(node);
+        }
+        return next;
+      }),
+  };
+}
+
+type Folding = ReturnType<typeof useFolding>;
+
 function SchemaNode({
   archiveId,
   mountPath,
@@ -85,39 +127,262 @@ function SchemaNode({
   schema: SchemaRef;
 }) {
   const { t } = useTranslation();
+  const { pathname } = useLocation();
   const schemaIndex = schema.index ?? 0;
-  const detail = coreApi.useQuery(
+  const schemaDetail = coreApi.useQuery(
     "get",
     "/api/archives/{archiveId}/schemas/{s}",
     {
       params: { path: { archiveId, s: schemaIndex } },
     },
   );
-  useReportError(detail.error);
+  useReportError(schemaDetail.error);
+  const schemaPath = `${mountPath}schemas/${schemaIndex}/`;
+  const folding = useFolding(
+    pathname.startsWith(schemaPath) ? pathname.slice(schemaPath.length) : "",
+  );
+  const groupTitles: Record<GroupKind, string> = {
+    types: t("archive.types.title"),
+    tables: t("tableContainer.title.tables"),
+    routines: t("archive.routines.title"),
+    views: t("tableContainer.title.views"),
+  };
   return (
     <li>
-      {/* a div: by default ListSubheader is an <li>, which may not sit in this <li> */}
-      <ListSubheader component="div" disableSticky>
-        {schema.name}
-      </ListSubheader>
-      {(["tables", "views"] as const).map((kind) => (
-        <List
-          key={kind}
-          dense
-          disablePadding
-          aria-label={`${schema.name}: ${t(`tableContainer.title.${kind}`)}`}
-        >
-          {(detail.data?.[kind] ?? []).map((item) => (
-            <ListItemButton
-              key={item.index}
-              component={NavLink}
-              to={`${mountPath}schemas/${schemaIndex}/${kind}/${item.index}`}
+      {/* the schema's own page; marked only there, not on every page below it */}
+      <ListItemButton
+        component={NavLink}
+        to={`${mountPath}schemas/${schemaIndex}`}
+        end
+      >
+        <ListItemText
+          primary={schema.name}
+          slotProps={{
+            primary: { sx: { fontWeight: "medium", color: "text.secondary" } },
+          }}
+        />
+      </ListItemButton>
+      <List dense disablePadding>
+        {/* no group while the schema response loads, and none for an empty group */}
+        {GROUPS.map((kind) => {
+          const entries = schemaDetail.data?.[kind];
+          if (!entries?.length) {
+            return null;
+          }
+          return (
+            <TreeGroup
+              key={kind}
+              label={t(`archive.structure.${kind}`, { count: entries.length })}
+              to={`${schemaPath}${kind}`}
+              depth={0}
+              expanded={folding.isExpanded(kind)}
+              onToggle={() => folding.toggle(kind)}
+              listLabel={`${schema.name}: ${groupTitles[kind]}`}
             >
-              <ListItemText primary={item.name} />
-            </ListItemButton>
-          ))}
-        </List>
-      ))}
+              {kind === "types"
+                ? schemaDetail.data?.types.map((type) => (
+                    <TypeNode
+                      key={type.index}
+                      archiveId={archiveId}
+                      schemaIndex={schemaIndex}
+                      schemaPath={schemaPath}
+                      type={type}
+                      folding={folding}
+                    />
+                  ))
+                : kind === "routines"
+                  ? schemaDetail.data?.routines.map((routine) => (
+                      <RoutineNode
+                        key={routine.index}
+                        archiveId={archiveId}
+                        schemaIndex={schemaIndex}
+                        schemaPath={schemaPath}
+                        routine={routine}
+                        folding={folding}
+                      />
+                    ))
+                  : entries.map((entry) => (
+                      <TreeLink
+                        key={entry.index}
+                        to={`${schemaPath}${kind}/${entry.index}`}
+                        depth={1}
+                        name={entry.name}
+                      />
+                    ))}
+            </TreeGroup>
+          );
+        })}
+      </List>
     </li>
+  );
+}
+
+/** An entry of the tree without entries of its own. */
+function TreeLink({
+  to,
+  depth,
+  name,
+}: {
+  to: string;
+  depth: number;
+  name: string | undefined;
+}) {
+  return (
+    <ListItemButton component={NavLink} to={to} sx={{ pl: indent(depth) }}>
+      <ListItemText primary={name} />
+    </ListItemButton>
+  );
+}
+
+/**
+ * A type or routine and, below it, its "Attributes (n)" or "Parameters (n)" node with the
+ * attributes or parameters (design: an attributes node like the desktop's parameters node); one
+ * without them has neither. Their names come with the type's or routine's own request, which the
+ * caller makes once the node is expanded.
+ */
+function ParentNode({
+  schemaPath,
+  parentNode,
+  name,
+  childrenNode,
+  childrenLabel,
+  childrenTitle,
+  childCount,
+  childNames,
+  folding,
+}: {
+  schemaPath: string;
+  /** The node's address below the schema, e.g. `types/1`. */
+  parentNode: string;
+  name: string | undefined;
+  /** The address of the node listing the children, e.g. `types/1/attributes`. */
+  childrenNode: string;
+  /** The label of that node, e.g. "Attributes (3)". */
+  childrenLabel: string;
+  /** Its list's title, e.g. "Attributes". */
+  childrenTitle: string;
+  childCount: number;
+  /** The children's names; undefined until the request is answered. */
+  childNames: (string | undefined)[] | undefined;
+  folding: Folding;
+}) {
+  if (childCount === 0) {
+    return <TreeLink to={`${schemaPath}${parentNode}`} depth={1} name={name} />;
+  }
+  return (
+    <TreeGroup
+      label={name ?? ""}
+      to={`${schemaPath}${parentNode}`}
+      depth={1}
+      expanded={folding.isExpanded(parentNode)}
+      onToggle={() => folding.toggle(parentNode)}
+      listLabel={name ?? ""}
+    >
+      <TreeGroup
+        label={childrenLabel}
+        to={`${schemaPath}${childrenNode}`}
+        depth={2}
+        expanded={folding.isExpanded(childrenNode)}
+        onToggle={() => folding.toggle(childrenNode)}
+        listLabel={`${name}: ${childrenTitle}`}
+      >
+        {childNames?.map((childName, index) => (
+          <TreeLink
+            key={index}
+            to={`${schemaPath}${childrenNode}/${index}`}
+            depth={3}
+            name={childName}
+          />
+        ))}
+      </TreeGroup>
+    </TreeGroup>
+  );
+}
+
+/** A type with its attributes, loaded once the type is expanded. */
+function TypeNode({
+  archiveId,
+  schemaIndex,
+  schemaPath,
+  type,
+  folding,
+}: {
+  archiveId: string;
+  schemaIndex: number;
+  schemaPath: string;
+  type: TypeRef;
+  folding: Folding;
+}) {
+  const { t } = useTranslation();
+  const typeNode = `types/${type.index}`;
+  const attributeCount = type.attributeCount ?? 0;
+  const typeExpanded = folding.isExpanded(typeNode);
+  const typeDetail = coreApi.useQuery(
+    "get",
+    "/api/archives/{archiveId}/schemas/{s}/types/{t}",
+    { params: { path: { archiveId, s: schemaIndex, t: type.index ?? 0 } } },
+    { enabled: typeExpanded && attributeCount > 0 },
+  );
+  useReportError(typeDetail.error);
+  return (
+    <ParentNode
+      schemaPath={schemaPath}
+      parentNode={typeNode}
+      name={type.name}
+      childrenNode={`${typeNode}/attributes`}
+      childrenLabel={t("archive.structure.attributes", {
+        count: attributeCount,
+      })}
+      childrenTitle={t("archive.type.attributes")}
+      childCount={attributeCount}
+      childNames={typeDetail.data?.attributes.map(
+        (attribute) => attribute.name,
+      )}
+      folding={folding}
+    />
+  );
+}
+
+/** A routine with its parameters, loaded once the routine is expanded. */
+function RoutineNode({
+  archiveId,
+  schemaIndex,
+  schemaPath,
+  routine,
+  folding,
+}: {
+  archiveId: string;
+  schemaIndex: number;
+  schemaPath: string;
+  routine: RoutineRef;
+  folding: Folding;
+}) {
+  const { t } = useTranslation();
+  const routineNode = `routines/${routine.index}`;
+  const parameterCount = routine.parameterCount ?? 0;
+  const routineExpanded = folding.isExpanded(routineNode);
+  const routineDetail = coreApi.useQuery(
+    "get",
+    "/api/archives/{archiveId}/schemas/{s}/routines/{r}",
+    { params: { path: { archiveId, s: schemaIndex, r: routine.index ?? 0 } } },
+    { enabled: routineExpanded && parameterCount > 0 },
+  );
+  useReportError(routineDetail.error);
+  return (
+    <ParentNode
+      schemaPath={schemaPath}
+      parentNode={routineNode}
+      name={routine.name}
+      childrenNode={`${routineNode}/parameters`}
+      childrenLabel={t("archive.structure.parameters", {
+        count: parameterCount,
+      })}
+      childrenTitle={t("archive.routine.parameters")}
+      childCount={parameterCount}
+      childNames={routineDetail.data?.parameters.map(
+        (parameter) => parameter.name,
+      )}
+      folding={folding}
+    />
   );
 }

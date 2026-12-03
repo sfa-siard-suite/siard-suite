@@ -4,17 +4,23 @@ import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.Cell;
 import ch.admin.bar.siard2.api.MetaColumn;
 import ch.admin.bar.siard2.api.MetaData;
+import ch.admin.bar.siard2.api.MetaRoutine;
 import ch.admin.bar.siard2.api.MetaSchema;
 import ch.admin.bar.siard2.api.MetaTable;
+import ch.admin.bar.siard2.api.MetaType;
 import ch.admin.bar.siard2.api.MetaView;
 import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siard2.api.TableRecord;
 import ch.admin.bar.siard2.api.facade.TableRecordFacade;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ArchiveDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.AttributeDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.CellDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ParameterDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.PrivilegeDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RoleDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RoutineDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RoutineRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ColumnDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RowDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.RowsDto;
@@ -23,7 +29,10 @@ import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SchemaRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TableDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TableRef;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TypeDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TypeRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.UserDto;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewColumnDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewRef;
 import ch.admin.bar.siardsuite.webcore.error.ProblemException;
@@ -154,14 +163,81 @@ public class ArchiveResource {
             List<TableRef> tables = IntStream.range(0, schema.getTables())
                     .mapToObj(t -> {
                         MetaTable mt = schema.getTable(t).getMetaTable();
-                        return new TableRef(t, mt.getName(), mt.getRows());
+                        return new TableRef(t, mt.getName(), mt.getRows(), mt.getMetaColumns());
                     })
                     .toList();
             List<ViewRef> views = IntStream.range(0, ms.getMetaViews())
-                    .mapToObj(v -> new ViewRef(v, ms.getMetaView(v).getName()))
+                    .mapToObj(v -> {
+                        MetaView mv = ms.getMetaView(v);
+                        return new ViewRef(v, mv.getName(), mv.getMetaColumns(), rows(mv));
+                    })
                     .toList();
-            return new SchemaDto(s, ms.getName(), ms.getDescription(), tables, views);
+            List<TypeRef> types = IntStream.range(0, ms.getMetaTypes())
+                    .mapToObj(t -> {
+                        MetaType mt = ms.getMetaType(t);
+                        return new TypeRef(t, mt.getName(), mt.getCategory(), mt.isInstantiable(), mt.isFinal(),
+                                mt.getBase(), mt.getDescription(), mt.getMetaAttributes());
+                    })
+                    .toList();
+            List<RoutineRef> routines = IntStream.range(0, ms.getMetaRoutines())
+                    .mapToObj(r -> {
+                        MetaRoutine mr = ms.getMetaRoutine(r);
+                        return new RoutineRef(r, mr.getName(), mr.getSpecificName(), mr.getCharacteristic(),
+                                mr.getReturnType(), mr.getMetaParameters());
+                    })
+                    .toList();
+            return new SchemaDto(s, ms.getName(), ms.getDescription(), tables, views, types, routines);
         }
+    }
+
+    @GET
+    @Path("/schemas/{s}/types/{t}")
+    public TypeDto type(@PathParam("s") int s, @PathParam("t") int t) {
+        try (ArchiveLease lease = acquire()) {
+            MetaSchema ms = schema(lease, s).getMetaSchema();
+            if (t < 0 || t >= ms.getMetaTypes()) {
+                throw ArchiveRegistry.notFound();
+            }
+            MetaType mt = ms.getMetaType(t);
+            List<AttributeDto> attributes = IntStream.range(0, mt.getMetaAttributes())
+                    .mapToObj(mt::getMetaAttribute)
+                    .map(ma -> new AttributeDto(ma.getName(), ma.getPosition(), ma.getType(), ma.getTypeSchema(),
+                            ma.getTypeName(), ma.getTypeOriginal(), ma.isNullable(), ma.getDefaultValue(),
+                            cardinality(ma.getCardinality()), ma.getDescription()))
+                    .toList();
+            return new TypeDto(t, mt.getName(), mt.getCategory(), mt.isInstantiable(), mt.isFinal(), mt.getBase(),
+                    mt.getDescription(), attributes);
+        }
+    }
+
+    @GET
+    @Path("/schemas/{s}/routines/{r}")
+    public RoutineDto routine(@PathParam("s") int s, @PathParam("r") int r) {
+        try (ArchiveLease lease = acquire()) {
+            MetaSchema ms = schema(lease, s).getMetaSchema();
+            if (r < 0 || r >= ms.getMetaRoutines()) {
+                throw ArchiveRegistry.notFound();
+            }
+            MetaRoutine mr = ms.getMetaRoutine(r);
+            List<ParameterDto> parameters = IntStream.range(0, mr.getMetaParameters())
+                    .mapToObj(mr::getMetaParameter)
+                    .map(mp -> new ParameterDto(mp.getName(), mp.getPosition(), mp.getMode(), mp.getType(),
+                            mp.getTypeSchema(), mp.getTypeName(), mp.getTypeOriginal(),
+                            cardinality(mp.getCardinality()), mp.getDescription()))
+                    .toList();
+            return new RoutineDto(r, mr.getName(), mr.getSpecificName(), mr.getCharacteristic(), mr.getReturnType(),
+                    mr.getSource(), mr.getBody(), mr.getDescription(), parameters);
+        }
+    }
+
+    /** siard-api reports a view's missing number of records (early SIARD files) as -1. */
+    private static Long rows(MetaView mv) {
+        return mv.getRows() < 0 ? null : mv.getRows();
+    }
+
+    /** siard-api reports a missing cardinality (not an array) as -1. */
+    private static Integer cardinality(int cardinality) {
+        return cardinality < 0 ? null : cardinality;
     }
 
     @GET
@@ -186,11 +262,14 @@ public class ArchiveResource {
                 throw ArchiveRegistry.notFound();
             }
             MetaView mv = ms.getMetaView(v);
-            List<ColumnDto> columns = new ArrayList<>();
+            List<ViewColumnDto> columns = new ArrayList<>();
             for (int c = 0; c < mv.getMetaColumns(); c++) {
-                columns.add(column(c, mv.getMetaColumn(c)));
+                MetaColumn mc = mv.getMetaColumn(c);
+                columns.add(new ViewColumnDto(mc.getPosition(), mc.getName(), mc.getType(),
+                        cardinality(mc.getCardinality())));
             }
-            return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), columns);
+            return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), mv.getQueryOriginal(), rows(mv),
+                    columns);
         }
     }
 

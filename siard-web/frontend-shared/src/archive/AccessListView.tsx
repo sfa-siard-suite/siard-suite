@@ -1,8 +1,7 @@
-import { DataGrid, type GridColDef } from "@mui/x-data-grid";
 import { useTranslation } from "react-i18next";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
-import { gridLocaleText } from "./gridLocale";
+import { MetadataGrid } from "./MetadataGrid";
 import { PaneTitle } from "./PaneTitle";
 
 type ColumnLabel =
@@ -92,10 +91,7 @@ export function PrivilegesView({ archiveId }: { archiveId: string }) {
   );
 }
 
-/**
- * A complete access list, read-only, in a data grid with the grid's own quick filter (design: the
- * grid's default quick filter): the whole list is in the browser, so filtering needs no request.
- */
+/** A complete access list under its title. */
 function AccessListView({
   kind,
   columns,
@@ -107,40 +103,19 @@ function AccessListView({
   entries: object[] | undefined;
   loading: boolean;
 }) {
-  const { t, i18n } = useTranslation();
-  const gridColumns: GridColDef[] = columns.map((column) => ({
-    field: column.field,
-    headerName: t(`archive.access.column.${column.label}`),
-    flex: 1,
-    minWidth: 120,
-  }));
-  const rows = (entries ?? []).map((entry, index) => ({ id: index, ...entry }));
+  const { t } = useTranslation();
+  const title = t(`archive.access.${kind}.title`);
   return (
     <>
-      <PaneTitle>{t(`archive.access.${kind}.title`)}</PaneTitle>
-      <DataGrid
-        // fills the content pane below the title, like the table rows' grid
-        sx={{ flex: 1, minHeight: 300 }}
-        rows={rows}
-        columns={gridColumns}
+      <PaneTitle>{title}</PaneTitle>
+      <MetadataGrid
+        columns={columns.map((column) => ({
+          field: column.field,
+          headerName: t(`archive.access.column.${column.label}`),
+        }))}
+        entries={entries}
         loading={loading}
-        localeText={gridLocaleText(i18n.language)}
-        // only the quick filter in the toolbar: no column, filter, density or export buttons
-        showToolbar
-        disableColumnSelector
-        disableDensitySelector
-        disableColumnFilter
-        disableColumnMenu
-        disableColumnSorting
-        disableRowSelectionOnClick
-        slotProps={{
-          toolbar: {
-            csvOptions: { disableToolbarButton: true },
-            printOptions: { disableToolbarButton: true },
-          },
-        }}
-        // jsdom has no layout, so a virtualized grid would render no rows there (design D12)
-        disableVirtualization={import.meta.env.MODE === "test"}
+        label={title}
       />
     </>
   );

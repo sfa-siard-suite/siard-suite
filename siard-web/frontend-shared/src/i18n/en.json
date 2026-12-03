@@ -91,6 +91,155 @@
         "grantee": "Receiver",
         "option": "Option"
       }
+    },
+    "structure": {
+      "types": "Types ({{count}})",
+      "tables": "Tables ({{count}})",
+      "routines": "Routines ({{count}})",
+      "views": "Views ({{count}})",
+      "attributes": "Attributes ({{count}})",
+      "parameters": "Parameters ({{count}})",
+      "toggle": "Show or hide {{name}}"
+    },
+    "types": {
+      "title": "Types",
+      "column": {
+        "name": "Name",
+        "category": "Category",
+        "instantiable": "Instantiable",
+        "final": "Final",
+        "base": "Base type",
+        "description": "Description",
+        "attributeCount": "Attributes"
+      }
+    },
+    "type": {
+      "attributes": "Attributes",
+      "field": {
+        "name": "Type name",
+        "category": "Type category",
+        "instantiable": "Instantiable",
+        "final": "Final",
+        "base": "Base type",
+        "description": "Type description"
+      }
+    },
+    "attribute": {
+      "column": {
+        "name": "Attribute name",
+        "type": "Attribute type",
+        "cardinality": "Cardinality"
+      },
+      "field": {
+        "name": "Attribute name",
+        "position": "Attribute position",
+        "type": "SQL data type of attribute",
+        "typeSchema": "Schema of UDT type of attribute",
+        "typeName": "Name of UDT type of attribute",
+        "typeOriginal": "Original data type of attribute",
+        "nullable": "Undefined value of attribute allowed",
+        "defaultValue": "Default value of attribute",
+        "cardinality": "Cardinality of array attribute",
+        "description": "Attribute description"
+      }
+    },
+    "routines": {
+      "title": "Routines",
+      "column": {
+        "row": "Row",
+        "name": "Routine name",
+        "specificName": "Specific name",
+        "characteristics": "Characteristics",
+        "returnType": "Return type",
+        "parameterCount": "Parameters"
+      }
+    },
+    "routine": {
+      "parameters": "Parameters",
+      "field": {
+        "name": "Routine name",
+        "specificName": "Specific name",
+        "source": "Routine source code",
+        "body": "Standard SQL routine body",
+        "characteristics": "Routine characteristic",
+        "returnType": "Routine return type",
+        "description": "Routine description"
+      }
+    },
+    "parameter": {
+      "column": {
+        "position": "Position",
+        "name": "Parameter name",
+        "mode": "Parameter mode",
+        "type": "Parameter type",
+        "cardinality": "Cardinality"
+      },
+      "field": {
+        "name": "Parameter name",
+        "position": "Parameter position",
+        "mode": "Parameter mode",
+        "type": "SQL data type of parameter",
+        "typeSchema": "Schema of UDT type of parameter",
+        "typeName": "Name of UDT type of parameter",
+        "typeOriginal": "Original data type of parameter",
+        "cardinality": "Cardinality of array parameter",
+        "description": "Parameter description"
+      }
+    },
+    "boolean": {
+      "true": "Yes",
+      "false": "No"
+    },
+    "schema": {
+      "field": {
+        "name": "Name of the schema",
+        "description": "Description of the schema"
+      }
+    },
+    "kind": {
+      "schema": "Schema",
+      "table": "Table",
+      "view": "View",
+      "type": "Type",
+      "attribute": "Attribute",
+      "routine": "Routine",
+      "parameter": "Parameter"
+    },
+    "tables": {
+      "column": {
+        "row": "Row",
+        "name": "Table name",
+        "columnCount": "Columns",
+        "rows": "Records"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Row",
+        "name": "View name",
+        "columnCount": "Columns",
+        "rows": "Records"
+      }
+    },
+    "view": {
+      "field": {
+        "name": "View name",
+        "queryOriginal": "Original query",
+        "query": "Standard SQL query",
+        "rows": "Number of data records",
+        "description": "View description"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Column name",
+        "type": "Column type",
+        "cardinality": "Cardinality"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Description of the table"
+      }
     }
   },
   "archiveWizard": {
@@ -137,13 +286,7 @@
       "views": "Views",
       "columns": "Columns"
     },
-    "labelNumberOfRows": "Records",
-    "table": {
-      "header": {
-        "columnName": "Column name",
-        "columnType": "Column type"
-      }
-    }
+    "labelNumberOfRows": "Records"
   },
   "search": {
     "table": {

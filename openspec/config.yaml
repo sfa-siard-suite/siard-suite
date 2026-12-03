@@ -36,6 +36,9 @@ rules:
     - >-
       Every GIVEN/WHEN/THEN must be measurable: write "returns 201", not "the
       system works correctly".
+    - >-
+      Use the smallest fixture that covers a scenario (usually `sample.siard`);
+      a larger archive only when no small one has the case.
   tasks:
     - >-
       A verification step that needs a remote run (CI, workflow_dispatch, a manual

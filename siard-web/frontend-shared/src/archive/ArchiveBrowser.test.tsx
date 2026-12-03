@@ -10,6 +10,14 @@ import {
 } from "../test/accessLists";
 import en from "../i18n/en.json";
 import {
+  SAMPLE_TABLES,
+  SAMPLE_VIEW2 as VIEW2,
+  SAMPLE_VIEWS,
+  TCOMPLEX,
+  TSIMPLE,
+} from "../test/tablesAndViews";
+import { SAMPLE_ROUTINES, SAMPLE_TYPES } from "../test/typesAndRoutines";
+import {
   archiveHandler,
   type Handler,
   mockApi,
@@ -18,55 +26,84 @@ import {
   VIEW1,
 } from "../test/archive";
 
-// TSIMPLE of sample.siard (siard-api test resources): 4 rows, these columns
-const TSIMPLE = {
-  name: "TSIMPLE",
-  rows: 4,
-  columns: [
-    "CCHAR",
-    "CVARCHAR",
-    "CCLOB",
-    "CNCHAR",
-    "CNCHAR_VARYING",
-    "CNCLOB",
-    "CXML",
-    "CBINARY",
-    "CVARBINARY",
-    "CBLOB",
-    "CNUMERIC",
-    "CDECIMAL",
-    "CSMALLINT",
-    "CINTEGER",
-    "CBIGINT",
-    "CFLOAT",
-    "CREAL",
-    "CDOUBLE",
-    "CBOOLEAN",
-    "CDATE",
-    "CTIME",
-    "CTIMESTAMP",
-    "CINTERVALYEAR",
-    "CINTERVALDAY",
-    "CINTERVALSECOND",
-  ],
-};
-const TCOMPLEX = {
-  name: "TCOMPLEX",
-  rows: 2,
-  columns: ["ID", "CARRAY", "CUDT", "CDISTINCT", "CXML"],
-};
+/**
+ * The toggle of a tree node: the node itself when it has no page (e.g. "Tables (2)"), else the
+ * button next to its link (e.g. "Show or hide Types (3)").
+ */
+function queryToggle(label: string) {
+  return (
+    screen.queryByRole("button", { name: label }) ??
+    screen.queryByRole("button", {
+      name: i18n.t("archive.structure.toggle", { name: label }),
+    })
+  );
+}
+
+async function findToggle(label: string) {
+  return waitFor(() => {
+    const toggle = queryToggle(label);
+    expect(toggle).not.toBeNull();
+    return toggle as HTMLElement;
+  });
+}
+
+/** Expands a collapsed node of the structure tree, e.g. "Tables (2)" or "Types (3)". */
+async function openGroup(label: string) {
+  const toggle = await findToggle(label);
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  fireEvent.click(toggle);
+}
+
+/** The overview shows sample.siard's schema name and its empty description. */
+function expectSchemaFields() {
+  expect(valueOf(document.body, en.archive.schema.field.name)).toBe(
+    "SampleSchema",
+  );
+  expect(valueOf(document.body, en.archive.schema.field.description)).toBe("");
+}
+
+/** The text of each data row's first cell. */
+function firstCells() {
+  return dataRows().map(
+    (row) => within(row).getAllByRole("gridcell")[0].textContent,
+  );
+}
 
 /** The grid's data rows, without its header row. */
 function dataRows() {
   return within(screen.getByRole("grid")).getAllByRole("row").slice(1);
 }
 
+/** The text of each data row's cells. */
+function cellTexts() {
+  return dataRows().map((row) =>
+    within(row)
+      .getAllByRole("gridcell")
+      .map((cell) => cell.textContent),
+  );
+}
+
+/** The links of the content pane, without those of the structure tree. */
+function pageLinks() {
+  const tree = screen.getByRole("navigation");
+  return screen.queryAllByRole("link").filter((link) => !tree.contains(link));
+}
+
+/** The handler with the schema request answered by the given status. */
+function withoutSchema(base: Handler, status: number): Handler {
+  return (path, query) =>
+    path === "/api/archives/a1/schemas/0"
+      ? [status, { status }]
+      : base(path, query);
+}
+
 describe("ArchiveBrowser", () => {
   // spec requirement "Shared browse views", scenario "Browse a table"
   it("browses a table", async () => {
-    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    mockApi(archiveHandler({ tables: [TSIMPLE, TCOMPLEX] }));
     renderBrowser();
 
+    await openGroup("Tables (2)");
     fireEvent.click(await screen.findByRole("link", { name: "TSIMPLE" }));
 
     await screen.findAllByText("r3");
@@ -82,9 +119,11 @@ describe("ArchiveBrowser", () => {
   // spec requirement "Shared browse views", scenario "Paging requests only the needed page"
   it("requests only the needed page", async () => {
     const requests = mockApi(
-      archiveHandler([
-        { name: "payment", rows: 16049, columns: ["payment_id", "amount"] },
-      ]),
+      archiveHandler({
+        tables: [
+          { name: "payment", rows: 16049, columns: ["payment_id", "amount"] },
+        ],
+      }),
     );
     renderBrowser("/schemas/0/tables/0");
     await screen.findAllByText("r99");
@@ -111,15 +150,17 @@ describe("ArchiveBrowser", () => {
     // the first scan stops at its budget; continued from nextRow, the second one finds row 750
     const searches: URLSearchParams[] = [];
     const requests = mockApi(
-      archiveHandler(
-        [{ name: "payment", rows: 16049, columns: ["payment_id", "amount"] }],
-        (query) => {
+      archiveHandler({
+        tables: [
+          { name: "payment", rows: 16049, columns: ["payment_id", "amount"] },
+        ],
+        search: (query) => {
           searches.push(query);
           return query.get("afterRow") === "-1"
             ? { found: false, complete: false, nextRow: 500 }
             : { found: true, row: 750, column: 1, complete: false };
         },
-      ),
+      }),
     );
     renderBrowser("/schemas/0/tables/0");
     await screen.findAllByText("r99");
@@ -150,9 +191,11 @@ describe("ArchiveBrowser", () => {
   /** The payment table, whose `endpoint` requests answer `status` once `fail.now` is set. */
   function failingRows(status: number, endpoint = "/rows") {
     const fail = { now: false };
-    const base = archiveHandler([
-      { name: "payment", rows: 16049, columns: ["payment_id", "amount"] },
-    ]);
+    const base = archiveHandler({
+      tables: [
+        { name: "payment", rows: 16049, columns: ["payment_id", "amount"] },
+      ],
+    });
     const handler: Handler = (path, query) =>
       fail.now && path.endsWith(endpoint)
         ? [status, { status }]
@@ -215,7 +258,7 @@ describe("ArchiveBrowser", () => {
   // spec requirement "Shared browse views", scenario "Language"
   it("shows its labels in German", async () => {
     await i18n.changeLanguage("de");
-    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    mockApi(archiveHandler({ tables: [TSIMPLE, TCOMPLEX] }));
     renderBrowser("/schemas/0/tables/0");
     await screen.findAllByText("r3");
 
@@ -235,9 +278,9 @@ describe("ArchiveBrowser", () => {
 
   // spec requirement "Shared browse views", scenario "LOB cell offers a download"
   it("offers a download for a LOB cell", async () => {
-    const base = archiveHandler([
-      { name: "TSIMPLE", rows: 1, columns: ["CINTEGER", "CBLOB"] },
-    ]);
+    const base = archiveHandler({
+      tables: [{ name: "TSIMPLE", rows: 1, columns: ["CINTEGER", "CBLOB"] }],
+    });
     const handler: Handler = (path, query) =>
       path.endsWith("/rows")
         ? [
@@ -273,13 +316,14 @@ describe("ArchiveBrowser", () => {
 
   // spec requirement "Shared browse views", scenario "View shows its query and columns"
   it("shows a view's query and columns", async () => {
-    mockApi(archiveHandler([TSIMPLE]));
+    mockApi(archiveHandler({ tables: [TSIMPLE] }));
     renderBrowser();
 
+    await openGroup("Views (1)");
     fireEvent.click(await screen.findByRole("link", { name: "VIEW1" }));
 
     expect(await screen.findByText(VIEW1.query)).toBeInTheDocument();
-    const columns = screen.getByRole("table", {
+    const columns = screen.getByRole("grid", {
       name: en.tableContainer.title.columns,
     });
     for (const column of VIEW1.columns) {
@@ -292,13 +336,15 @@ describe("ArchiveBrowser", () => {
 
   // spec requirement "Shared browse views", scenario "Switch between tables and views"
   it("switches between tables and views from any page", async () => {
-    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    mockApi(archiveHandler({ tables: [TSIMPLE, TCOMPLEX] }));
     renderBrowser();
     const tree = {
       TSIMPLE: "/archives/a1/schemas/0/tables/0",
       TCOMPLEX: "/archives/a1/schemas/0/tables/1",
       VIEW1: "/archives/a1/schemas/0/views/0",
     };
+    await openGroup("Tables (2)");
+    await openGroup("Views (1)");
 
     for (const name of ["TSIMPLE", "TCOMPLEX", "VIEW1", "TSIMPLE"] as const) {
       fireEvent.click(await screen.findByRole("link", { name }));
@@ -319,7 +365,7 @@ describe("ArchiveBrowser", () => {
   });
   // spec requirement "Database metadata view", scenario "Metadata is the start page"
   it("shows the database metadata as start page", async () => {
-    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    mockApi(archiveHandler({ tables: [TSIMPLE, TCOMPLEX] }));
     renderBrowser();
 
     const entry = await screen.findByRole("link", { name: "Sample Database" });
@@ -339,12 +385,17 @@ describe("ArchiveBrowser", () => {
       expect(valueOf(metadata, label)).toBe(value);
     }
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // the tree's group toggles are the only buttons: there is nothing to save
+    expect(
+      screen
+        .queryAllByRole("button")
+        .filter((button) => !button.hasAttribute("aria-expanded")),
+    ).toHaveLength(0);
   });
 
   // spec requirement "Database metadata view", scenario "Back to the metadata from a table"
   it("goes back to the metadata from a table", async () => {
-    mockApi(archiveHandler([TSIMPLE, TCOMPLEX]));
+    mockApi(archiveHandler({ tables: [TSIMPLE, TCOMPLEX] }));
     renderBrowser("/schemas/0/tables/0");
     await screen.findAllByText("r3");
 
@@ -362,7 +413,7 @@ describe("ArchiveBrowser", () => {
 
   // spec requirement "Database metadata view", scenario "Missing values"
   it("shows missing metadata values empty", async () => {
-    const base = archiveHandler([TSIMPLE]);
+    const base = archiveHandler({ tables: [TSIMPLE] });
     mockApi((path, query) =>
       path === "/api/archives/a1"
         ? [
@@ -410,7 +461,7 @@ describe("ArchiveBrowser", () => {
   // spec requirement "Database metadata view", scenario "Language"
   it("shows the metadata labels in German", async () => {
     await i18n.changeLanguage("de");
-    mockApi(archiveHandler([TSIMPLE]));
+    mockApi(archiveHandler({ tables: [TSIMPLE] }));
     renderBrowser();
 
     const metadata = await metadataList();
@@ -422,6 +473,870 @@ describe("ArchiveBrowser", () => {
       /\barchive\.metadata\.[A-Za-z]+/,
     );
   });
+  describe("schema groups", () => {
+    /** sample.siard's schema: two tables, two views, its types and routines. */
+    const sampleHandler = () =>
+      archiveHandler({
+        tables: [TSIMPLE, TCOMPLEX],
+        views: [VIEW1, VIEW2],
+        types: SAMPLE_TYPES,
+        routines: SAMPLE_ROUTINES,
+      });
+    const GROUPS = ["Types (3)", "Tables (2)", "Routines (2)", "Views (2)"];
+
+    // spec requirement "Schema groups in the structure tree", scenario "Groups of a schema"
+    it("groups a schema's entries, collapsed", async () => {
+      mockApi(sampleHandler());
+      renderBrowser();
+
+      await findToggle("Types (3)");
+      expect(screen.getAllByRole("button", { expanded: false })).toEqual(
+        GROUPS.map(queryToggle),
+      );
+      expect(screen.queryByRole("link", { name: "TSIMPLE" })).toBeNull();
+
+      await openGroup("Tables (2)");
+      expect(
+        await screen.findByRole("link", { name: "TSIMPLE" }),
+      ).toHaveAttribute("href", "/archives/a1/schemas/0/tables/0");
+    });
+
+    // spec requirement "Schema groups in the structure tree", scenario "Group of the shown page
+    // starts expanded"
+    it("expands the group of the shown page", async () => {
+      mockApi(sampleHandler());
+      renderBrowser("/schemas/0/tables/0");
+
+      expect(
+        await screen.findByRole("link", { name: "TSIMPLE" }),
+      ).toHaveAttribute("aria-current", "page");
+      expect(queryToggle("Tables (2)")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      for (const name of ["Types (3)", "Routines (2)", "Views (2)"]) {
+        expect(queryToggle(name)).toHaveAttribute("aria-expanded", "false");
+      }
+    });
+
+    // spec requirement "Schema groups in the structure tree", scenario "Collapse and expand"
+    it("collapses and expands a group", async () => {
+      mockApi(sampleHandler());
+      renderBrowser("/schemas/0/tables/0");
+      await screen.findByRole("link", { name: "TCOMPLEX" });
+      const tables = queryToggle("Tables (2)") as HTMLElement;
+
+      fireEvent.click(tables);
+
+      await waitFor(() =>
+        expect(screen.queryByRole("link", { name: "TSIMPLE" })).toBeNull(),
+      );
+      expect(screen.queryByRole("link", { name: "TCOMPLEX" })).toBeNull();
+      expect(tables).toHaveAttribute("aria-expanded", "false");
+
+      fireEvent.click(tables);
+
+      expect(
+        await screen.findByRole("link", { name: "TSIMPLE" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "TCOMPLEX" }),
+      ).toBeInTheDocument();
+    });
+
+    // spec requirement "Schema groups in the structure tree", scenario "Selecting does not expand"
+    it("expands only through the toggle, not by selecting", async () => {
+      mockApi(sampleHandler());
+      renderBrowser();
+
+      fireEvent.click(await screen.findByRole("link", { name: "Types (3)" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "Types" }),
+      ).toBeInTheDocument();
+      expect(queryToggle("Types (3)")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+
+      await openGroup("Types (3)");
+      fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Type TUDTS",
+        }),
+      ).toBeInTheDocument();
+      expect(queryToggle("TUDTS")).toHaveAttribute("aria-expanded", "false");
+    });
+
+    // spec requirement "Schema groups in the structure tree", scenario "Empty groups are not shown"
+    it("leaves out empty groups", async () => {
+      const hrTables = [1, 2, 3, 4, 5, 6].map((n) => ({
+        name: `T${n}`,
+        rows: 0,
+        columns: [],
+      }));
+      mockApi(
+        archiveHandler({ schemaName: "HR", tables: hrTables, views: [] }),
+      );
+      renderBrowser();
+
+      await findToggle("Tables (6)");
+      expect(screen.getByText("HR")).toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toEqual([
+        queryToggle("Tables (6)"),
+      ]);
+    });
+
+    // spec requirement "Schema groups in the structure tree", scenario "Schema request fails"
+    it("shows that the archive is no longer open when its schema is gone", async () => {
+      mockApi(withoutSchema(sampleHandler(), 404));
+      renderBrowser();
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      for (const name of GROUPS) {
+        expect(queryToggle(name)).toBeNull();
+      }
+    });
+
+    // spec requirement "Schema groups in the structure tree", scenario "Session lost"
+    it("reports a lost session instead of the groups", async () => {
+      mockApi(withoutSchema(sampleHandler(), 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      for (const name of GROUPS) {
+        expect(queryToggle(name)).toBeNull();
+      }
+    });
+  });
+
+  describe("schema page and overviews", () => {
+    /** sample.siard's schema with its real tables and views. */
+    const sample = () =>
+      archiveHandler({
+        tables: SAMPLE_TABLES,
+        views: SAMPLE_VIEWS,
+        types: SAMPLE_TYPES,
+        routines: SAMPLE_ROUTINES,
+      });
+    const GROUPS = ["Types (3)", "Tables (2)", "Routines (2)", "Views (2)"];
+
+    // spec requirement "Schema page", scenario "Schema page"
+    it("shows the schema with links to its groups", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "SampleSchema" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Schema SampleSchema",
+        }),
+      ).toBeInTheDocument();
+      expectSchemaFields();
+      await waitFor(() => expect(pageLinks()).toHaveLength(4));
+      expect(pageLinks().map((link) => link.textContent)).toEqual(GROUPS);
+      expect(pageLinks().map((link) => link.getAttribute("href"))).toEqual(
+        ["types", "tables", "routines", "views"].map(
+          (kind) => `/archives/a1/schemas/0/${kind}`,
+        ),
+      );
+      for (const name of GROUPS) {
+        expect(queryToggle(name)).toHaveAttribute("aria-expanded", "false");
+      }
+
+      fireEvent.click(pageLinks()[3]);
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "Views" }),
+      ).toBeInTheDocument();
+    });
+
+    // spec requirement "Schema page", scenario "Schema with only tables"
+    it("links only the groups the schema has", async () => {
+      const hrTables = [1, 2, 3, 4, 5, 6].map((n) => ({
+        name: `T${n}`,
+        rows: 0,
+        columns: [],
+      }));
+      mockApi(
+        archiveHandler({ schemaName: "HR", tables: hrTables, views: [] }),
+      );
+      renderBrowser();
+
+      fireEvent.click(await screen.findByRole("link", { name: "HR" }));
+
+      await screen.findByRole("heading", { level: 2, name: "Schema HR" });
+      await waitFor(() => expect(pageLinks()).toHaveLength(1));
+      expect(pageLinks()[0]).toHaveTextContent("Tables (6)");
+    });
+
+    // spec requirement "Schema page", scenario "Schema request fails"
+    it("shows that the archive is no longer open instead of the schema", async () => {
+      mockApi(withoutSchema(sample(), 404));
+      renderBrowser("/schemas/0");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: "Tables (2)" })).toBeNull();
+    });
+
+    // spec requirement "Schema page", scenario "Session lost"
+    it("reports a lost session instead of the schema", async () => {
+      mockApi(withoutSchema(sample(), 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText("SampleSchema")).toBeNull();
+      expect(screen.queryByRole("link", { name: "Tables (2)" })).toBeNull();
+    });
+
+    // spec requirement "Tables and views overviews", scenario "Tables overview", and spec
+    // requirement "Kind of a detail page", scenario "Overview without a kind"
+    it("lists the tables and filters them", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      fireEvent.click(await screen.findByRole("link", { name: "Tables (2)" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "Tables" }),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expectSchemaFields();
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual(["Row", "Table name", "Columns", "Records"]);
+      expect(cellTexts()).toEqual([
+        ["1", "TSIMPLE", "25", "4"],
+        ["2", "TCOMPLEX", "5", "2"],
+      ]);
+      expect(queryToggle("Tables (2)")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "complex" },
+      });
+
+      await waitFor(() => expect(dataRows()).toHaveLength(1));
+      expect(cellTexts()[0][1]).toBe("TCOMPLEX");
+    });
+
+    // spec requirement "Tables and views overviews", scenario "Views overview"
+    it("lists the views", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      fireEvent.click(await screen.findByRole("link", { name: "Views (2)" }));
+
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual(["Row", "View name", "Columns", "Records"]);
+      expect(cellTexts()).toEqual([
+        ["1", "VIEW1", "3", "0"],
+        ["2", "VIEW2", "2", "0"],
+      ]);
+    });
+
+    // spec requirement "Tables and views overviews", scenario "View without a row count"
+    it("shows a missing row count empty", async () => {
+      mockApi(
+        archiveHandler({
+          views: [SAMPLE_VIEWS[0], { ...SAMPLE_VIEWS[1], rows: null }],
+        }),
+      );
+      renderBrowser("/schemas/0/views");
+
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(cellTexts()[1]).toEqual(["2", "VIEW2", "2", ""]);
+      const grid = screen.getByRole("grid");
+      expect(grid.textContent).not.toMatch(/null|-1/);
+    });
+
+    // spec requirement "Tables and views overviews", scenario "Schema request fails"
+    it("shows that the archive is no longer open instead of the tables", async () => {
+      mockApi(withoutSchema(sample(), 404));
+      renderBrowser("/schemas/0/tables");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("TSIMPLE")).toBeNull();
+    });
+
+    // spec requirement "Tables and views overviews", scenario "Session lost"
+    it("reports a lost session instead of the views", async () => {
+      mockApi(withoutSchema(sample(), 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/views", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText("VIEW2")).toBeNull();
+    });
+  });
+
+  describe("view and table pages", () => {
+    /** sample.siard's schema with its real tables, views, types and routines. */
+    const sample = () =>
+      archiveHandler({
+        tables: SAMPLE_TABLES,
+        views: SAMPLE_VIEWS,
+        types: SAMPLE_TYPES,
+        routines: SAMPLE_ROUTINES,
+      });
+    /** The handler with one request answered by the given status. */
+    const failing = (path: string, status: number): Handler => {
+      const base = sample();
+      return (requested, query) =>
+        requested === `/api/archives/a1${path}`
+          ? [status, { status }]
+          : base(requested, query);
+    };
+
+    // spec requirement "View page", scenario "View page"
+    it("shows a view's fields and columns", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      await openGroup("Views (2)");
+      fireEvent.click(await screen.findByRole("link", { name: "VIEW2" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "View VIEW2" }),
+      ).toBeInTheDocument();
+      const field = en.archive.view.field;
+      expect(valueOf(document.body, field.queryOriginal)).toBe(
+        "SELECT COL1, COL2 FROM SOMETABLE",
+      );
+      expect(valueOf(document.body, field.query)).toBe("");
+      expect(valueOf(document.body, field.rows)).toBe("0");
+      expect(valueOf(document.body, field.description)).toBe(
+        "Projection of SOMETABLE",
+      );
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(cellTexts()).toEqual([
+        ["1", "ID", "INTEGER", ""],
+        ["2", "NAME", "VARCHAR(256)", ""],
+      ]);
+
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "name" },
+      });
+
+      await waitFor(() => expect(dataRows()).toHaveLength(1));
+      expect(cellTexts()[0][1]).toBe("NAME");
+    });
+
+    // spec requirement "View page", scenario "Column without an SQL type"
+    it("shows a column without an SQL type empty", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/views/0");
+
+      await waitFor(() => expect(dataRows()).toHaveLength(3));
+      expect(cellTexts()[2]).toEqual(["3", "CONTENT", "", ""]);
+      expect(document.body.textContent).not.toMatch(/null/);
+    });
+
+    // spec requirement "View page", scenario "View request fails"
+    it("shows that the archive is no longer open instead of the view", async () => {
+      mockApi(failing("/schemas/0/views/1", 404));
+      renderBrowser("/schemas/0/views/1");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("grid")).toBeNull();
+    });
+
+    // spec requirement "View page", scenario "Session lost"
+    it("reports a lost session instead of the view", async () => {
+      mockApi(failing("/schemas/0/views/1", 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/views/1", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/SOMETABLE/)).toBeNull();
+      expect(screen.queryByRole("grid")).toBeNull();
+    });
+
+    // spec requirement "Table description", scenario "Table with a description"
+    it("shows the table's description above its rows", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/tables/0");
+
+      const description = await screen.findByText(
+        "Sample table with all predefined SQL data types",
+      );
+      expect(valueOf(document.body, en.archive.table.field.description)).toBe(
+        "Sample table with all predefined SQL data types",
+      );
+      const rowCount = await screen.findByTestId("row-count");
+      expect(rowCount).toHaveTextContent("4");
+      expect(
+        description.compareDocumentPosition(rowCount) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        description.compareDocumentPosition(screen.getByRole("grid")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    // spec requirement "Table description", scenario "Table without a description"
+    it("shows a missing table description empty", async () => {
+      mockApi(archiveHandler({ tables: [{ ...TSIMPLE, description: null }] }));
+      renderBrowser("/schemas/0/tables/0");
+
+      await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" });
+      expect(valueOf(document.body, en.archive.table.field.description)).toBe(
+        "",
+      );
+      expect(document.body.textContent).not.toMatch(/null/);
+    });
+
+    // spec requirement "Table description", scenario "Table request fails", and spec requirement
+    // "Kind of a detail page", scenario "Page request fails"
+    it("shows that the archive is no longer open instead of the table", async () => {
+      mockApi(failing("/schemas/0/tables/0", 404));
+      renderBrowser("/schemas/0/tables/0");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Sample table with/)).toBeNull();
+      expect(screen.queryByText("Table")).toBeNull();
+    });
+
+    // spec requirement "Table description", scenario "Session lost", and spec requirement "Kind of
+    // a detail page", scenario "Session lost"
+    it("reports a lost session instead of the table", async () => {
+      mockApi(failing("/schemas/0/tables/0", 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/tables/0", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/Sample table with/)).toBeNull();
+      expect(screen.queryByText("Table")).toBeNull();
+    });
+
+    // spec requirement "Kind of a detail page", scenario "Kind in the heading"
+    it("names the kind of each detail page in its heading", async () => {
+      const pages = [
+        ["/schemas/0", "Schema SampleSchema"],
+        ["/schemas/0/tables/0", "Table TSIMPLE"],
+        ["/schemas/0/views/1", "View VIEW2"],
+        ["/schemas/0/types/1", "Type TUDTS"],
+        ["/schemas/0/types/1/attributes/2", "Attribute SOUND"],
+        ["/schemas/0/routines/1", "Routine compare"],
+        ["/schemas/0/routines/1/parameters/0", "Parameter s1"],
+      ];
+      for (const [path, heading] of pages) {
+        mockApi(sample());
+        const { unmount } = renderBrowser(path);
+
+        expect(
+          await screen.findByRole("heading", { level: 2, name: heading }),
+        ).toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    // spec requirement "Kind of a detail page", scenario "Language"
+    it("names the kind in German", async () => {
+      await i18n.changeLanguage("de");
+      mockApi(sample());
+      renderBrowser("/schemas/0/tables/0");
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Tabelle TSIMPLE",
+        }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/\barchive\./);
+    });
+  });
+
+  describe("types and attributes", () => {
+    const sample = () =>
+      archiveHandler({ tables: [TSIMPLE], types: SAMPLE_TYPES });
+
+    // spec requirement "Types, attributes and their pages", scenario "Types overview"
+    it("lists the types and filters them", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      fireEvent.click(await screen.findByRole("link", { name: "Types (3)" }));
+
+      await waitFor(() => expect(dataRows()).toHaveLength(3));
+      expectSchemaFields();
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual([
+        "Name",
+        "Category",
+        "Instantiable",
+        "Final",
+        "Base type",
+        "Description",
+        "Attributes",
+      ]);
+      expect(firstCells()[0]).toBe("TDISTINCT");
+      expect(cellTexts().map((cells) => cells[6])).toEqual(["0", "3", "2"]);
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "tudt" },
+      });
+      await waitFor(() => expect(firstCells()).toEqual(["TUDTS", "TUDTC"]));
+    });
+
+    // spec requirement "Types, attributes and their pages", scenario "Type page and its attributes"
+    it("shows a type with its attributes", async () => {
+      mockApi(sample());
+      renderBrowser();
+      await openGroup("Types (3)");
+
+      fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Type TUDTS",
+        }),
+      ).toBeInTheDocument();
+      expect(valueOf(document.body, en.archive.type.field.category)).toBe(
+        "udt",
+      );
+      await waitFor(() => expect(dataRows()).toHaveLength(3));
+      const sound = dataRows()[2];
+      expect(within(sound).getByText("SOUND")).toBeInTheDocument();
+      expect(within(sound).getByText("BLOB")).toBeInTheDocument();
+      await openGroup("TUDTS");
+      await openGroup("Attributes (3)");
+      expect(
+        await screen.findByRole("link", { name: "Attributes (3)" }),
+      ).toHaveAttribute("href", "/archives/a1/schemas/0/types/1/attributes");
+      const attributes = await screen.findByRole("list", {
+        name: "TUDTS: Attributes",
+      });
+      await waitFor(() =>
+        expect(
+          within(attributes)
+            .getAllByRole("link")
+            .map((link) => link.textContent),
+        ).toEqual(["TABLEID", "TRANSCRIPTION", "SOUND"]),
+      );
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "sound" },
+      });
+      await waitFor(() => expect(firstCells()).toEqual(["SOUND"]));
+    });
+
+    // spec requirement "Types, attributes and their pages", scenario "Type without attributes"
+    it("shows a type without attributes", async () => {
+      mockApi(sample());
+      renderBrowser();
+      await openGroup("Types (3)");
+
+      fireEvent.click(await screen.findByRole("link", { name: "TDISTINCT" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Type TDISTINCT",
+        }),
+      ).toBeInTheDocument();
+      expect(valueOf(document.body, en.archive.type.field.base)).toBe(
+        "INTEGER",
+      );
+      expect(dataRows()).toHaveLength(0);
+      expect(queryToggle("TDISTINCT")).toBeNull();
+      expect(screen.queryByRole("link", { name: /^Attributes/ })).toBeNull();
+    });
+
+    // spec requirement "Types, attributes and their pages", scenario "Attribute page"
+    it("shows an attribute", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/types/2");
+      await openGroup("TUDTC");
+      await openGroup("Attributes (2)");
+
+      fireEvent.click(await screen.findByRole("link", { name: "NESTEDROW" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Attribute NESTEDROW",
+        }),
+      ).toBeInTheDocument();
+      const field = en.archive.attribute.field;
+      for (const [label, value] of [
+        [field.position, "2"],
+        [field.typeSchema, "SampleSchema"],
+        [field.typeName, "TUDTS"],
+        [field.type, ""],
+        [field.defaultValue, ""],
+        [field.cardinality, ""],
+      ]) {
+        expect(valueOf(document.body, label)).toBe(value);
+      }
+      expect(document.body.textContent).not.toMatch(/\bnull\b/);
+    });
+
+    /** The handler with the type request answered by the given status. */
+    function failingType(status: number): Handler {
+      const base = sample();
+      return (path, query) =>
+        path.endsWith("/types/1") ? [status, { status }] : base(path, query);
+    }
+
+    // spec requirement "Types, attributes and their pages", scenario "Type request fails"
+    it("shows that the archive is no longer open instead of the type", async () => {
+      mockApi(failingType(404));
+      renderBrowser("/schemas/0/types/1");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("TRANSCRIPTION")).toBeNull();
+    });
+
+    // spec requirement "Types, attributes and their pages", scenario "Session lost"
+    it("reports a lost session instead of the type", async () => {
+      mockApi(failingType(401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/types/1", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText("TRANSCRIPTION")).toBeNull();
+    });
+
+    // spec requirement "Types, attributes and their pages", scenario "Language"
+    it("shows the types in German", async () => {
+      await i18n.changeLanguage("de");
+      mockApi(sample());
+      renderBrowser("/schemas/0/types");
+
+      await waitFor(() => expect(dataRows()).toHaveLength(3));
+      expect(
+        screen.getByRole("columnheader", { name: "Basistyp" }),
+      ).toBeInTheDocument();
+      expect(within(dataRows()[0]).getAllByText("Ja")).toHaveLength(2);
+      expect(
+        screen.getByRole("link", { name: "Typen (3)" }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/\barchive\./);
+    });
+  });
+
+  describe("routines and parameters", () => {
+    const sample = () =>
+      archiveHandler({ tables: [TSIMPLE], routines: SAMPLE_ROUTINES });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routines overview"
+    it("lists the routines", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "Routines (2)" }),
+      );
+
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expectSchemaFields();
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual([
+        "Row",
+        "Routine name",
+        "Specific name",
+        "Characteristics",
+        "Return type",
+        "Parameters",
+      ]);
+      expect(
+        within(dataRows()[1])
+          .getAllByRole("gridcell")
+          .map((cell) => cell.textContent),
+      ).toEqual(["2", "compare", "compare", "", "INTEGER", "2"]);
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routine page with source"
+    it("shows a routine with its source and parameters", async () => {
+      mockApi(sample());
+      renderBrowser();
+      await openGroup("Routines (2)");
+
+      fireEvent.click(await screen.findByRole("link", { name: "compare" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Routine compare",
+        }),
+      ).toBeInTheDocument();
+      expect(valueOf(document.body, en.archive.routine.field.returnType)).toBe(
+        "INTEGER",
+      );
+      const source = valueOf(document.body, en.archive.routine.field.source);
+      expect(source?.split(/\r?\n/)).toHaveLength(6);
+      expect(source).toMatch(/^int iCompare = 0;/);
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(
+        dataRows().map(
+          (row) => within(row).getAllByRole("gridcell")[1].textContent,
+        ),
+      ).toEqual(["s1", "s2"]);
+      await openGroup("compare");
+      await openGroup("Parameters (2)");
+      expect(
+        await screen.findByRole("link", { name: "Parameters (2)" }),
+      ).toHaveAttribute("href", "/archives/a1/schemas/0/routines/1/parameters");
+      const parameters = await screen.findByRole("list", {
+        name: "compare: Parameters",
+      });
+      await waitFor(() =>
+        expect(
+          within(parameters)
+            .getAllByRole("link")
+            .map((link) => link.textContent),
+        ).toEqual(["s1", "s2"]),
+      );
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "s2" },
+      });
+      await waitFor(() => expect(dataRows()).toHaveLength(1));
+      expect(within(dataRows()[0]).getByText("s2")).toBeInTheDocument();
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Parameter page"
+    it("shows a parameter", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/routines/1");
+      await openGroup("compare");
+      await openGroup("Parameters (2)");
+
+      fireEvent.click(await screen.findByRole("link", { name: "s2" }));
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Parameter s2",
+        }),
+      ).toBeInTheDocument();
+      const field = en.archive.parameter.field;
+      for (const [label, value] of [
+        [field.position, "2"],
+        [field.mode, "IN"],
+        [field.type, "VARCHAR(256)"],
+        [field.typeSchema, ""],
+        [field.typeName, ""],
+        [field.typeOriginal, ""],
+        [field.cardinality, ""],
+        [field.description, ""],
+      ]) {
+        expect(valueOf(document.body, label)).toBe(value);
+      }
+      expect(document.body.textContent).not.toMatch(/\bnull\b/);
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routine without parameters"
+    it("shows a routine without parameters", async () => {
+      // INSERT_ORD_LINE of sfdboe.siard, schema OE: sample.siard has no routine without parameters
+      const withoutParameters = {
+        name: "INSERT_ORD_LINE",
+        specificName: "INSERT_ORD_LINE",
+        characteristics: null,
+        returnType: null,
+        source: null,
+        body: null,
+        description: null,
+        parameters: [],
+      };
+      mockApi(
+        archiveHandler({ schemaName: "OE", routines: [withoutParameters] }),
+      );
+      renderBrowser();
+      await openGroup("Routines (1)");
+
+      fireEvent.click(
+        await screen.findByRole("link", { name: "INSERT_ORD_LINE" }),
+      );
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Routine INSERT_ORD_LINE",
+        }),
+      ).toBeInTheDocument();
+      expect(dataRows()).toHaveLength(0);
+      expect(queryToggle("INSERT_ORD_LINE")).toBeNull();
+      expect(screen.queryByRole("link", { name: /^Parameters/ })).toBeNull();
+    });
+
+    /** The handler with the routine request answered by the given status. */
+    function failingRoutine(status: number): Handler {
+      const base = sample();
+      return (path, query) =>
+        path.endsWith("/routines/1") ? [status, { status }] : base(path, query);
+    }
+
+    // spec requirement "Routines, parameters and their pages", scenario "Routine request fails"
+    it("shows that the archive is no longer open instead of the routine", async () => {
+      mockApi(failingRoutine(404));
+      renderBrowser("/schemas/0/routines/1");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/iCompare/)).toBeNull();
+      expect(screen.queryByText("s1")).toBeNull();
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Session lost"
+    it("reports a lost session instead of the routine", async () => {
+      mockApi(failingRoutine(401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/routines/1", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/iCompare/)).toBeNull();
+      expect(screen.queryByText("s1")).toBeNull();
+    });
+
+    // spec requirement "Routines, parameters and their pages", scenario "Language"
+    it("shows a routine in German", async () => {
+      await i18n.changeLanguage("de");
+      mockApi(sample());
+      renderBrowser("/schemas/0/routines/1");
+      await openGroup("compare");
+
+      expect(
+        await screen.findByRole("link", { name: "Parameter (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("link", { name: "Routinen (2)" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText("Quellcode der Routine", { selector: "dt" }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/\barchive\./);
+    });
+  });
+
   describe("users, roles and privileges", () => {
     const SFDBOE = {
       users: SFDBOE_USERS,
@@ -436,7 +1351,9 @@ describe("ArchiveBrowser", () => {
     }
 
     async function showPrivileges() {
-      const requests = mockApi(archiveHandler([TSIMPLE], undefined, SFDBOE));
+      const requests = mockApi(
+        archiveHandler({ tables: [TSIMPLE], ...SFDBOE }),
+      );
       renderBrowser("/privileges");
       await waitFor(() => expect(dataRows()).toHaveLength(25));
       return requests;
@@ -444,11 +1361,12 @@ describe("ArchiveBrowser", () => {
 
     // spec requirement "Users, roles and privileges views", scenario "Tree entries"
     it("lists users, roles and privileges after the schemas", async () => {
-      mockApi(archiveHandler([TSIMPLE], undefined, SFDBOE));
+      mockApi(archiveHandler({ tables: [TSIMPLE], ...SFDBOE }));
       renderBrowser();
 
       await screen.findByRole("link", { name: "Privileges (25)" });
       // the schema's tables and views come with a request of their own
+      await openGroup("Views (1)");
       await screen.findByRole("link", { name: "VIEW1" });
       const names = screen.getAllByRole("link").map((link) => link.textContent);
       expect(names.slice(-4)).toEqual([
@@ -472,9 +1390,9 @@ describe("ArchiveBrowser", () => {
     // spec requirement "Users, roles and privileges views", scenario "Empty lists have no entry"
     it("leaves out an empty list", async () => {
       mockApi(
-        archiveHandler([TSIMPLE], undefined, {
+        archiveHandler({
+          tables: [TSIMPLE],
           users: SAMPLE_USERS,
-          roles: [],
           privileges: SAMPLE_PRIVILEGES,
         }),
       );
@@ -491,7 +1409,7 @@ describe("ArchiveBrowser", () => {
 
     // spec requirement "Users, roles and privileges views", scenario "Privileges table"
     it("shows the privileges and the roles", async () => {
-      mockApi(archiveHandler([TSIMPLE], undefined, SFDBOE));
+      mockApi(archiveHandler({ tables: [TSIMPLE], ...SFDBOE }));
       renderBrowser();
 
       fireEvent.click(
@@ -558,7 +1476,7 @@ describe("ArchiveBrowser", () => {
     });
 
     function failingPrivileges(status: number) {
-      const base = archiveHandler([TSIMPLE], undefined, SFDBOE);
+      const base = archiveHandler({ tables: [TSIMPLE], ...SFDBOE });
       const handler: Handler = (path, query) =>
         path.endsWith("/privileges") ? [status, { status }] : base(path, query);
       return handler;

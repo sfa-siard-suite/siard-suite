@@ -25,7 +25,9 @@ import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.get;
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.newScope;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -122,7 +124,39 @@ class StructureTest {
                 .statusCode(200)
                 .body("tables.name", contains("TSIMPLE", "TCOMPLEX"))
                 .body("tables.rows", contains(4, 2))
-                .body("views.name", contains("VIEW1", "VIEW2"));
+                .body("tables.columnCount", contains(25, 5))
+                .body("views.name", contains("VIEW1", "VIEW2"))
+                .body("views.columnCount", contains(3, 2))
+                .body("views.rows", contains(0, 0));
+    }
+
+    @Test
+    void typesAndRoutinesOfASchema() throws IOException {
+        String archive = open(fixture("sample.siard"));
+
+        get(scope, archive + "/schemas/0").then()
+                .statusCode(200)
+                .body("types.name", contains("TDISTINCT", "TUDTS", "TUDTC"))
+                .body("types.category", contains("distinct", "udt", "udt"))
+                .body("types.base", contains("INTEGER", null, null))
+                .body("types.attributeCount", contains(0, 3, 2))
+                .body("types.instantiable", everyItem(equalTo(true)))
+                .body("types.final", everyItem(equalTo(true)))
+                .body("routines.name", contains("digest", "compare"))
+                .body("routines.specificName", contains("digest", "compare"))
+                .body("routines.parameterCount", contains(1, 2))
+                .body("routines.returnType", contains(null, "INTEGER"));
+    }
+
+    @Test
+    void schemaWithoutTypesAndRoutines() throws IOException {
+        String archive = open(fixture("sfdboe.siard"));
+
+        get(scope, archive + "/schemas/0").then()
+                .statusCode(200)
+                .body("name", equalTo("HR"))
+                .body("types", empty())
+                .body("routines", empty());
     }
 
     @Test
@@ -149,10 +183,50 @@ class StructureTest {
     }
 
     @Test
+    void metadataOfAView() throws IOException {
+        String archive = open(fixture("sample.siard"));
+
+        get(scope, archive + "/schemas/0/views/1").then()
+                .statusCode(200)
+                .body("name", equalTo("VIEW2"))
+                .body("queryOriginal", equalTo("SELECT COL1, COL2 FROM SOMETABLE"))
+                .body("query", nullValue())
+                .body("rows", equalTo(0))
+                .body("description", equalTo("Projection of SOMETABLE"))
+                .body("columns.name", contains("ID", "NAME"))
+                .body("columns.position", contains(1, 2))
+                .body("columns.type", contains("INTEGER", "VARCHAR(256)"))
+                .body("columns.cardinality", contains(nullValue(), nullValue()));
+    }
+
+    /**
+     * The end of {@code VIEW2} in {@code sample.siard}'s metadata, with its line breaks and tabs. Searching for
+     * {@code <rows>0</rows>} alone would also remove {@code VIEW1}'s count; together with {@code </views>} it only
+     * matches {@code VIEW2}, the last view.
+     */
+    private static final String VIEW2_END = "<rows>0</rows>\n\t\t\t\t</view>\n\t\t\t</views>";
+    private static final String VIEW2_END_WITHOUT_ROWS = "</view>\n\t\t\t</views>";
+
+    @Test
+    void viewWithoutARowCount() throws IOException {
+        Path crafted = CraftedArchive.of("sample.siard")
+                .replaceText(CraftedArchive.METADATA, VIEW2_END, VIEW2_END_WITHOUT_ROWS)
+                .writeTo(tmp);
+        String archive = open(crafted);
+
+        get(scope, archive + "/schemas/0").then()
+                .statusCode(200)
+                .body("views.rows", contains(equalTo(0), nullValue()));
+        get(scope, archive + "/schemas/0/views/1").then()
+                .statusCode(200)
+                .body("rows", nullValue());
+    }
+
+    @Test
     void indexOutOfRange() throws IOException {
         String archive = open(fixture("sample.siard"));
 
-        for (String path : List.of("/schemas/7", "/schemas/0/tables/99", "/schemas/-1")) {
+        for (String path : List.of("/schemas/7", "/schemas/0/tables/99", "/schemas/0/views/9", "/schemas/-1")) {
             get(scope, archive + path).then()
                     .statusCode(404)
                     .contentType(startsWith(ProblemDetail.MEDIA_TYPE));

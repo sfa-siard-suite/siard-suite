@@ -1,5 +1,6 @@
 package ch.admin.bar.siardsuite.webcore.archive;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.eclipse.microprofile.openapi.annotations.media.DiscriminatorMapping;
@@ -36,13 +37,52 @@ public final class ArchiveDtos {
                                String description) {
     }
 
-    public record TableRef(int index, String name, long rows) {
+    public record TableRef(int index, String name, long rows, int columnCount) {
     }
 
-    public record ViewRef(int index, String name) {
+    /** {@code rows} is the number of records the archive states for the view, {@code null} when it states none. */
+    public record ViewRef(int index, String name, int columnCount, Long rows) {
     }
 
-    public record SchemaDto(int index, String name, String description, List<TableRef> tables, List<ViewRef> views) {
+    /** A user-defined type as listed in its schema; {@code final} is a Java keyword, hence the rename. */
+    public record TypeRef(int index, String name, String category, boolean instantiable,
+                          @JsonProperty("final") boolean isFinal, String base, String description,
+                          int attributeCount) {
+    }
+
+    public record RoutineRef(int index, String name, String specificName, String characteristics,
+                             String returnType, int parameterCount) {
+    }
+
+    /** The lists are always sent, empty when the schema has none. */
+    public record SchemaDto(int index, String name, String description,
+                            @Schema(required = true) List<TableRef> tables,
+                            @Schema(required = true) List<ViewRef> views,
+                            @Schema(required = true) List<TypeRef> types,
+                            @Schema(required = true) List<RoutineRef> routines) {
+    }
+
+    /** An attribute of a user-defined type; {@code cardinality} is null when it is not an array. */
+    public record AttributeDto(String name, int position, String type, String typeSchema, String typeName,
+                               String typeOriginal, boolean nullable, String defaultValue, Integer cardinality,
+                               String description) {
+    }
+
+    /** {@code attributes} is always sent, empty when the type has none. */
+    public record TypeDto(int index, String name, String category, boolean instantiable,
+                          @JsonProperty("final") boolean isFinal, String base, String description,
+                          @Schema(required = true) List<AttributeDto> attributes) {
+    }
+
+    /** A parameter of a routine; {@code cardinality} is null when it is not an array. */
+    public record ParameterDto(String name, int position, String mode, String type, String typeSchema,
+                               String typeName, String typeOriginal, Integer cardinality, String description) {
+    }
+
+    /** {@code parameters} is always sent, empty when the routine has none. */
+    public record RoutineDto(int index, String name, String specificName, String characteristics, String returnType,
+                             String source, String body, String description,
+                             @Schema(required = true) List<ParameterDto> parameters) {
     }
 
     public record ColumnDto(int index, String name, String type, boolean nullable, String description, boolean lob) {
@@ -51,7 +91,13 @@ public final class ArchiveDtos {
     public record TableDto(int index, String name, String description, long rows, List<ColumnDto> columns) {
     }
 
-    public record ViewDto(int index, String name, String description, String query, List<ColumnDto> columns) {
+    /** A view's column; {@code position} is 1-based, {@code cardinality} {@code null} when not an array. */
+    public record ViewColumnDto(int position, String name, String type, Integer cardinality) {
+    }
+
+    /** {@code rows} is {@code null} when the archive states no number of records for the view. */
+    public record ViewDto(int index, String name, String description, String query, String queryOriginal, Long rows,
+                          @Schema(required = true) List<ViewColumnDto> columns) {
     }
 
     /** A cell: SQL NULL, text or a large object (design D6). */

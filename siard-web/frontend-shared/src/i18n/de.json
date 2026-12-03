@@ -91,6 +91,155 @@
         "grantee": "Empfänger",
         "option": "Option"
       }
+    },
+    "structure": {
+      "types": "Typen ({{count}})",
+      "tables": "Tabellen ({{count}})",
+      "routines": "Routinen ({{count}})",
+      "views": "Views ({{count}})",
+      "attributes": "Attribute ({{count}})",
+      "parameters": "Parameter ({{count}})",
+      "toggle": "{{name}} ein- oder ausblenden"
+    },
+    "types": {
+      "title": "Typen",
+      "column": {
+        "name": "Name",
+        "category": "Kategorie",
+        "instantiable": "Instanzierbar",
+        "final": "Final",
+        "base": "Basistyp",
+        "description": "Beschreibung",
+        "attributeCount": "Attribute"
+      }
+    },
+    "type": {
+      "attributes": "Attribute",
+      "field": {
+        "name": "Name des Typs",
+        "category": "Kategorie des Typs",
+        "instantiable": "Instanzierbar",
+        "final": "Final",
+        "base": "Basistyp",
+        "description": "Beschreibung des Typs"
+      }
+    },
+    "attribute": {
+      "column": {
+        "name": "Name des Attributs",
+        "type": "Attributtyp",
+        "cardinality": "Kardinalität"
+      },
+      "field": {
+        "name": "Name des Attributs",
+        "position": "Position des Attributs",
+        "type": "SQL-Datentyp des Attributs",
+        "typeSchema": "Schema des UDT-Attributtyps",
+        "typeName": "Name des UDT-Attributtyps",
+        "typeOriginal": "Originaler Datentyp des Attributs",
+        "nullable": "Undefinierter Wert für Attribut zulässig",
+        "defaultValue": "Standardwert für Attribut",
+        "cardinality": "Kardinalität des ARRAY-Attributs",
+        "description": "Beschreibung des Attributs"
+      }
+    },
+    "routines": {
+      "title": "Routinen",
+      "column": {
+        "row": "Zeile",
+        "name": "Routinenname",
+        "specificName": "Spezifischer Name",
+        "characteristics": "Charakteristik",
+        "returnType": "Rückgabetyp",
+        "parameterCount": "Parameter"
+      }
+    },
+    "routine": {
+      "parameters": "Parameter",
+      "field": {
+        "name": "Name der Routine",
+        "specificName": "Spezifischer Name",
+        "source": "Quellcode der Routine",
+        "body": "Inhalt der Routine (Standard SQL)",
+        "characteristics": "Charakteristik der Routine",
+        "returnType": "Rückgabetyp der Routine",
+        "description": "Beschreibung der Routine"
+      }
+    },
+    "parameter": {
+      "column": {
+        "position": "Position",
+        "name": "Parametername",
+        "mode": "Parametermodus",
+        "type": "Parametertyp",
+        "cardinality": "Kardinalität"
+      },
+      "field": {
+        "name": "Name des Parameters",
+        "position": "Position des Parameters",
+        "mode": "Modus des Parameters",
+        "type": "SQL-Datentyp des Parameters",
+        "typeSchema": "Schema des UDT-Parametertyps",
+        "typeName": "Name des UDT-Parametertyps",
+        "typeOriginal": "Originaler Datentyp des Parameters",
+        "cardinality": "Kardinalität des ARRAY-Parameters",
+        "description": "Beschreibung des Parameters"
+      }
+    },
+    "boolean": {
+      "true": "Ja",
+      "false": "Nein"
+    },
+    "schema": {
+      "field": {
+        "name": "Name des Schemas",
+        "description": "Beschreibung des Schemas"
+      }
+    },
+    "kind": {
+      "schema": "Schema",
+      "table": "Tabelle",
+      "view": "View",
+      "type": "Typ",
+      "attribute": "Attribut",
+      "routine": "Routine",
+      "parameter": "Parameter"
+    },
+    "tables": {
+      "column": {
+        "row": "Zeile",
+        "name": "Tabellenname",
+        "columnCount": "Spalten",
+        "rows": "Datensätze"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Zeile",
+        "name": "Viewname",
+        "columnCount": "Spalten",
+        "rows": "Datensätze"
+      }
+    },
+    "view": {
+      "field": {
+        "name": "Name der View",
+        "queryOriginal": "Originale Abfrage",
+        "query": "Standard-SQL-Abfrage",
+        "rows": "Anzahl Datensätze",
+        "description": "Beschreibung der View"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Spaltenname",
+        "type": "Spaltentyp",
+        "cardinality": "Kardinalität"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Beschreibung der Tabelle"
+      }
     }
   },
   "archiveWizard": {
@@ -137,13 +286,7 @@
       "views": "Views",
       "columns": "Spalten"
     },
-    "labelNumberOfRows": "Datensätze",
-    "table": {
-      "header": {
-        "columnName": "Spaltenname",
-        "columnType": "Spaltentyp"
-      }
-    }
+    "labelNumberOfRows": "Datensätze"
   },
   "search": {
     "table": {

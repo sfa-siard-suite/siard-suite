@@ -14,3 +14,6 @@
 - [add-recent-files] new pages reuse sibling layout: config.yaml `rules.design` (2026-12-01).
 - [add-local-file-chooser] content referenced by an archive is never opened or fetched without a recorded decision: AGENTS.md "Web apps" (2026-12-01).
 - [add-local-file-chooser] + [archive-database-metadata] desktop app as reference for look and behaviour, deviations in design.md: AGENTS.md "Web apps" (2026-12-01).
+- [archive-routines-types] smallest fixture per scenario: config.yaml `rules.specs` (2026-12-03).
+- [archive-routines-types] lists always sent are required in the OpenAPI description: AGENTS.md "Web apps" (2026-12-03).
+- [archive-routines-types] metadata text as siard-api returns it: AGENTS.md "Web apps" (2026-12-03).
