@@ -109,7 +109,8 @@
         "instantiable": "Instanzierbar",
         "final": "Final",
         "base": "Basistyp",
-        "description": "Beschreibung"
+        "description": "Beschreibung",
+        "attributeCount": "Attribute"
       }
     },
     "type": {
@@ -203,6 +204,22 @@
       "attribute": "Attribut",
       "routine": "Routine",
       "parameter": "Parameter"
+    },
+    "tables": {
+      "column": {
+        "row": "Zeile",
+        "name": "Tabellenname",
+        "columnCount": "Spalten",
+        "rows": "Datensätze"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Zeile",
+        "name": "Viewname",
+        "columnCount": "Spalten",
+        "rows": "Datensätze"
+      }
     }
   },
   "archiveWizard": {

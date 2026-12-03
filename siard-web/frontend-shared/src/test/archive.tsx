@@ -94,6 +94,7 @@ const text = (value: string) => ({ type: "text", value, truncated: false });
 /** A table: its rows are generated as `r<row>` in every cell. */
 export interface TableFake {
   name: string;
+  description?: string | null;
   rows: number;
   columns: string[];
 }

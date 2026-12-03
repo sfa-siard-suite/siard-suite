@@ -7,6 +7,7 @@ import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { SchemaFields } from "./SchemaFields";
+import { useSchema } from "./SchemaView";
 
 const TYPE_FIELDS = [
   "name",
@@ -16,6 +17,9 @@ const TYPE_FIELDS = [
   "base",
   "description",
 ] as const;
+
+/** The type's fields, then its number of attributes (design: not in the desktop's types table). */
+const OVERVIEW_COLUMNS = [...TYPE_FIELDS, "attributeCount"] as const;
 
 const ATTRIBUTE_FIELDS = [
   "name",
@@ -33,21 +37,14 @@ const ATTRIBUTE_FIELDS = [
 /** The schema's user-defined types, as the desktop's types table. */
 export function TypesView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const s = Number(useParams().s);
-  // the same request as the tree's, so it comes from the cache
-  const schema = coreApi.useQuery(
-    "get",
-    "/api/archives/{archiveId}/schemas/{s}",
-    { params: { path: { archiveId, s } } },
-  );
-  useReportError(schema.error);
+  const schema = useSchema(archiveId);
   const title = t("archive.types.title");
   return (
     <>
       <PaneTitle>{title}</PaneTitle>
       <SchemaFields schema={schema.data} />
       <MetadataGrid
-        columns={TYPE_FIELDS.map((field) => ({
+        columns={OVERVIEW_COLUMNS.map((field) => ({
           field,
           headerName: t(`archive.types.column.${field}`),
         }))}

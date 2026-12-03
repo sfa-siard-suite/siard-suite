@@ -13,10 +13,11 @@ import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
 import { ArchiveMetadataView } from "./ArchiveMetadataView";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { ParameterView, RoutinesView, RoutineView } from "./RoutineViews";
+import { SchemaView } from "./SchemaView";
 import { StructureTree } from "./StructureTree";
-import { TableView } from "./TableView";
+import { TablesView, TableView } from "./TableViews";
 import { AttributeView, TypesView, TypeView } from "./TypeViews";
-import { ViewView } from "./ViewView";
+import { ViewsView, ViewView } from "./ViewViews";
 
 export interface ArchiveBrowserProps {
   /** The id the app received when it registered the archive. */
@@ -104,6 +105,18 @@ function Browser({ archiveId }: { archiveId: string }) {
           <Route
             index
             element={<ArchiveMetadataView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas/:s"
+            element={<SchemaView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas/:s/tables"
+            element={<TablesView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas/:s/views"
+            element={<ViewsView archiveId={archiveId} />}
           />
           <Route
             path="schemas/:s/tables/:t"

@@ -22,6 +22,12 @@ See proposal.md for the motivation. Current state:
 ### Schema page instead of the desktop's tables overview
 The schema name links to `schemas/:s`, a page with `SchemaFields` and one link per non-empty group (the tree's labels "Types (3)" etc., same order). It uses the schema response the tree already loads, so no new request. Alternative: follow the desktop, where the schema node opens the tables overview; rejected because DBeaver, pgAdmin and SSMS show a schema's own properties and let its folders show their contents, and a schema with only types or routines would open an empty tables grid. Recorded in `docs/sad/web-app-differences-from-desktop.md`.
 
+### Where the new pages live
+`SchemaView.tsx` holds the schema page and the `useSchema` request that all schema-level pages share (also the types and routines overviews, which repeated it); each overview sits with its family's pages, like `TypeViews.tsx` and `RoutineViews.tsx`: `TableView.tsx` and `ViewView.tsx` are renamed to `TableViews.tsx` and `ViewViews.tsx` and hold `TablesView` and `ViewsView`, each self-contained like `RoutinesView`; the group order comes from the tree's exported `GROUPS`. The schema page's links are relative to its own address. The schema name in the tree is a link that is marked as current only on the schema page itself, not on the pages below it (`end`), as the database name is marked only on the metadata page.
+
+### `tables` and `views` required in the API description
+Like `types` and `routines`, the schema response always sends both lists, so they are marked `@Schema(required = true)` (AGENTS.md); the schema page then needs no fallback.
+
 ### Overviews from the schema response
 `TableRef` gains `columnCount` (`MetaTable.getMetaColumns()`), `ViewRef` gains `columnCount` and `rows` (`MetaView.getRows()`, -1 → `null`). Like types and routines, the overview needs no extra request. Alternative: a request per table or view for its counts; rejected, it multiplies requests for data the schema read already has. The grids show a 1-based row number like the routines overview (desktop "Row").
 

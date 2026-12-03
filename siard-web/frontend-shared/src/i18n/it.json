@@ -109,7 +109,8 @@
         "instantiable": "Istanziabile",
         "final": "Finale",
         "base": "Tipo base",
-        "description": "Descrizione"
+        "description": "Descrizione",
+        "attributeCount": "Attributi"
       }
     },
     "type": {
@@ -203,6 +204,22 @@
       "attribute": "Attributo",
       "routine": "Routine",
       "parameter": "Parametro"
+    },
+    "tables": {
+      "column": {
+        "row": "Riga",
+        "name": "Nome tabella",
+        "columnCount": "Colonne",
+        "rows": "Set di dati"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Riga",
+        "name": "Nome della vista",
+        "columnCount": "Colonne",
+        "rows": "Set di dati"
+      }
     }
   },
   "archiveWizard": {

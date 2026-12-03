@@ -109,7 +109,8 @@
         "instantiable": "Instantiable",
         "final": "Final",
         "base": "Base type",
-        "description": "Description"
+        "description": "Description",
+        "attributeCount": "Attributes"
       }
     },
     "type": {
@@ -203,6 +204,22 @@
       "attribute": "Attribute",
       "routine": "Routine",
       "parameter": "Parameter"
+    },
+    "tables": {
+      "column": {
+        "row": "Row",
+        "name": "Table name",
+        "columnCount": "Columns",
+        "rows": "Records"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Row",
+        "name": "View name",
+        "columnCount": "Columns",
+        "rows": "Records"
+      }
     }
   },
   "archiveWizard": {

@@ -11,16 +11,16 @@
 
 ## 3. Frontend: schema page and overviews
 
-- [ ] 3.1 Add the texts of the schema page, the tables and views overviews (desktop labels: Row, Table name, View name, Columns, Records) in de/fr/it/en and `test/tablesAndViews.ts` with `sample.siard`'s tables and views. Verify: `keys.test.ts` passes.
-- [ ] 3.2 Make the schema name in `StructureTree` a link to `schemas/:s` and add the schema page (kind caption, `SchemaFields`, group links in tree order). Verify: tests for "Schema page", "Schema with only tables", "Schema request fails" and "Session lost" (schema page) in `ArchiveBrowser.test.tsx`; all existing tree tests pass unchanged.
-- [ ] 3.3 Link "Tables (n)" and "Views (n)" to `schemas/:s/tables` and `schemas/:s/views` and add both overviews (`SchemaFields`, `MetadataGrid` with row number, counts, empty when `null`). Verify: tests for "Tables overview", "Views overview", "View without a row count", "Schema request fails" and "Session lost" (overviews), and "Overview without a kind".
+- [x] 3.1 Add the texts of the schema page, the tables and views overviews (desktop labels: Row, Table name, View name, Columns, Records) in de/fr/it/en and `test/tablesAndViews.ts` with `sample.siard`'s tables and views. Verify: `keys.test.ts` passes.
+- [x] 3.2 Make the schema name in `StructureTree` a link to `schemas/:s` and add the schema page (kind caption, `SchemaFields`, group links in tree order). Verify: tests for "Schema page", "Schema with only tables", "Schema request fails" and "Session lost" (schema page) in `ArchiveBrowser.test.tsx`; all existing tree tests pass unchanged.
+- [x] 3.3 Link "Tables (n)" and "Views (n)" to `schemas/:s/tables` and `schemas/:s/views` and add both overviews (`SchemaFields`, `MetadataGrid` with row number, counts, empty when `null`). Verify: tests for "Tables overview", "Views overview", "View without a row count", "Schema request fails" and "Session lost" (overviews), and "Overview without a kind".
 
-- [ ] 3.4 Add the column "Attributes" (number of attributes, last) to the types overview, with its text in de/fr/it/en, and update the column headers expected by "lists the types and filters them" as in design.md's matrix. Verify: the test for "Types overview" checks the headers and the counts 0, 3 and 2.
+- [x] 3.4 Add the column "Attributes" (number of attributes, last) to the types overview, with its text in de/fr/it/en, and update the column headers expected by "lists the types and filters them" as in design.md's matrix. Verify: the test for "Types overview" checks the headers and the counts 0, 3 and 2.
 
 ## 4. Frontend: view and table pages
 
-- [ ] 4.1 Rewrite `ViewView` as a detail page: kind caption, fields name, original query and standard query (code blocks), number of records, description, and a `MetadataGrid` of the columns (position, name, type, cardinality). Verify: tests for "View page", "Column without an SQL type", "View request fails" and "Session lost" (view page); "View shows its query and columns" passes unchanged.
-- [ ] 4.2 Show the table's description field and the kind caption in `TableView`. Verify: tests for "Table with a description", "Table without a description", "Table request fails", "Session lost" (table), "Kind in the heading", "Language" and "Page request fails"/"Session lost" (kind); "Switch between tables and views" passes unchanged.
+- [ ] 4.1 Rewrite `ViewView` (`ViewViews.tsx`) as a detail page: kind caption, fields name, original query and standard query (code blocks), number of records, description, and a `MetadataGrid` of the columns (position, name, type, cardinality). Verify: tests for "View page", "Column without an SQL type", "View request fails" and "Session lost" (view page); "View shows its query and columns" passes unchanged.
+- [ ] 4.2 Show the table's description field and the kind caption in `TableView` (`TableViews.tsx`). Verify: tests for "Table with a description", "Table without a description", "Table request fails", "Session lost" (table), "Kind in the heading", "Language" and "Page request fails"/"Session lost" (kind); "Switch between tables and views" passes unchanged.
 - [ ] 4.3 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
 
 ## 5. Documentation
