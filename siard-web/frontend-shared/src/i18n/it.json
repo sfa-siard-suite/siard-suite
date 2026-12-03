@@ -219,5 +219,8 @@
     "remove": "Rimuovi {{name}} dall'elenco",
     "removeError": "Impossibile rimuovere la voce dall'elenco.",
     "home": "Casa"
+  },
+  "remoteStart": {
+    "openArchive": "Apri archivio SIARD"
   }
 }
