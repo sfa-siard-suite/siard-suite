@@ -37,6 +37,7 @@ export async function startApp(): Promise<App> {
   };
 
   let output = "";
+  let timeout: NodeJS.Timeout | undefined;
   const listening = new Promise<number>((resolve, reject) => {
     const onData = (chunk: Buffer) => {
       output += chunk.toString();
@@ -50,7 +51,7 @@ export async function startApp(): Promise<App> {
     child.once("exit", () =>
       reject(new Error(`app exited before listening:\n${output}`)),
     );
-    setTimeout(
+    timeout = setTimeout(
       () => reject(new Error(`app not listening within 30 s:\n${output}`)),
       30_000,
     );
@@ -61,5 +62,7 @@ export async function startApp(): Promise<App> {
   } catch (error) {
     stop();
     throw error;
+  } finally {
+    clearTimeout(timeout);
   }
 }
