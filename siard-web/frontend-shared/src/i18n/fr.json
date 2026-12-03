@@ -220,6 +220,26 @@
         "columnCount": "Colonnes",
         "rows": "Jeux de données"
       }
+    },
+    "view": {
+      "field": {
+        "name": "Nom de la vue",
+        "queryOriginal": "Requête originale",
+        "query": "Requête SQL standard",
+        "rows": "Nombre d'enregistrements",
+        "description": "Description de la vue"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Nom de colonne",
+        "type": "Type de colonne",
+        "cardinality": "Cardinalité"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Description du tableau"
+      }
     }
   },
   "archiveWizard": {
@@ -263,16 +283,10 @@
     "title": {
       "schemas": "Schémas",
       "tables": "Tableaux",
-      "views": "Views",
+      "views": "Vues",
       "columns": "Colonnes"
     },
-    "labelNumberOfRows": "Jeux de données",
-    "table": {
-      "header": {
-        "columnName": "Nom de colonne",
-        "columnType": "Type de colonne"
-      }
-    }
+    "labelNumberOfRows": "Jeux de données"
   },
   "search": {
     "table": {

@@ -23,10 +23,10 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 
 ### Filtering lists of metadata matches every word
 
-- **Web app:** in the lists of users, roles, privileges, types, attributes, routines and parameters, the filter splits the input at spaces and keeps a row when every word appears in one of its columns, ignoring case (`pm references` keeps the one `REFERENCES` privilege granted to `PM`).
+- **Web app:** in the lists of users, roles, privileges, types, attributes, routines, parameters, tables, views and a view's columns, the filter splits the input at spaces and keeps a row when every word appears in one of its columns, ignoring case (`pm references` keeps the one `REFERENCES` privilege granted to `PM`).
 - **Desktop:** keeps a row when one column contains the whole input, ignoring case (`pm references` finds nothing). For a single word both behave alike.
 - **Reason:** the web app uses the data grid's built-in quick filter, which narrows results better and needs no custom code.
-- **Change:** `archive-users-roles-privileges`, extended to types and routines by `archive-routines-types`
+- **Change:** `archive-users-roles-privileges`, extended to types and routines by `archive-routines-types` and to tables and views by `archive-schema-overviews`
 - **Applies to:** all web apps
 
 ### Types and routines list their attributes and parameters the same way
@@ -37,12 +37,36 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 - **Change:** `archive-routines-types`
 - **Applies to:** all web apps
 
-### A routine's source and body are shown on several lines
+### A routine's source and body and a view's queries are shown on several lines
 
-- **Web app:** shows a routine's source code and body in full, in a monospaced block that keeps the line breaks and scrolls when it is long or wide.
+- **Web app:** shows a routine's source code and body and a view's original and standard SQL query in full, in a monospaced block that keeps the line breaks and scrolls when it is long or wide.
 - **Desktop:** shows them in a one-line field, which drops the line breaks.
 - **Reason:** code on one line is hard to read. The block can only show the line breaks the archive keeps: SIARD Suite writes them escaped and keeps them; an archive with raw line breaks in its XML is read as one line by both apps.
-- **Change:** `archive-routines-types`
+- **Change:** `archive-routines-types`, extended to views by `archive-schema-overviews`
+- **Applies to:** all web apps
+
+### The schema opens its own page
+
+- **Web app:** selecting a schema in the structure tree opens a page with the schema's name and description and a link to each of its groups ("Types (3)", "Tables (2)", ...).
+- **Desktop:** selecting a schema opens the same tables overview as "Tables (n)".
+- **Reason:** database tools such as DBeaver, pgAdmin and SSMS show a schema's own properties there and let its folders show their contents; a schema with only types or routines would otherwise open an empty tables list.
+- **Change:** `archive-schema-overviews`
+- **Applies to:** all web apps
+
+### The types overview shows the number of attributes
+
+- **Web app:** the types overview has a last column "Attributes" with each type's number of attributes.
+- **Desktop:** the types overview has no such column.
+- **Reason:** consistent with the routines overview's number of parameters, and the count is useful without opening each type.
+- **Change:** `archive-schema-overviews`
+- **Applies to:** all web apps
+
+### A detail page's heading names its kind and the object
+
+- **Web app:** the heading of a schema, table, view, type, attribute, routine or parameter page shows the kind as a small caption above the object's name ("Table" above "TSIMPLE").
+- **Desktop:** the pane title shows only the kind ("Table"); the name appears in the form's first field.
+- **Reason:** the heading alone tells which object is shown, without reading the fields, and a screen reader reads kind and name as one heading ("Table TSIMPLE").
+- **Change:** `archive-schema-overviews` (the name as heading since the first archive pages)
 - **Applies to:** all web apps
 ## Bug Fixes
 

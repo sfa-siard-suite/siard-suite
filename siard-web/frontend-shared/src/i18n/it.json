@@ -220,6 +220,26 @@
         "columnCount": "Colonne",
         "rows": "Set di dati"
       }
+    },
+    "view": {
+      "field": {
+        "name": "Nome della vista",
+        "queryOriginal": "Richiesta originale",
+        "query": "Richiesta standard SQL",
+        "rows": "Numero di record",
+        "description": "Descrizione della vista"
+      },
+      "column": {
+        "position": "Posizione",
+        "name": "Nome della colonna",
+        "type": "Tipo di colonna",
+        "cardinality": "Cardinalità"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Descrizione della tabella"
+      }
     }
   },
   "archiveWizard": {
@@ -263,16 +283,10 @@
     "title": {
       "schemas": "Schemi",
       "tables": "Tabelle",
-      "views": "Visualizzazioni",
+      "views": "Viste",
       "columns": "Colonne"
     },
-    "labelNumberOfRows": "Set di dati",
-    "table": {
-      "header": {
-        "columnName": "Nome della colonna",
-        "columnType": "Tipo di colonna"
-      }
-    }
+    "labelNumberOfRows": "Set di dati"
   },
   "search": {
     "table": {

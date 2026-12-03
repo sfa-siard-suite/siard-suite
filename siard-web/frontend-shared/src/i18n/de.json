@@ -220,6 +220,26 @@
         "columnCount": "Spalten",
         "rows": "Datensätze"
       }
+    },
+    "view": {
+      "field": {
+        "name": "Name der View",
+        "queryOriginal": "Originale Abfrage",
+        "query": "Standard-SQL-Abfrage",
+        "rows": "Anzahl Datensätze",
+        "description": "Beschreibung der View"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Spaltenname",
+        "type": "Spaltentyp",
+        "cardinality": "Kardinalität"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Beschreibung der Tabelle"
+      }
     }
   },
   "archiveWizard": {
@@ -266,13 +286,7 @@
       "views": "Views",
       "columns": "Spalten"
     },
-    "labelNumberOfRows": "Datensätze",
-    "table": {
-      "header": {
-        "columnName": "Spaltenname",
-        "columnType": "Spaltentyp"
-      }
-    }
+    "labelNumberOfRows": "Datensätze"
   },
   "search": {
     "table": {

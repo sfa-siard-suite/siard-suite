@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
@@ -10,7 +11,8 @@ import { useReportError } from "./errors";
 import { gridLocaleText } from "./gridLocale";
 import { PaneTitle } from "./PaneTitle";
 import { MetadataGrid } from "./MetadataGrid";
-import { displayed } from "./metadataValue";
+import { MetadataField, MetadataFieldGroup } from "./MetadataField";
+import { displayed, displayValue } from "./metadataValue";
 import { SchemaFields } from "./SchemaFields";
 import { useSchema } from "./SchemaView";
 import { type Match, TableSearch } from "./TableSearch";
@@ -152,7 +154,17 @@ function TableContent({
 
   return (
     <>
-      <PaneTitle>{table.data?.name}</PaneTitle>
+      <PaneTitle kind={t("archive.kind.table")}>{table.data?.name}</PaneTitle>
+      {table.data && (
+        <Box sx={{ mb: 2 }}>
+          <MetadataFieldGroup>
+            <MetadataField
+              label={t("archive.table.field.description")}
+              value={displayValue(table.data.description, t)}
+            />
+          </MetadataFieldGroup>
+        </Box>
+      )}
       <Typography variant="body2" sx={{ mb: 1 }}>
         {t("tableContainer.labelNumberOfRows")}:{" "}
         <span data-testid="row-count">{table.data?.rows}</span>

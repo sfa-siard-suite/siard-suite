@@ -323,7 +323,7 @@ describe("ArchiveBrowser", () => {
     fireEvent.click(await screen.findByRole("link", { name: "VIEW1" }));
 
     expect(await screen.findByText(VIEW1.query)).toBeInTheDocument();
-    const columns = screen.getByRole("table", {
+    const columns = screen.getByRole("grid", {
       name: en.tableContainer.title.columns,
     });
     for (const column of VIEW1.columns) {
@@ -786,6 +786,188 @@ describe("ArchiveBrowser", () => {
 
       await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
       expect(screen.queryByText("VIEW2")).toBeNull();
+    });
+  });
+
+  describe("view and table pages", () => {
+    /** sample.siard's schema with its real tables, views, types and routines. */
+    const sample = () =>
+      archiveHandler({
+        tables: SAMPLE_TABLES,
+        views: SAMPLE_VIEWS,
+        types: SAMPLE_TYPES,
+        routines: SAMPLE_ROUTINES,
+      });
+    /** The handler with one request answered by the given status. */
+    const failing = (path: string, status: number): Handler => {
+      const base = sample();
+      return (requested, query) =>
+        requested === `/api/archives/a1${path}`
+          ? [status, { status }]
+          : base(requested, query);
+    };
+
+    // spec requirement "View page", scenario "View page"
+    it("shows a view's fields and columns", async () => {
+      mockApi(sample());
+      renderBrowser();
+
+      await openGroup("Views (2)");
+      fireEvent.click(await screen.findByRole("link", { name: "VIEW2" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "View VIEW2" }),
+      ).toBeInTheDocument();
+      const field = en.archive.view.field;
+      expect(valueOf(document.body, field.queryOriginal)).toBe(
+        "SELECT COL1, COL2 FROM SOMETABLE",
+      );
+      expect(valueOf(document.body, field.query)).toBe("");
+      expect(valueOf(document.body, field.rows)).toBe("0");
+      expect(valueOf(document.body, field.description)).toBe(
+        "Projection of SOMETABLE",
+      );
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(cellTexts()).toEqual([
+        ["1", "ID", "INTEGER", ""],
+        ["2", "NAME", "VARCHAR(256)", ""],
+      ]);
+
+      fireEvent.change(await screen.findByRole("searchbox"), {
+        target: { value: "name" },
+      });
+
+      await waitFor(() => expect(dataRows()).toHaveLength(1));
+      expect(cellTexts()[0][1]).toBe("NAME");
+    });
+
+    // spec requirement "View page", scenario "Column without an SQL type"
+    it("shows a column without an SQL type empty", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/views/0");
+
+      await waitFor(() => expect(dataRows()).toHaveLength(3));
+      expect(cellTexts()[2]).toEqual(["3", "CONTENT", "", ""]);
+      expect(document.body.textContent).not.toMatch(/null/);
+    });
+
+    // spec requirement "View page", scenario "View request fails"
+    it("shows that the archive is no longer open instead of the view", async () => {
+      mockApi(failing("/schemas/0/views/1", 404));
+      renderBrowser("/schemas/0/views/1");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("grid")).toBeNull();
+    });
+
+    // spec requirement "View page", scenario "Session lost"
+    it("reports a lost session instead of the view", async () => {
+      mockApi(failing("/schemas/0/views/1", 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/views/1", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/SOMETABLE/)).toBeNull();
+      expect(screen.queryByRole("grid")).toBeNull();
+    });
+
+    // spec requirement "Table description", scenario "Table with a description"
+    it("shows the table's description above its rows", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/tables/0");
+
+      const description = await screen.findByText(
+        "Sample table with all predefined SQL data types",
+      );
+      expect(valueOf(document.body, en.archive.table.field.description)).toBe(
+        "Sample table with all predefined SQL data types",
+      );
+      const rowCount = await screen.findByTestId("row-count");
+      expect(rowCount).toHaveTextContent("4");
+      expect(
+        description.compareDocumentPosition(rowCount) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        description.compareDocumentPosition(screen.getByRole("grid")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    // spec requirement "Table description", scenario "Table without a description"
+    it("shows a missing table description empty", async () => {
+      mockApi(archiveHandler({ tables: [{ ...TSIMPLE, description: null }] }));
+      renderBrowser("/schemas/0/tables/0");
+
+      await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" });
+      expect(valueOf(document.body, en.archive.table.field.description)).toBe(
+        "",
+      );
+      expect(document.body.textContent).not.toMatch(/null/);
+    });
+
+    // spec requirement "Table description", scenario "Table request fails", and spec requirement
+    // "Kind of a detail page", scenario "Page request fails"
+    it("shows that the archive is no longer open instead of the table", async () => {
+      mockApi(failing("/schemas/0/tables/0", 404));
+      renderBrowser("/schemas/0/tables/0");
+
+      expect(
+        await screen.findByText(/not or no longer open/),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Sample table with/)).toBeNull();
+      expect(screen.queryByText("Table")).toBeNull();
+    });
+
+    // spec requirement "Table description", scenario "Session lost", and spec requirement "Kind of
+    // a detail page", scenario "Session lost"
+    it("reports a lost session instead of the table", async () => {
+      mockApi(failing("/schemas/0/tables/0", 401));
+      const onUnauthorized = vi.fn();
+      renderBrowser("/schemas/0/tables/0", onUnauthorized);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText(/Sample table with/)).toBeNull();
+      expect(screen.queryByText("Table")).toBeNull();
+    });
+
+    // spec requirement "Kind of a detail page", scenario "Kind in the heading"
+    it("names the kind of each detail page in its heading", async () => {
+      const pages = [
+        ["/schemas/0", "Schema SampleSchema"],
+        ["/schemas/0/tables/0", "Table TSIMPLE"],
+        ["/schemas/0/views/1", "View VIEW2"],
+        ["/schemas/0/types/1", "Type TUDTS"],
+        ["/schemas/0/types/1/attributes/2", "Attribute SOUND"],
+        ["/schemas/0/routines/1", "Routine compare"],
+        ["/schemas/0/routines/1/parameters/0", "Parameter s1"],
+      ];
+      for (const [path, heading] of pages) {
+        mockApi(sample());
+        const { unmount } = renderBrowser(path);
+
+        expect(
+          await screen.findByRole("heading", { level: 2, name: heading }),
+        ).toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    // spec requirement "Kind of a detail page", scenario "Language"
+    it("names the kind in German", async () => {
+      await i18n.changeLanguage("de");
+      mockApi(sample());
+      renderBrowser("/schemas/0/tables/0");
+
+      expect(
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Tabelle TSIMPLE",
+        }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).not.toMatch(/\barchive\./);
     });
   });
 

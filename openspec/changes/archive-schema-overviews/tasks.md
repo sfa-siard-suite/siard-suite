@@ -19,14 +19,14 @@
 
 ## 4. Frontend: view and table pages
 
-- [ ] 4.1 Rewrite `ViewView` (`ViewViews.tsx`) as a detail page: kind caption, fields name, original query and standard query (code blocks), number of records, description, and a `MetadataGrid` of the columns (position, name, type, cardinality). Verify: tests for "View page", "Column without an SQL type", "View request fails" and "Session lost" (view page); "View shows its query and columns" passes unchanged.
-- [ ] 4.2 Show the table's description field and the kind caption in `TableView` (`TableViews.tsx`). Verify: tests for "Table with a description", "Table without a description", "Table request fails", "Session lost" (table), "Kind in the heading", "Language" and "Page request fails"/"Session lost" (kind); "Switch between tables and views" passes unchanged.
-- [ ] 4.3 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
+- [x] 4.1 Rewrite `ViewView` (`ViewViews.tsx`) as a detail page: kind caption, fields name, original query and standard query (code blocks), number of records, description, and a `MetadataGrid` of the columns (position, name, type, cardinality). Verify: tests for "View page", "Column without an SQL type", "View request fails" and "Session lost" (view page); "View shows its query and columns" passes unchanged.
+- [x] 4.2 Show the table's description field and the kind caption in `TableView` (`TableViews.tsx`). Verify: tests for "Table with a description", "Table without a description", "Table request fails", "Session lost" (table), "Kind in the heading", "Language" and "Page request fails"/"Session lost" (kind); "Switch between tables and views" passes unchanged.
+- [x] 4.3 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
 
 ## 5. Documentation
 
-- [ ] 5.1 In `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing: add "The schema opens its own page" (schema page instead of the tables overview, with reason) and "The types overview shows the number of attributes", and extend the source-and-body entry to a view's queries. Verify: the entries have web app, desktop, reason, change and applies to.
+- [x] 5.1 In `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing: add "The schema opens its own page" (schema page instead of the tables overview, with reason) "The types overview shows the number of attributes" and "A detail page's heading names its kind and the object", and extend the source-and-body entry to a view's queries. Verify: the entries have web app, desktop, reason, change and applies to.
 
 ## 6. Manual check
 
-- [ ] 6.1 User step: start `just web-dev`, open `sample.siard` and `sfdboe.siard` (siard-api test resources), check the schema page, the tables and views overviews with filter, `VIEW2` and an `sfdboe` view with cardinality, a table's description and the kind captions, and compare with the desktop. The agent does not mark this done without the user's report.
+- [x] 6.1 User step: start `just web-dev`, open `sample.siard` and `sfdboe.siard` (siard-api test resources), check the schema page, the tables and views overviews with filter, `VIEW2` and an `sfdboe` view with cardinality, a table's description and the kind captions, and compare with the desktop. The agent does not mark this done without the user's report.
