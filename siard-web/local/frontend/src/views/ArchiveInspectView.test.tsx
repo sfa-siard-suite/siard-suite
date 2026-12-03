@@ -29,6 +29,8 @@ const archiveRoutes: Routes = {
       name: "SampleSchema",
       tables: [{ index: 0, name: "TSIMPLE", rows: 4 }],
       views: [],
+      types: [],
+      routines: [],
     },
   ],
   [`DELETE /api/archives/${ARCHIVE_ID}`]: [204],
@@ -60,6 +62,10 @@ test("inspect an archive and close it", async () => {
     await screen.findByRole("link", { name: "Sample Database" }),
   ).toHaveAttribute("href", `/archives/${ARCHIVE_ID}`);
   // the route is /archives/a1: the browser's links are relative to it
+  // tables sit in their collapsed group, as in the desktop
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Show or hide Tables (1)" }),
+  );
   expect(await screen.findByRole("link", { name: "TSIMPLE" })).toHaveAttribute(
     "href",
     `/archives/${ARCHIVE_ID}/schemas/0/tables/0`,
@@ -131,6 +137,9 @@ test("the archive's path appears only in the body of the open request", async ()
   });
 
   await openThroughOpenPage();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Show or hide Tables (1)" }),
+  );
   fireEvent.click(await screen.findByRole("link", { name: "TSIMPLE" }));
   await waitFor(() =>
     expect(

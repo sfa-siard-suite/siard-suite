@@ -60,7 +60,7 @@ export function renderBrowser(below = "", onUnauthorized = () => {}) {
   );
 }
 
-/** The detail of the schema's only view. */
+/** The view the archive handler serves unless a test passes its own views. */
 export const VIEW1 = {
   index: 0,
   name: "VIEW1",
@@ -89,24 +89,51 @@ export const SAMPLE_METADATA = {
 
 const text = (value: string) => ({ type: "text", value, truncated: false });
 
-/**
- * A handler for one schema with the given tables; rows are generated as `r<row>` per cell, and
- * search requests are answered by the optional `search` handler.
- */
-/** The users, roles and privileges an archive handler serves; none by default. */
-export interface AccessLists {
-  users: unknown[];
-  roles: unknown[];
-  privileges: unknown[];
+/** A table: its rows are generated as `r<row>` in every cell. */
+export interface TableFake {
+  name: string;
+  rows: number;
+  columns: string[];
 }
 
-const NO_ACCESS: AccessLists = { users: [], roles: [], privileges: [] };
+/** A view, type or routine as its own request returns it, without its index. */
+type Fake<Children extends string> = { name: string } & {
+  [key in Children]: unknown[];
+} & Record<string, unknown>;
 
-export function archiveHandler(
-  tables: { name: string; rows: number; columns: string[] }[],
-  search?: (query: URLSearchParams) => unknown,
-  access: AccessLists = NO_ACCESS,
-): Handler {
+/** What the archive handler serves; every list is empty by default, except the view VIEW1. */
+export interface ArchiveFake {
+  /** The only schema's name, in the archive metadata and the schema response. */
+  schemaName?: string;
+  tables?: TableFake[];
+  views?: Fake<"columns">[];
+  types?: Fake<"attributes">[];
+  routines?: Fake<"parameters">[];
+  users?: unknown[];
+  roles?: unknown[];
+  privileges?: unknown[];
+  /** Answers search requests. */
+  search?: (query: URLSearchParams) => unknown;
+}
+
+const TABLE_PATH = new RegExp(`^${BASE}/schemas/0/tables/(\\d+)(/rows)?$`);
+const DETAIL_PATH = new RegExp(
+  `^${BASE}/schemas/0/(views|types|routines)/(\\d+)$`,
+);
+
+/** A handler for an archive with one schema, serving the given data. */
+export function archiveHandler({
+  schemaName = "SampleSchema",
+  tables = [],
+  views = [VIEW1],
+  types = [],
+  routines = [],
+  users = [],
+  roles = [],
+  privileges = [],
+  search,
+}: ArchiveFake = {}): Handler {
+  const details = { views, types, routines };
   return (path, query) => {
     if (search && path.endsWith("/search")) {
       return [200, search(query)];
@@ -116,16 +143,17 @@ export function archiveHandler(
         200,
         {
           ...SAMPLE_METADATA,
-          userCount: access.users.length,
-          roleCount: access.roles.length,
-          privilegeCount: access.privileges.length,
-          schemas: [{ index: 0, name: "SampleSchema" }],
+          userCount: users.length,
+          roleCount: roles.length,
+          privilegeCount: privileges.length,
+          schemas: [{ index: 0, name: schemaName }],
         },
       ];
     }
+    const lists = { users, roles, privileges };
     for (const kind of ["users", "roles", "privileges"] as const) {
       if (path === `${BASE}/${kind}`) {
-        return [200, access[kind]];
+        return [200, lists[kind]];
       }
     }
     if (path === `${BASE}/schemas/0`) {
@@ -133,21 +161,42 @@ export function archiveHandler(
         200,
         {
           index: 0,
-          name: "SampleSchema",
+          name: schemaName,
           tables: tables.map((table, index) => ({
             index,
             name: table.name,
             rows: table.rows,
           })),
-          views: [{ index: 0, name: "VIEW1" }],
+          views: views.map((view, index) => ({ index, name: view.name })),
+          // the list entries carry the overview fields, as the API's TypeRef and RoutineRef do
+          types: types.map((type, index) => ({
+            index,
+            name: type.name,
+            category: type.category,
+            instantiable: type.instantiable,
+            final: type.final,
+            base: type.base,
+            description: type.description,
+            attributeCount: type.attributes.length,
+          })),
+          routines: routines.map((routine, index) => ({
+            index,
+            name: routine.name,
+            specificName: routine.specificName,
+            characteristics: routine.characteristics,
+            returnType: routine.returnType,
+            parameterCount: routine.parameters.length,
+          })),
         },
       ];
     }
-    if (path === `${BASE}/schemas/0/views/0`) {
-      return [200, VIEW1];
+    const detail = DETAIL_PATH.exec(path);
+    if (detail) {
+      const index = Number(detail[2]);
+      const item = details[detail[1] as keyof typeof details][index];
+      return item ? [200, { ...item, index }] : undefined;
     }
-    const match =
-      /^\/api\/archives\/a1\/schemas\/0\/tables\/(\d+)(\/rows)?$/.exec(path);
+    const match = TABLE_PATH.exec(path);
     const table = match ? tables[Number(match[1])] : undefined;
     if (!match || !table) {
       return undefined;
