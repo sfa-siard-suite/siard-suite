@@ -109,7 +109,8 @@
         "instantiable": "Instanciable",
         "final": "Final",
         "base": "Type de base",
-        "description": "Description"
+        "description": "Description",
+        "attributeCount": "Attributs"
       }
     },
     "type": {
@@ -203,6 +204,22 @@
       "attribute": "Attribut",
       "routine": "Routine",
       "parameter": "Paramètre"
+    },
+    "tables": {
+      "column": {
+        "row": "Ligne",
+        "name": "Nom de table",
+        "columnCount": "Colonnes",
+        "rows": "Jeux de données"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Ligne",
+        "name": "Nom de la vue",
+        "columnCount": "Colonnes",
+        "rows": "Jeux de données"
+      }
     }
   },
   "archiveWizard": {

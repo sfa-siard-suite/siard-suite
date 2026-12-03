@@ -32,6 +32,6 @@ Out of scope (follow-up change): "Columns (n)" nodes, column pages, keys and con
 
 - `siard-web/backend-core`: `ArchiveDtos`, `ArchiveResource` (schema and view responses), the committed OpenAPI description and tests.
 - `siard-web/local`: its generated OpenAPI description picks up the new fields; the local frontend's fake schema gains the new fields.
-- `siard-web/frontend-shared`: `StructureTree.tsx` (links), `ArchiveBrowser.tsx` (routes), new schema, tables and views pages, `ViewView.tsx`, `TableView.tsx`, `PaneTitle.tsx` (kind label) and every detail page that uses it, i18n (de/fr/it/en), the generated API types, tests and their data.
+- `siard-web/frontend-shared`: `StructureTree.tsx` (links), `ArchiveBrowser.tsx` (routes), the new schema page (`SchemaView.tsx`), `TableViews.tsx` and `ViewViews.tsx` (renamed from `TableView.tsx` and `ViewView.tsx`; each with its overview and its page), `PaneTitle.tsx` (kind label) and every detail page that uses it, i18n (de/fr/it/en), the generated API types, tests and their data.
 - `docs/sad/web-app-differences-from-desktop.md`: this change's differences.
 - No new dependencies. Browser UI and plain Java, so no platform-specific behaviour on Windows, macOS or Linux.

@@ -248,6 +248,8 @@ components:
           items:
             $ref: "#/components/schemas/RoutineRef"
       required:
+      - tables
+      - views
       - types
       - routines
     SchemaRef:

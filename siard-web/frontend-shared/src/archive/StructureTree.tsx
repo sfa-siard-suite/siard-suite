@@ -1,7 +1,6 @@
 import List from "@mui/material/List";
 import ListItemButton from "@mui/material/ListItemButton";
 import ListItemText from "@mui/material/ListItemText";
-import ListSubheader from "@mui/material/ListSubheader";
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router";
 import { useTranslation } from "react-i18next";
@@ -81,7 +80,7 @@ export function StructureTree({
 }
 
 /** A schema's groups, in the desktop's order, with the key of their entries in the schema response. */
-const GROUPS = ["types", "tables", "routines", "views"] as const;
+export const GROUPS = ["types", "tables", "routines", "views"] as const;
 type GroupKind = (typeof GROUPS)[number];
 
 /**
@@ -148,17 +147,21 @@ function SchemaNode({
     routines: t("archive.routines.title"),
     views: t("tableContainer.title.views"),
   };
-  // the groups with an overview page of their own
-  const groupPages: Partial<Record<GroupKind, string>> = {
-    types: `${schemaPath}types`,
-    routines: `${schemaPath}routines`,
-  };
   return (
     <li>
-      {/* a div: by default ListSubheader is an <li>, which may not sit in this <li> */}
-      <ListSubheader component="div" disableSticky>
-        {schema.name}
-      </ListSubheader>
+      {/* the schema's own page; marked only there, not on every page below it */}
+      <ListItemButton
+        component={NavLink}
+        to={`${mountPath}schemas/${schemaIndex}`}
+        end
+      >
+        <ListItemText
+          primary={schema.name}
+          slotProps={{
+            primary: { sx: { fontWeight: "medium", color: "text.secondary" } },
+          }}
+        />
+      </ListItemButton>
       <List dense disablePadding>
         {/* no group while the schema response loads, and none for an empty group */}
         {GROUPS.map((kind) => {
@@ -170,7 +173,7 @@ function SchemaNode({
             <TreeGroup
               key={kind}
               label={t(`archive.structure.${kind}`, { count: entries.length })}
-              to={groupPages[kind]}
+              to={`${schemaPath}${kind}`}
               depth={0}
               expanded={folding.isExpanded(kind)}
               onToggle={() => folding.toggle(kind)}

@@ -54,8 +54,10 @@ public final class ArchiveDtos {
                              String returnType, int parameterCount) {
     }
 
-    /** {@code types} and {@code routines} are always sent, empty when the schema has none. */
-    public record SchemaDto(int index, String name, String description, List<TableRef> tables, List<ViewRef> views,
+    /** The lists are always sent, empty when the schema has none. */
+    public record SchemaDto(int index, String name, String description,
+                            @Schema(required = true) List<TableRef> tables,
+                            @Schema(required = true) List<ViewRef> views,
                             @Schema(required = true) List<TypeRef> types,
                             @Schema(required = true) List<RoutineRef> routines) {
     }
