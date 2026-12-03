@@ -2,7 +2,7 @@
 
 ### Requirement: Schema, table and view structure
 
-The API SHALL expose, addressed by zero-based indexes: a schema with its tables (`index`, `name`, `rows`), views (`index`, `name`), user-defined types (`index`, `name`, `category`, `instantiable`, `final`, `base`, `description`, `attributeCount`) and routines (`index`, `name`, `specificName`, `characteristics`, `returnType`, `parameterCount`); a table with its description, row count and columns (`index`, `name`, `type`, `nullable`, `description`, `lob`); and a view with its description, defining query and columns.
+The API SHALL expose, addressed by zero-based indexes: a schema with its tables (`name`, `rows`), views (`name`), types (`name`, `category`, `instantiable`, `final`, `base`, `description`, `attributeCount`) and routines (`name`, `specificName`, `characteristics`, `returnType`, `parameterCount`), each with its `index`; a table with its description, row count and columns (`index`, `name`, `type`, `nullable`, `description`, `lob`); and a view with its description, defining query and columns.
 
 #### Scenario: Tables of a schema
 - **GIVEN** `sample.siard` is open
