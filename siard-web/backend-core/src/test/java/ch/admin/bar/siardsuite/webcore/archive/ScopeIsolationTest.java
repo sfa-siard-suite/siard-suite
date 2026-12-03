@@ -94,6 +94,31 @@ class ScopeIsolationTest {
                 .body(not(containsString("dbName")));
     }
 
+    // spec requirement "Schema, table and view structure", scenario "Request without a session"
+    @Test
+    void aSchemaNeedsASession() throws IOException {
+        String id = register(newScope());
+
+        given().get("/api/archives/" + id + "/schemas/0")
+                .then()
+                .statusCode(401)
+                .body(not(containsString("SampleSchema")))
+                .body(not(containsString("TSIMPLE")))
+                .body(not(containsString("TUDTS")));
+    }
+
+    // spec requirement "Type and routine details", scenario "Request without a session"
+    @Test
+    void aRoutineNeedsASession() throws IOException {
+        String id = register(newScope());
+
+        given().get("/api/archives/" + id + "/schemas/0/routines/1")
+                .then()
+                .statusCode(401)
+                .body(not(containsString("iCompare")))
+                .body(not(containsString("VARCHAR(256)")));
+    }
+
     @Test
     void aForeignScopeCannotCloseAnArchive() throws IOException {
         ArchiveScope a = newScope();

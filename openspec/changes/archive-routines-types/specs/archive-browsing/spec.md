@@ -32,6 +32,11 @@ The API SHALL expose, addressed by zero-based indexes: a schema with its tables 
 - **WHEN** `GET /api/archives/{archiveId}/schemas/7` or `.../schemas/0/tables/99` or `.../schemas/-1` is requested
 - **THEN** each response status is 404 with content type `application/problem+json`
 
+#### Scenario: Request without a session
+- **GIVEN** `sample.siard` is open in a scope
+- **WHEN** `GET /api/archives/{archiveId}/schemas/0` is requested without a valid session
+- **THEN** the response status is 401 and the body contains none of the names `SampleSchema`, `TSIMPLE` and `TUDTS`
+
 #### Scenario: Names are data, never paths
 - **GIVEN** a schema or table whose name contains `../` or a path separator
 - **WHEN** its structure is requested by index
@@ -72,6 +77,11 @@ The API SHALL expose, addressed by zero-based indexes: a schema with its tables 
 - **GIVEN** `sample.siard` is open in scope A
 - **WHEN** a caller of scope B requests `.../schemas/0/routines/1` with A's archive id
 - **THEN** the response status is 404 and the body equals the body for an id that was never issued
+
+#### Scenario: Request without a session
+- **GIVEN** `sample.siard` is open in a scope
+- **WHEN** `GET /api/archives/{archiveId}/schemas/0/routines/1` is requested without a valid session
+- **THEN** the response status is 401 and the body contains neither the source text `iCompare` nor the parameter type `VARCHAR(256)`
 
 ### Requirement: Schema groups in the structure tree
 
