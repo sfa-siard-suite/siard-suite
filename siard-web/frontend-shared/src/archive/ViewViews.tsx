@@ -1,16 +1,11 @@
-import Table from "@mui/material/Table";
-import TableBody from "@mui/material/TableBody";
-import TableCell from "@mui/material/TableCell";
-import TableHead from "@mui/material/TableHead";
-import TableRow from "@mui/material/TableRow";
-import Typography from "@mui/material/Typography";
 import { useParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
-import { PaneTitle } from "./PaneTitle";
+import { MetadataField, MetadataFieldGroup } from "./MetadataField";
+import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { MetadataGrid } from "./MetadataGrid";
-import { displayed } from "./metadataValue";
+import { displayed, displayValue } from "./metadataValue";
 import { SchemaFields } from "./SchemaFields";
 import { useSchema } from "./SchemaView";
 
@@ -45,7 +40,23 @@ export function ViewsView({ archiveId }: { archiveId: string }) {
   );
 }
 
-/** A view's query and columns; views have no rows in a SIARD archive. */
+/** The view's fields in the desktop's order; both queries are code. */
+const VIEW_FIELDS = [
+  "name",
+  "queryOriginal",
+  "query",
+  "rows",
+  "description",
+] as const;
+
+const CODE_FIELDS: readonly string[] = ["queryOriginal", "query"];
+
+const COLUMN_FIELDS = ["position", "name", "type", "cardinality"] as const;
+
+/**
+ * A view: its fields and a grid of its columns, as the desktop's view form. A SIARD archive stores
+ * no records of a view, so unlike a table's page there are no records to page through.
+ */
 export function ViewView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
   const { s, v } = useParams();
@@ -57,34 +68,34 @@ export function ViewView({ archiveId }: { archiveId: string }) {
     },
   );
   useReportError(view.error);
+  const data = view.data;
+  if (!data) {
+    return null;
+  }
+  const columnsTitle = t("tableContainer.title.columns");
   return (
     <>
-      <PaneTitle>{view.data?.name}</PaneTitle>
-      {view.data?.query && (
-        <Typography
-          component="pre"
-          variant="body2"
-          sx={{ whiteSpace: "pre-wrap" }}
-        >
-          {view.data.query}
-        </Typography>
-      )}
-      <Table size="small" aria-label={t("tableContainer.title.columns")}>
-        <TableHead>
-          <TableRow>
-            <TableCell>{t("tableContainer.table.header.columnName")}</TableCell>
-            <TableCell>{t("tableContainer.table.header.columnType")}</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          {(view.data?.columns ?? []).map((column) => (
-            <TableRow key={column.position}>
-              <TableCell>{column.name}</TableCell>
-              <TableCell>{column.type}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+      <PaneTitle kind={t("archive.kind.view")}>{data.name}</PaneTitle>
+      <MetadataFieldGroup>
+        {VIEW_FIELDS.map((field) => (
+          <MetadataField
+            key={field}
+            label={t(`archive.view.field.${field}`)}
+            value={displayValue(data[field], t)}
+            code={CODE_FIELDS.includes(field)}
+          />
+        ))}
+      </MetadataFieldGroup>
+      <SectionTitle>{columnsTitle}</SectionTitle>
+      <MetadataGrid
+        columns={COLUMN_FIELDS.map((field) => ({
+          field,
+          headerName: t(`archive.view.column.${field}`),
+        }))}
+        entries={displayed(data.columns, t)}
+        loading={false}
+        label={columnsTitle}
+      />
     </>
   );
 }

@@ -56,7 +56,7 @@ New keys under `archive`: kind captions (schema, table, view, type, attribute, r
 Backend tests on `sample.siard`; the missing view row count uses a `CraftedArchive` variant of `sample.siard` without `VIEW2`'s `<rows>` (no fixture lacks it). Expected values are checked through siard-api, not the raw XML. Frontend tests get `SAMPLE_TABLES` and `SAMPLE_VIEWS` in `test/typesAndRoutines.ts`'s sibling `test/tablesAndViews.ts`, with `sample.siard`'s real counts, queries and columns. The handler's default `VIEW1` (a mock, not sample data) only gains the new fields, so the existing test "View shows its query and columns" keeps its assertions; no test is removed or replaced.
 
 ### Changed test assertions
-The kind caption changes the accessible name of every detail heading, so seven exact heading assertions in `frontend-shared/src/archive/ArchiveBrowser.test.tsx` change their expected name, and the new attributes column changes the types overview's expected column headers; each test keeps everything else. Searched: `src/**/*.test.tsx` of both frontends, `local/frontend/e2e/`, backend tests. The other heading assertions are on overviews (`Types`), match with a regular expression (`new RegExp(name)` in "Switch between tables and views") or are outside the archive browser.
+The kind caption changes the accessible name of every detail heading, so seven exact heading assertions in `frontend-shared/src/archive/ArchiveBrowser.test.tsx` change their expected name, the new attributes column changes the types overview's expected column headers, and the view's columns become a grid; each test keeps everything else. Searched: `src/**/*.test.tsx` of both frontends, `local/frontend/e2e/`, backend tests. The other heading assertions are on overviews (`Types`), match with a regular expression (`new RegExp(name)` in "Switch between tables and views") or are outside the archive browser.
 
 | Test (line) | Before | After |
 |---|---|---|
@@ -68,6 +68,7 @@ The kind caption changes the accessible name of every detail heading, so seven e
 | "shows a parameter" (888) | `s2` | `Parameter s2` |
 | "shows a routine without parameters" (930) | `INSERT_ORD_LINE` | `Routine INSERT_ORD_LINE` |
 | "lists the types and filters them" (655, column headers) | Name, Category, Instantiable, Final, Base type, Description | the same, then Attributes |
+| "shows a view's query and columns" (323, approved 2026-12-03) | `getByRole("table", { name: "Columns" })` | `getByRole("grid", { name: "Columns" })`: the columns are a data grid with a filter |
 
 ## Risks / Trade-offs
 

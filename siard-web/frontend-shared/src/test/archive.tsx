@@ -216,6 +216,7 @@ export function archiveHandler({
         {
           index: Number(match[1]),
           name: table.name,
+          description: table.description ?? null,
           rows: table.rows,
           columns: table.columns.map((name, index) => ({
             index,
