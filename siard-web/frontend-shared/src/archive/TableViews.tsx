@@ -95,8 +95,9 @@ function TableContent({
   // stable grid inputs: the grid reprocesses all columns or rows when it gets new arrays
   const columns = useMemo<GridColDef<GridRow>[]>(
     () =>
-      (table.data?.columns ?? []).map((column) => ({
-        field: `c${column.index}`,
+      // the cells of a row are in the columns' order, so a column's list index is its cell index
+      (table.data?.columns ?? []).map((column, c) => ({
+        field: `c${c}`,
         headerName: column.name,
         description: column.type,
         minWidth: 120,
@@ -106,7 +107,7 @@ function TableContent({
         renderCell: ({ value, row }) => (
           <Cell
             cell={value as CellDto | undefined}
-            contentUrl={`/api/archives/${encodeURIComponent(archiveId)}/schemas/${schemaIndex}/tables/${tableIndex}/rows/${row.id}/columns/${column.index}/content`}
+            contentUrl={`/api/archives/${encodeURIComponent(archiveId)}/schemas/${schemaIndex}/tables/${tableIndex}/rows/${row.id}/columns/${c}/content`}
           />
         ),
       })),

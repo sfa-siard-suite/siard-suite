@@ -82,15 +82,30 @@ components:
     ColumnDto:
       type: object
       properties:
-        index:
+        position:
           type: integer
           format: int32
         name:
           type: string
         type:
           type: string
+        typeSchema:
+          type: string
+        typeName:
+          type: string
+        typeOriginal:
+          type: string
         nullable:
           type: boolean
+        defaultValue:
+          type: string
+        cardinality:
+          type: integer
+          format: int32
+        lobFolder:
+          type: string
+        mimeType:
+          type: string
         description:
           type: string
         lob:
@@ -293,6 +308,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ColumnDto"
+      required:
+      - columns
     TableRef:
       type: object
       properties:
@@ -366,19 +383,6 @@ components:
           type: string
         description:
           type: string
-    ViewColumnDto:
-      type: object
-      properties:
-        position:
-          type: integer
-          format: int32
-        name:
-          type: string
-        type:
-          type: string
-        cardinality:
-          type: integer
-          format: int32
     ViewDto:
       type: object
       properties:
@@ -399,7 +403,7 @@ components:
         columns:
           type: array
           items:
-            $ref: "#/components/schemas/ViewColumnDto"
+            $ref: "#/components/schemas/ColumnDto"
       required:
       - columns
     ViewRef:

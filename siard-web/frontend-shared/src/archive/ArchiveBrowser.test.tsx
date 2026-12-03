@@ -110,7 +110,7 @@ describe("ArchiveBrowser", () => {
     expect(dataRows()).toHaveLength(4);
     for (const column of TSIMPLE.columns) {
       expect(
-        screen.getByRole("columnheader", { name: column }),
+        screen.getByRole("columnheader", { name: column.name }),
       ).toBeInTheDocument();
     }
     expect(screen.getByTestId("row-count")).toHaveTextContent("4");
