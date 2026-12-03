@@ -86,7 +86,12 @@ val verifyDockerfileJvmArgs = tasks.register("verifyDockerfileJvmArgs") {
     inputs.file(dockerfile)
     inputs.property("siardJvmArgs", siardJvmArgs)
     doLast {
-        val missing = siardJvmArgs.filterNot { it in dockerfile.asFile.readText() }
+        // only the flags of the ENV JAVA_OPTS_APPEND="..." instruction count, not ones in comments
+        val value = Regex("""^ENV\s+JAVA_OPTS_APPEND="([^"]*)"""", RegexOption.MULTILINE)
+            .find(dockerfile.asFile.readText())?.groupValues?.get(1)
+            ?: throw GradleException("${dockerfile.asFile} has no ENV JAVA_OPTS_APPEND=\"...\" instruction")
+        val flags = value.split(Regex("""[\s\\]+""")).filter { it.isNotEmpty() }.toSet()
+        val missing = siardJvmArgs.filterNot { it in flags }
         if (missing.isNotEmpty()) {
             throw GradleException("${dockerfile.asFile} lacks these JVM flags in JAVA_OPTS_APPEND:\n  " +
                 missing.joinToString("\n  "))
