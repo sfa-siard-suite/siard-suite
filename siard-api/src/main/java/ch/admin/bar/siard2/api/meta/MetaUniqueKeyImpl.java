@@ -109,17 +109,11 @@ public class MetaUniqueKeyImpl
         return new IndexedList<>(this::countColumns, this::getColumn);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countColumns() {
         return _ukt.getColumn()
                    .size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private String getColumn(int iColumn) {
         return XU.fromXml(_ukt.getColumn()
                               .get(iColumn));

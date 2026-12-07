@@ -608,16 +608,10 @@ public class ArchiveImpl
         return new IndexedList<>(this::countSchemas, this::getSchema);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countSchemas() {
         return getMetaData().getMetaSchemas().size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private Schema getSchema(int iSchema) {
         Schema schema = null;
         MetaSchema ms = getMetaData().getMetaSchemas().get(iSchema);

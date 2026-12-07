@@ -253,16 +253,10 @@ public class MetaViewImpl
         return new IndexedList<>(this::countMetaColumns, this::getMetaColumn);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaColumns() {
         return _mapMetaColumns.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaColumn getMetaColumn(int iColumn) {
         MetaColumn mc = null;
         ColumnsType cts = _vt.getColumns();

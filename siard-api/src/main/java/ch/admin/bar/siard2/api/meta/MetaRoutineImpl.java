@@ -303,16 +303,10 @@ public class MetaRoutineImpl
         return new IndexedList<>(this::countMetaParameters, this::getMetaParameter);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaParameters() {
         return _mapMetaParameters.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaParameter getMetaParameter(int iParameter) {
         MetaParameter mp = null;
         ParametersType pts = _rt.getParameters();

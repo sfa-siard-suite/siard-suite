@@ -308,9 +308,6 @@ public class MetaSchemaImpl
         return new IndexedList<>(this::countMetaTables, this::getMetaTable);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaTables() {
         int iTables = 0;
         TablesType tts = _st.getTables();
@@ -320,9 +317,6 @@ public class MetaSchemaImpl
         return iTables;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaTable getMetaTable(int iTable) {
         String sName = _st.getTables()
                           .getTable()
@@ -351,16 +345,10 @@ public class MetaSchemaImpl
         return new IndexedList<>(this::countMetaViews, this::getMetaView);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaViews() {
         return _mapMetaViews.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaView getMetaView(int iView) {
         MetaView mv = null;
         ViewsType vts = _st.getViews();
@@ -464,16 +452,10 @@ public class MetaSchemaImpl
         return new IndexedList<>(this::countMetaRoutines, this::getMetaRoutine);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaRoutines() {
         return _mapMetaRoutines.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaRoutine getMetaRoutine(int iRoutine) {
         MetaRoutine mr = null;
         RoutinesType rts = _st.getRoutines();
@@ -549,16 +531,10 @@ public class MetaSchemaImpl
         return new IndexedList<>(this::countMetaTypes, this::getMetaType);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaTypes() {
         return _mapMetaTypes.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaType getMetaType(int iType) {
         MetaType mt = null;
         TypesType ttys = _st.getTypes();

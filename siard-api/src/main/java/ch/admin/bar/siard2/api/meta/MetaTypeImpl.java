@@ -401,16 +401,10 @@ public class MetaTypeImpl
         return new IndexedList<>(this::countMetaAttributes, this::getMetaAttribute);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaAttributes() {
         return _mapMetaAttributes.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaAttribute getMetaAttribute(int iAttribute) {
         MetaAttribute ma = null;
         AttributesType ats = _tt.getAttributes();

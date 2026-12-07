@@ -161,16 +161,10 @@ public class SchemaImpl
         return new IndexedList<>(this::countTables, this::getTable);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countTables() {
         return getMetaSchema().getMetaTables().size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private Table getTable(int iTable) {
         Table table = null;
         MetaTable mt = getMetaSchema().getMetaTables().get(iTable);

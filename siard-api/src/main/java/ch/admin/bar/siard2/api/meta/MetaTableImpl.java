@@ -369,16 +369,10 @@ public class MetaTableImpl
         return new IndexedList<>(this::countMetaColumns, this::getMetaColumn);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaColumns() {
         return _mapMetaColumns.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaColumn getMetaColumn(int iColumn) {
         MetaColumn mc = null;
         ColumnsType cts = _tt.getColumns();
@@ -477,16 +471,10 @@ public class MetaTableImpl
         return new IndexedList<>(this::countMetaForeignKeys, this::getMetaForeignKey);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaForeignKeys() {
         return _mapMetaForeignKeys.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaForeignKey getMetaForeignKey(int iForeignKey) {
         MetaForeignKey mfk = null;
         ForeignKeysType fkts = _tt.getForeignKeys();
@@ -561,16 +549,10 @@ public class MetaTableImpl
         return new IndexedList<>(this::countMetaCandidateKeys, this::getMetaCandidateKey);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaCandidateKeys() {
         return _mapMetaCandidateKeys.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaUniqueKey getMetaCandidateKey(int iCandidateKey) {
         MetaUniqueKey muk = null;
         CandidateKeysType ckts = _tt.getCandidateKeys();
@@ -645,16 +627,10 @@ public class MetaTableImpl
         return new IndexedList<>(this::countMetaCheckConstraints, this::getMetaCheckConstraint);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaCheckConstraints() {
         return _mapMetaCheckConstraints.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint) {
         MetaCheckConstraint mcc = null;
         CheckConstraintsType ccts = _tt.getCheckConstraints();
@@ -729,16 +705,10 @@ public class MetaTableImpl
         return new IndexedList<>(this::countMetaTriggers, this::getMetaTrigger);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaTriggers() {
         return _mapMetaTriggers.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaTrigger getMetaTrigger(int iTrigger) {
         MetaTrigger mt = null;
         TriggersType tts = _tt.getTriggers();

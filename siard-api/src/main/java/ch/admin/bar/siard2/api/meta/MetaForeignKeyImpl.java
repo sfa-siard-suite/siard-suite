@@ -167,26 +167,17 @@ public class MetaForeignKeyImpl
         return new IndexedList<>(this::countReferences, this::getReferenced);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countReferences() {
         return _fkt.getReference()
                    .size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private String getColumn(int iColumn) {
         return XU.fromXml(_fkt.getReference()
                               .get(iColumn)
                               .getColumn());
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private String getReferenced(int iColumn) {
         return XU.fromXml(_fkt.getReference()
                               .get(iColumn)

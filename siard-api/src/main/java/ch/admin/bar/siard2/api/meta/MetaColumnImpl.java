@@ -674,9 +674,6 @@ public class MetaColumnImpl
         return new IndexedList<>(this::countMetaFields, this::getMetaField);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaFields()
             throws IOException {
         return getMetaFieldsMap().size();

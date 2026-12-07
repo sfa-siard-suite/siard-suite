@@ -592,9 +592,6 @@ public class MetaDataImpl
         return new IndexedList<>(this::countMetaSchemas, this::getMetaSchema);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaSchemas() {
         SchemasType sts = _sa.getSchemas();
         int iMetaSchemas = sts.getSchema()
@@ -602,9 +599,6 @@ public class MetaDataImpl
         return iMetaSchemas;
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaSchema getMetaSchema(int iSchema) {
         String sName = XU.fromXml(_sa.getSchemas()
                                      .getSchema()
@@ -633,16 +627,10 @@ public class MetaDataImpl
         return new IndexedList<>(this::countMetaUsers, this::getMetaUser);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaUsers() {
         return _mapMetaUsers.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaUser getMetaUser(int iUser) {
         MetaUser mu = null;
         UsersType uts = _sa.getUsers();
@@ -716,16 +704,10 @@ public class MetaDataImpl
         return new IndexedList<>(this::countMetaRoles, this::getMetaRole);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaRoles() {
         return _mapMetaRoles.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaRole getMetaRole(int iRole) {
         MetaRole mr = null;
         RolesType rts = _sa.getRoles();
@@ -800,16 +782,10 @@ public class MetaDataImpl
         return new IndexedList<>(this::countMetaPrivileges, this::getMetaPrivilege);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaPrivileges() {
         return _listMetaPrivileges.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private MetaPrivilege getMetaPrivilege(int iIndex) {
         return _listMetaPrivileges.get(iIndex);
     }
