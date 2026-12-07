@@ -8,6 +8,7 @@ Created    : 29.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.MetaParameter;
 import ch.admin.bar.siard2.api.MetaRoutine;
 import ch.admin.bar.siard2.api.MetaSchema;
@@ -55,9 +56,9 @@ public class MetaRoutineImpl
     @Override
     public boolean isValid() {
         boolean bValid = true;
-        if (bValid && (getMetaParameters() < 0))
+        if (bValid && (countMetaParameters() < 0))
             bValid = false;
-        for (int iParameter = 0; bValid && (iParameter < getMetaParameters()); iParameter++) {
+        for (int iParameter = 0; bValid && (iParameter < countMetaParameters()); iParameter++) {
             if (!getMetaParameter(iParameter).isValid())
                 bValid = false;
         }
@@ -68,7 +69,7 @@ public class MetaRoutineImpl
 
     public RoutineType getRoutineType()
             throws IOException {
-        for (int iParameter = 0; iParameter < getMetaParameters(); iParameter++) {
+        for (int iParameter = 0; iParameter < countMetaParameters(); iParameter++) {
             MetaParameter mp = getMetaParameter(iParameter);
             ((MetaParameterImpl) mp).getParameterType();
         }
@@ -298,15 +299,21 @@ public class MetaRoutineImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaParameters() {
+    public List<MetaParameter> getMetaParameters() {
+        return new IndexedList<>(this::countMetaParameters, this::getMetaParameter);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaParameters() {
         return _mapMetaParameters.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaParameter getMetaParameter(int iParameter) {
+    private MetaParameter getMetaParameter(int iParameter) {
         MetaParameter mp = null;
         ParametersType pts = _rt.getParameters();
         if (pts != null) {
@@ -378,8 +385,8 @@ public class MetaRoutineImpl
     @Override
     protected MetaSearch[] getSubMetaSearches()
             throws IOException {
-        MetaSearch[] ams = new MetaSearch[getMetaParameters()];
-        for (int iParameter = 0; iParameter < getMetaParameters(); iParameter++)
+        MetaSearch[] ams = new MetaSearch[countMetaParameters()];
+        for (int iParameter = 0; iParameter < countMetaParameters(); iParameter++)
             ams[iParameter] = getMetaParameter(iParameter);
         return ams;
     }

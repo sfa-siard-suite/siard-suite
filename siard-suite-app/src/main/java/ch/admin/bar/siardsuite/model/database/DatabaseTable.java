@@ -23,7 +23,7 @@ public class DatabaseTable {
         val metatable = table.getMetaTable();
 
         description = metatable.getDescription();
-        this.columns = metatable.getMetaColumnList()
+        this.columns = metatable.getMetaColumns()
                                                                                                .stream()
                                                                                                .map(DatabaseColumn::new)
                                                                                                .collect(Collectors.toList());

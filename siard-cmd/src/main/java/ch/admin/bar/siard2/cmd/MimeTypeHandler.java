@@ -83,9 +83,9 @@ class MimeTypeHandler {
 
     public void applyColumnMimeType(Table table) throws IOException {
         for (int i = 0; i < table.getMetaTable()
-                                 .getMetaColumnList().size(); i++) {
+                                 .getMetaColumns().size(); i++) {
             MetaColumn metaColumn = table.getMetaTable()
-                                         .getMetaColumnList().get(i);
+                                         .getMetaColumns().get(i);
             applyMimeType(metaColumn);
         }
     }

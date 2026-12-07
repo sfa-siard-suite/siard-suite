@@ -97,21 +97,21 @@ public class MetaFieldTester {
             MetaView mv = ms.createMetaView(_sTEST_VIEW_NAME);
             _mcDistinct = mv.createMetaColumn(_sTEST_DISTINCT_COLUMN_NAME);
             _mcDistinct.setTypeName(_sTEST_DISTINCT_TYPE);
-            assertSame(0, _mcDistinct.getMetaFieldList().size(), "DISTINCT type has no field meta data!");
+            assertSame(0, _mcDistinct.getMetaFields().size(), "DISTINCT type has no field meta data!");
             _mcRow = mv.createMetaColumn(_sTEST_UDTS_COLUMN_NAME);
             _mcRow.setTypeName(_sTEST_UDTS_TYPE);
-            assertSame(3, _mcRow.getMetaFieldList().size(), "Invalid number of field meta data of ROW!");
+            assertSame(3, _mcRow.getMetaFields().size(), "Invalid number of field meta data of ROW!");
 
             Table table = schema.createTable(_sTEST_TABLE_NAME);
             MetaTable mt = table.getMetaTable();
             _mcArray = mt.createMetaColumn(_sTEST_ARRAY_COLUMN_NAME);
             _mcArray.setType("VARCHAR(256)");
             _mcArray.setCardinality(4);
-            assertSame(0, _mcArray.getMetaFieldList().size(), "Invalid number of field meta data of array!");
+            assertSame(0, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             _mcUdt = mt.createMetaColumn(_sTEST_UDTC_COLUMN_NAME);
             _mcUdt.setTypeName(_sTEST_UDTC_TYPE);
-            assertSame(2, _mcUdt.getMetaFieldList().size(), "Invalid number of field meta data of UDT!");
+            assertSame(2, _mcUdt.getMetaFields().size(), "Invalid number of field meta data of UDT!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         } catch (URISyntaxException use) {
@@ -137,31 +137,31 @@ public class MetaFieldTester {
     @Test
     public void testGetMetaAttribute() {
         try {
-            MetaField mf = _mcRow.getMetaFieldList().get(0);
+            MetaField mf = _mcRow.getMetaField(0);
             assertEquals(_mcRow, mf.getParentMetaColumn(), "Invalid parent column!");
             MetaAttribute ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTS_ATTRIBUTE1_NAME, ma.getName(), "Invalid attribute name!");
             assertEquals("INT", ma.getType(), "Invalid field type!");
 
-            mf = _mcRow.getMetaFieldList().get(1);
+            mf = _mcRow.getMetaField(1);
             assertEquals(_mcRow, mf.getParentMetaColumn(), "Invalid parent column!");
             ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTS_ATTRIBUTE2_NAME, ma.getName(), "Invalid attribute name!");
             assertEquals("CLOB", ma.getType(), "Invalid field type!");
 
-            mf = _mcRow.getMetaFieldList().get(2);
+            mf = _mcRow.getMetaField(2);
             assertEquals(_mcRow, mf.getParentMetaColumn(), "Invalid parent column!");
             ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTS_ATTRIBUTE3_NAME, ma.getName(), "Invalid attribute name!");
             assertEquals("BLOB", ma.getType(), "Invalid field type!");
 
-            mf = _mcUdt.getMetaFieldList().get(0);
+            mf = _mcUdt.getMetaField(0);
             assertEquals(_mcUdt, mf.getParentMetaColumn(), "Invalid parent column!");
             ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTC_ATTRIBUTE1_NAME, ma.getName(), "Invalid attribute name!");
             assertEquals("INT", ma.getType(), "Invalid field type!");
 
-            mf = _mcUdt.getMetaFieldList().get(1);
+            mf = _mcUdt.getMetaField(1);
             assertEquals(_mcUdt, mf.getParentMetaColumn(), "Invalid parent column!");
             ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTC_ATTRIBUTE2_NAME, ma.getName(), "Invalid attribute name!");
@@ -176,7 +176,7 @@ public class MetaFieldTester {
     @Test
     public void testLobFolder() {
         try {
-            MetaField mf = _mcRow.getMetaFieldList().get(1);
+            MetaField mf = _mcRow.getMetaField(1);
             assertNull(mf.getLobFolder(), "Views do not have stored LOBs!");
             assertNull(mf.getAbsoluteLobFolder(), "Views do not have stored LOBs!");
             try {
@@ -188,7 +188,7 @@ public class MetaFieldTester {
                 System.out.println(EU.getExceptionMessage(use));
             }
 
-            mf = _mcUdt.getMetaFieldList().get(0);
+            mf = _mcUdt.getMetaField(0);
             assertNull(mf.getLobFolder(), "Invalid default LOB folder!");
             System.out.println(mf.getAbsoluteLobFolder());
             try {
@@ -208,7 +208,7 @@ public class MetaFieldTester {
     @Test
     public void testMimeType() {
         try {
-            MetaField mf = _mcRow.getMetaFieldList().get(2);
+            MetaField mf = _mcRow.getMetaField(2);
             assertNull(mf.getMimeType(), "Wrong MIME type default!");
             String sMimeType = "image/png";
             mf.setMimeType(sMimeType);
@@ -221,7 +221,7 @@ public class MetaFieldTester {
     @Test
     public void testDescription() {
         try {
-            MetaField mf = _mcRow.getMetaFieldList().get(0);
+            MetaField mf = _mcRow.getMetaField(0);
             String sDescription = "Description";
             mf.setDescription(sDescription);
             assertEquals(sDescription, mf.getDescription(), "Invalid description!");
@@ -233,10 +233,10 @@ public class MetaFieldTester {
     @Test
     public void testGetMetaFields() {
         try {
-            MetaField mf = _mcRow.getMetaFieldList().get(0);
-            assertEquals(0, mf.getMetaFieldList().size(), "Field or predefined type has no children fields!");
-            mf = _mcUdt.getMetaFieldList().get(1);
-            assertEquals(3, mf.getMetaFieldList().size(), "Fields of TEST_UDT_TYPE.TEST_UDT_ATTRIBUTE2 type must be 3");
+            MetaField mf = _mcRow.getMetaField(0);
+            assertEquals(0, mf.getMetaFields().size(), "Field or predefined type has no children fields!");
+            mf = _mcUdt.getMetaField(1);
+            assertEquals(3, mf.getMetaFields().size(), "Fields of TEST_UDT_TYPE.TEST_UDT_ATTRIBUTE2 type must be 3");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -245,32 +245,32 @@ public class MetaFieldTester {
     @Test
     public void testGetMetaField() {
         try {
-            MetaField mf = _mcArray.getMetaFieldList().get(1);
-            assertSame(2, _mcArray.getMetaFieldList().size(), "Invalid number of field meta data of array!");
+            MetaField mf = _mcArray.getMetaField(1);
+            assertSame(2, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             mf = _mcArray.getMetaField(_mcArray.getName() + "[1]");
-            assertSame(2, _mcArray.getMetaFieldList().size(), "Invalid number of field meta data of array!");
+            assertSame(2, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             mf = _mcArray.getMetaField(_mcArray.getName() + "[3]");
-            assertSame(3, _mcArray.getMetaFieldList().size(), "Invalid number of field meta data of array!");
+            assertSame(3, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
-            MetaField mfParent = _mcUdt.getMetaFieldList().get(1);
+            MetaField mfParent = _mcUdt.getMetaField(1);
 
-            mf = mfParent.getMetaFieldList().get(0);
+            mf = mfParent.getMetaField(0);
             assertNull(mf.getParentMetaColumn(), "Parent is not a column!!");
             assertEquals(mfParent, mf.getParentMetaField(), "Invalid parent field!");
             MetaAttribute ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTS_ATTRIBUTE1_NAME, ma.getName(), "Invalid attribute name!");
             assertEquals("INT", ma.getType(), "Invalid field type!");
 
-            mf = mfParent.getMetaFieldList().get(1);
+            mf = mfParent.getMetaField(1);
             assertNull(mf.getParentMetaColumn(), "Parent is not a column!!");
             assertEquals(mfParent, mf.getParentMetaField(), "Invalid parent field!");
             ma = mf.getMetaAttribute();
             assertEquals(_sTEST_UDTS_ATTRIBUTE2_NAME, ma.getName(), "Invalid attribute name!");
             assertEquals("CLOB", ma.getType(), "Invalid field type!");
 
-            mf = mfParent.getMetaFieldList().get(2);
+            mf = mfParent.getMetaField(2);
             assertNull(mf.getParentMetaColumn(), "Parent is not a column!!");
             assertEquals(mfParent, mf.getParentMetaField(), "Invalid parent field!");
             ma = mf.getMetaAttribute();

@@ -8,6 +8,8 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.primary;
 
+import ch.admin.bar.siard2.api.meta.IndexedList;
+import java.util.List;
 import ch.admin.bar.siard2.api.*;
 import ch.admin.bar.siard2.api.generated.SchemaType;
 import ch.admin.bar.siard2.api.generated.SchemasType;
@@ -78,7 +80,7 @@ public class SchemaImpl
     @Override
     public boolean isValid() {
         boolean bValid = getMetaSchema().isValid();
-        for (int iTable = 0; bValid && (iTable < getTables()); iTable++) {
+        for (int iTable = 0; bValid && (iTable < countTables()); iTable++) {
             if (!getTable(iTable).isValid())
                 bValid = false;
         }
@@ -155,17 +157,23 @@ public class SchemaImpl
      * {@inheritDoc}
      */
     @Override
-    public int getTables() {
-        return getMetaSchema().getMetaTableList().size();
+    public List<Table> getTables() {
+        return new IndexedList<>(this::countTables, this::getTable);
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public Table getTable(int iTable) {
+    private int countTables() {
+        return getMetaSchema().getMetaTables().size();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private Table getTable(int iTable) {
         Table table = null;
-        MetaTable mt = getMetaSchema().getMetaTableList().get(iTable);
+        MetaTable mt = getMetaSchema().getMetaTables().get(iTable);
         if (mt != null)
             table = getTable(mt.getName());
         return table;

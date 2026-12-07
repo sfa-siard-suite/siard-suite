@@ -10,7 +10,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -32,7 +31,6 @@ public interface MetaRoutine
      * @return true, if the routine meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get specific routine name which is unique within its schema.
@@ -40,7 +38,6 @@ public interface MetaRoutine
      * @return routine name.
      */
     String getSpecificName();
-
 
     /**
      * set the routine name to a value possibly different from the
@@ -57,7 +54,6 @@ public interface MetaRoutine
      */
     String getName();
 
-
     /**
      * set the SQL:2008 (ISO 9075) routine body.
      *
@@ -71,7 +67,6 @@ public interface MetaRoutine
      * @return the SQL:2008 (ISO 9075) routine body.
      */
     String getBody();
-
 
     /**
      * set the original source code (VBA, PL/SQL, ...) defining the routine
@@ -91,7 +86,6 @@ public interface MetaRoutine
      */
     String getSource();
 
-
     /**
      * set description of the routine.
      *
@@ -105,7 +99,6 @@ public interface MetaRoutine
      * @return description of the routine.
      */
     String getDescription();
-
 
     /**
      * set the routine characteristic.
@@ -124,7 +117,6 @@ public interface MetaRoutine
      * @return the routine characteristic.
      */
     String getCharacteristic();
-
 
     /**
      * set the SQL:2008 data type of the return value (for functions)
@@ -184,35 +176,13 @@ public interface MetaRoutine
      * @return the SQL:2008 data type of the return value (for functions)
      */
     String getReturnType();
-  
 
     /**
-     * get number of parameter meta data entries.
-     *
-     * @return number of parameter meta data entries.
-     * @deprecated use {@link #getMetaParameterList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaParameters();
-
-    /**
-     * get the parameter meta data with the given index.
-     *
-     * @param iParameter index of parameter meta data.
-     * @return parameter meta data.
-     * @deprecated use {@link #getMetaParameterList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaParameter getMetaParameter(int iParameter);
-
-    /**
-     * get all parameter meta data entries as an unmodifiable list in index order.
+     * get all parameter meta data entries as a read-only list in index order.
      *
      * @return parameter meta data entries, empty if there are none.
      */
-    default List<MetaParameter> getMetaParameterList() {
-        return IntStream.range(0, getMetaParameters()).mapToObj(this::getMetaParameter).toList();
-    }
+    List<MetaParameter> getMetaParameters();
 
     /**
      * get the parameter meta data with the given name.

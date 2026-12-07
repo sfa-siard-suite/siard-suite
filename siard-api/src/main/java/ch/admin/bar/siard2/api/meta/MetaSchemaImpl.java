@@ -8,6 +8,7 @@ Created    : 24.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.*;
 import ch.admin.bar.siard2.api.generated.*;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
@@ -67,21 +68,21 @@ public class MetaSchemaImpl
     @Override
     public boolean isValid() {
         boolean bValid = true;
-        if (bValid && (getMetaTables() < 1) && (getMetaTypes() < 1))
+        if (bValid && (countMetaTables() < 1) && (countMetaTypes() < 1))
             bValid = false;
-        for (int iType = 0; bValid && (iType < getMetaTypes()); iType++) {
+        for (int iType = 0; bValid && (iType < countMetaTypes()); iType++) {
             if (!getMetaType(iType).isValid())
                 bValid = false;
         }
-        for (int iTable = 0; bValid && (iTable < getMetaTables()); iTable++) {
+        for (int iTable = 0; bValid && (iTable < countMetaTables()); iTable++) {
             if (!getMetaTable(iTable).isValid())
                 bValid = false;
         }
-        for (int iView = 0; bValid && (iView < getMetaViews()); iView++) {
+        for (int iView = 0; bValid && (iView < countMetaViews()); iView++) {
             if (!getMetaView(iView).isValid())
                 bValid = false;
         }
-        for (int iRoutine = 0; bValid && (iRoutine < getMetaRoutines()); iRoutine++) {
+        for (int iRoutine = 0; bValid && (iRoutine < countMetaRoutines()); iRoutine++) {
             if (!getMetaRoutine(iRoutine).isValid())
                 bValid = false;
         }
@@ -92,19 +93,19 @@ public class MetaSchemaImpl
 
     public SchemaType getSchemaType()
             throws IOException {
-        for (int iType = 0; iType < getMetaTypes(); iType++) {
+        for (int iType = 0; iType < countMetaTypes(); iType++) {
             MetaType mt = getMetaType(iType);
             ((MetaTypeImpl) mt).getTypeType();
         }
-        for (int iRoutine = 0; iRoutine < getMetaRoutines(); iRoutine++) {
+        for (int iRoutine = 0; iRoutine < countMetaRoutines(); iRoutine++) {
             MetaRoutine mr = getMetaRoutine(iRoutine);
             ((MetaRoutineImpl) mr).getRoutineType();
         }
-        for (int iView = 0; iView < getMetaViews(); iView++) {
+        for (int iView = 0; iView < countMetaViews(); iView++) {
             MetaView mv = getMetaView(iView);
             ((MetaViewImpl) mv).getViewType();
         }
-        for (int iTable = 0; iTable < getMetaTables(); iTable++) {
+        for (int iTable = 0; iTable < countMetaTables(); iTable++) {
             MetaTable mt = getMetaTable(iTable);
             if (mt != null)
                 ((MetaTableImpl) mt).getTableType();
@@ -303,7 +304,14 @@ public class MetaSchemaImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaTables() {
+    public List<MetaTable> getMetaTables() {
+        return new IndexedList<>(this::countMetaTables, this::getMetaTable);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaTables() {
         int iTables = 0;
         TablesType tts = _st.getTables();
         if (tts != null)
@@ -315,8 +323,7 @@ public class MetaSchemaImpl
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaTable getMetaTable(int iTable) {
+    private MetaTable getMetaTable(int iTable) {
         String sName = _st.getTables()
                           .getTable()
                           .get(iTable)
@@ -340,15 +347,21 @@ public class MetaSchemaImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaViews() {
+    public List<MetaView> getMetaViews() {
+        return new IndexedList<>(this::countMetaViews, this::getMetaView);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaViews() {
         return _mapMetaViews.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaView getMetaView(int iView) {
+    private MetaView getMetaView(int iView) {
         MetaView mv = null;
         ViewsType vts = _st.getViews();
         if (vts != null) {
@@ -447,15 +460,21 @@ public class MetaSchemaImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaRoutines() {
+    public List<MetaRoutine> getMetaRoutines() {
+        return new IndexedList<>(this::countMetaRoutines, this::getMetaRoutine);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaRoutines() {
         return _mapMetaRoutines.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaRoutine getMetaRoutine(int iRoutine) {
+    private MetaRoutine getMetaRoutine(int iRoutine) {
         MetaRoutine mr = null;
         RoutinesType rts = _st.getRoutines();
         if (rts != null) {
@@ -526,15 +545,21 @@ public class MetaSchemaImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaTypes() {
+    public List<MetaType> getMetaTypes() {
+        return new IndexedList<>(this::countMetaTypes, this::getMetaType);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaTypes() {
         return _mapMetaTypes.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaType getMetaType(int iType) {
+    private MetaType getMetaType(int iType) {
         MetaType mt = null;
         TypesType ttys = _st.getTypes();
         if (ttys != null) {
@@ -609,15 +634,15 @@ public class MetaSchemaImpl
     @Override
     protected MetaSearch[] getSubMetaSearches()
             throws IOException {
-        MetaSearch[] ams = new MetaSearch[getMetaTypes() + getMetaTables() + getMetaViews() + getMetaRoutines()];
-        for (int iType = 0; iType < getMetaTypes(); iType++)
+        MetaSearch[] ams = new MetaSearch[countMetaTypes() + countMetaTables() + countMetaViews() + countMetaRoutines()];
+        for (int iType = 0; iType < countMetaTypes(); iType++)
             ams[iType] = getMetaType(iType);
-        for (int iTable = 0; iTable < getMetaTables(); iTable++)
-            ams[getMetaTypes() + iTable] = getMetaTable(iTable);
-        for (int iView = 0; iView < getMetaViews(); iView++)
-            ams[getMetaTypes() + getMetaTables() + iView] = getMetaView(iView);
-        for (int iRoutine = 0; iRoutine < getMetaRoutines(); iRoutine++)
-            ams[getMetaTypes() + getMetaTables() + getMetaViews() + iRoutine] = getMetaRoutine(iRoutine);
+        for (int iTable = 0; iTable < countMetaTables(); iTable++)
+            ams[countMetaTypes() + iTable] = getMetaTable(iTable);
+        for (int iView = 0; iView < countMetaViews(); iView++)
+            ams[countMetaTypes() + countMetaTables() + iView] = getMetaView(iView);
+        for (int iRoutine = 0; iRoutine < countMetaRoutines(); iRoutine++)
+            ams[countMetaTypes() + countMetaTables() + countMetaViews() + iRoutine] = getMetaRoutine(iRoutine);
         return ams;
     }
 

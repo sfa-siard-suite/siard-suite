@@ -8,6 +8,7 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.MetaTable;
 import ch.admin.bar.siard2.api.MetaUniqueKey;
 import ch.admin.bar.siard2.api.generated.UniqueKeyType;
@@ -41,7 +42,7 @@ public class MetaUniqueKeyImpl
      */
     @Override
     public boolean isValid() {
-        return getColumns() > 0;
+        return countColumns() > 0;
     }
 
     /**
@@ -104,7 +105,14 @@ public class MetaUniqueKeyImpl
      * {@inheritDoc}
      */
     @Override
-    public int getColumns() {
+    public List<String> getColumns() {
+        return new IndexedList<>(this::countColumns, this::getColumn);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countColumns() {
         return _ukt.getColumn()
                    .size();
     }
@@ -112,8 +120,7 @@ public class MetaUniqueKeyImpl
     /**
      * {@inheritDoc}
      */
-    @Override
-    public String getColumn(int iColumn) {
+    private String getColumn(int iColumn) {
         return XU.fromXml(_ukt.getColumn()
                               .get(iColumn));
     }
@@ -138,7 +145,7 @@ public class MetaUniqueKeyImpl
     @Override
     public String getColumnsString() {
         StringBuilder sbColumns = new StringBuilder();
-        for (int iColumn = 0; iColumn < getColumns(); iColumn++) {
+        for (int iColumn = 0; iColumn < countColumns(); iColumn++) {
             if (iColumn > 0)
                 sbColumns.append(", ");
             sbColumns.append(getColumn(iColumn));

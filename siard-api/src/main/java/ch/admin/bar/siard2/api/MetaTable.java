@@ -10,7 +10,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -39,7 +38,6 @@ public interface MetaTable
      * @return true, if the table meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get table name.
@@ -48,14 +46,12 @@ public interface MetaTable
      */
     String getName();
 
-
     /**
      * get table folder.
      *
      * @return table folder.
      */
     String getFolder();
-
 
     /**
      * set description of the table.
@@ -70,7 +66,6 @@ public interface MetaTable
      * @return description of the table.
      */
     String getDescription();
-
 
     /**
      * set number of rows of the table.
@@ -87,35 +82,13 @@ public interface MetaTable
      * @return number of rows of the table.
      */
     long getRows();
-  
 
     /**
-     * get number of column meta data entries.
-     * @return number of column meta data entries.
-     *
-     * @deprecated use {@link #getMetaColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaColumns();
-
-    /**
-     * get the column meta data with the given index.
-     *
-     * @param iColumn index of column meta data.
-     * @return column meta data.
-     * @deprecated use {@link #getMetaColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaColumn getMetaColumn(int iColumn);
-
-    /**
-     * get all column meta data entries as an unmodifiable list in index order.
+     * get all column meta data entries as a read-only list in index order.
      *
      * @return column meta data entries, empty if there are none.
      */
-    default List<MetaColumn> getMetaColumnList() {
-        return IntStream.range(0, getMetaColumns()).mapToObj(this::getMetaColumn).toList();
-    }
+    List<MetaColumn> getMetaColumns();
 
     /**
      * get the column meta data with the given name.
@@ -157,32 +130,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of foreign key meta data entries.
-     *
-     * @return number of foreign key meta data entries.
-     * @deprecated use {@link #getMetaForeignKeyList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaForeignKeys();
-
-    /**
-     * get the foreign key meta data with the given index.
-     *
-     * @param iForeignKey index of foreign key meta data.
-     * @return foreign key meta data.
-     * @deprecated use {@link #getMetaForeignKeyList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaForeignKey getMetaForeignKey(int iForeignKey);
-
-    /**
-     * get all foreign key meta data entries as an unmodifiable list in index order.
+     * get all foreign key meta data entries as a read-only list in index order.
      *
      * @return foreign key meta data entries, empty if there are none.
      */
-    default List<MetaForeignKey> getMetaForeignKeyList() {
-        return IntStream.range(0, getMetaForeignKeys()).mapToObj(this::getMetaForeignKey).toList();
-    }
+    List<MetaForeignKey> getMetaForeignKeys();
 
     /**
      * get the foreign key meta data with the given name.
@@ -205,32 +157,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of candidate key meta data entries.
-     *
-     * @return number of candidate key meta data entries.
-     * @deprecated use {@link #getMetaCandidateKeyList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaCandidateKeys();
-
-    /**
-     * get the candidate key meta data with the given index.
-     *
-     * @param iCandidateKey index of candidate key meta data.
-     * @return candidate key meta data.
-     * @deprecated use {@link #getMetaCandidateKeyList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaUniqueKey getMetaCandidateKey(int iCandidateKey);
-
-    /**
-     * get all candidate key meta data entries as an unmodifiable list in index order.
+     * get all candidate key meta data entries as a read-only list in index order.
      *
      * @return candidate key meta data entries, empty if there are none.
      */
-    default List<MetaUniqueKey> getMetaCandidateKeyList() {
-        return IntStream.range(0, getMetaCandidateKeys()).mapToObj(this::getMetaCandidateKey).toList();
-    }
+    List<MetaUniqueKey> getMetaCandidateKeys();
 
     /**
      * get the candidate key meta data with the given name.
@@ -253,32 +184,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of check constraint meta data entries.
-     *
-     * @return number of check constraint meta data entries.
-     * @deprecated use {@link #getMetaCheckConstraintList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaCheckConstraints();
-
-    /**
-     * get the check constraint meta data with the given index.
-     *
-     * @param iCheckConstraint index of check constraint meta data.
-     * @return check constraint meta data.
-     * @deprecated use {@link #getMetaCheckConstraintList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint);
-
-    /**
-     * get all check constraint meta data entries as an unmodifiable list in index order.
+     * get all check constraint meta data entries as a read-only list in index order.
      *
      * @return check constraint meta data entries, empty if there are none.
      */
-    default List<MetaCheckConstraint> getMetaCheckConstraintList() {
-        return IntStream.range(0, getMetaCheckConstraints()).mapToObj(this::getMetaCheckConstraint).toList();
-    }
+    List<MetaCheckConstraint> getMetaCheckConstraints();
 
     /**
      * get the check constraint meta data with the given name.
@@ -301,32 +211,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of trigger meta data entries.
-     *
-     * @return number of trigger meta data entries.
-     * @deprecated use {@link #getMetaTriggerList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaTriggers();
-
-    /**
-     * get the trigger meta data with the given index.
-     *
-     * @param iTrigger index of trigger meta data.
-     * @return trigger meta data.
-     * @deprecated use {@link #getMetaTriggerList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaTrigger getMetaTrigger(int iTrigger);
-
-    /**
-     * get all trigger meta data entries as an unmodifiable list in index order.
+     * get all trigger meta data entries as a read-only list in index order.
      *
      * @return trigger meta data entries, empty if there are none.
      */
-    default List<MetaTrigger> getMetaTriggerList() {
-        return IntStream.range(0, getMetaTriggers()).mapToObj(this::getMetaTrigger).toList();
-    }
+    List<MetaTrigger> getMetaTriggers();
 
     /**
      * get the trigger meta data with the given name.

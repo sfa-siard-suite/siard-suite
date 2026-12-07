@@ -76,7 +76,7 @@ public class UploadConnectionPresenter {
             final StepperNavigator<UploadArchiveData> navigator,
             final Dialogs dialogs
     ) {
-        simpleSchemaNames = archive.getSchemaList()
+        simpleSchemaNames = archive.getSchemas()
                                          .stream()
                                          .map(schema -> schema.getMetaSchema()
                                                               .getName())

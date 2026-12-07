@@ -10,7 +10,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -39,7 +38,6 @@ public interface MetaSchema
      * @return true, if the schema meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get schema name.
@@ -47,7 +45,6 @@ public interface MetaSchema
      * @return schema name.
      */
     String getName();
-
 
     /**
      * get schema folder.
@@ -69,35 +66,13 @@ public interface MetaSchema
      * @return description of the schema.
      */
     String getDescription();
-  
 
     /**
-     * get number of table meta data entries.
-     *
-     * @return number of table meta data entries.
-     * @deprecated use {@link #getMetaTableList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaTables();
-
-    /**
-     * get the table meta data with the given index.
-     *
-     * @param iTable index of table meta data.
-     * @return table meta data.
-     * @deprecated use {@link #getMetaTableList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaTable getMetaTable(int iTable);
-
-    /**
-     * get all table meta data entries as an unmodifiable list in index order.
+     * get all table meta data entries as a read-only list in index order.
      *
      * @return table meta data entries, empty if there are none.
      */
-    default List<MetaTable> getMetaTableList() {
-        return IntStream.range(0, getMetaTables()).mapToObj(this::getMetaTable).toList();
-    }
+    List<MetaTable> getMetaTables();
 
     /**
      * get the table meta data with the given name.
@@ -108,32 +83,11 @@ public interface MetaSchema
     MetaTable getMetaTable(String sName);
 
     /**
-     * get number of view meta data entries.
-     *
-     * @return number of view meta data entries.
-     * @deprecated use {@link #getMetaViewList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaViews();
-
-    /**
-     * get the view meta data with the given index.
-     *
-     * @param iView index of view meta data.
-     * @return view meta data.
-     * @deprecated use {@link #getMetaViewList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaView getMetaView(int iView);
-
-    /**
-     * get all view meta data entries as an unmodifiable list in index order.
+     * get all view meta data entries as a read-only list in index order.
      *
      * @return view meta data entries, empty if there are none.
      */
-    default List<MetaView> getMetaViewList() {
-        return IntStream.range(0, getMetaViews()).mapToObj(this::getMetaView).toList();
-    }
+    List<MetaView> getMetaViews();
 
     /**
      * get the view meta data with the given name.
@@ -168,32 +122,11 @@ public interface MetaSchema
             throws IOException;
 
     /**
-     * get number of routine meta data entries.
-     *
-     * @return number of routine meta data entries.
-     * @deprecated use {@link #getMetaRoutineList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaRoutines();
-
-    /**
-     * get the routine meta data with the given index.
-     *
-     * @param iRoutine index of routine meta data.
-     * @return routine meta data.
-     * @deprecated use {@link #getMetaRoutineList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaRoutine getMetaRoutine(int iRoutine);
-
-    /**
-     * get all routine meta data entries as an unmodifiable list in index order.
+     * get all routine meta data entries as a read-only list in index order.
      *
      * @return routine meta data entries, empty if there are none.
      */
-    default List<MetaRoutine> getMetaRoutineList() {
-        return IntStream.range(0, getMetaRoutines()).mapToObj(this::getMetaRoutine).toList();
-    }
+    List<MetaRoutine> getMetaRoutines();
 
     /**
      * get the routine meta data with the given specific name.
@@ -216,32 +149,11 @@ public interface MetaSchema
             throws IOException;
 
     /**
-     * get number of type meta data entries.
-     *
-     * @return number of type meta data entries.
-     * @deprecated use {@link #getMetaTypeList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaTypes();
-
-    /**
-     * get the type meta data with the given index.
-     *
-     * @param iType index of type meta data.
-     * @return type meta data.
-     * @deprecated use {@link #getMetaTypeList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaType getMetaType(int iType);
-
-    /**
-     * get all type meta data entries as an unmodifiable list in index order.
+     * get all type meta data entries as a read-only list in index order.
      *
      * @return type meta data entries, empty if there are none.
      */
-    default List<MetaType> getMetaTypeList() {
-        return IntStream.range(0, getMetaTypes()).mapToObj(this::getMetaType).toList();
-    }
+    List<MetaType> getMetaTypes();
 
     /**
      * get the type meta data with the given name.

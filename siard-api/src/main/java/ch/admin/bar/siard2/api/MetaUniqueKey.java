@@ -11,7 +11,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -34,7 +33,6 @@ public interface MetaUniqueKey
      * @return true if the key has at least one column.
      */
     boolean isValid();
-  
 
     /**
      * get name of unique key.
@@ -44,32 +42,11 @@ public interface MetaUniqueKey
     String getName();
 
     /**
-     * get number of columns in the unique key.
-     *
-     * @return number of columns in the unique key.
-     * @deprecated use {@link #getColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getColumns();
-
-    /**
-     * get unique key column with the given index.
-     *
-     * @param iColumn column index.
-     * @return unique key column.
-     * @deprecated use {@link #getColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    String getColumn(int iColumn);
-
-    /**
-     * get all column names of the unique key as an unmodifiable list in index order.
+     * get all column names of the unique key as a read-only list in index order.
      *
      * @return column names of the unique key, empty if there are none.
      */
-    default List<String> getColumnList() {
-        return IntStream.range(0, getColumns()).mapToObj(this::getColumn).toList();
-    }
+    List<String> getColumns();
 
     /**
      * add column to unique key.

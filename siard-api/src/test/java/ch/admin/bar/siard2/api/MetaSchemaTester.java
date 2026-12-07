@@ -38,7 +38,7 @@ public class MetaSchemaTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemaList().size() == 0)
+            if (md.getMetaSchemas().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
         } catch (IOException ie) {
@@ -77,7 +77,7 @@ public class MetaSchemaTester {
 
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            schema = archive.getSchemaList().get(0);
+            schema = archive.getSchemas().get(0);
             _msOld = schema.getMetaSchema();
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -123,15 +123,15 @@ public class MetaSchemaTester {
 
     @Test
     public void testGetMetaTables() {
-        assertEquals(0, _msNew.getMetaTableList().size(), "New schema has table meta data!");
-        System.out.println(_msOld.getMetaTableList().size());
-        assertEquals(1, _msOld.getMetaTableList().size(), "Old schema has wrong number of table meta data!");
+        assertEquals(0, _msNew.getMetaTables().size(), "New schema has table meta data!");
+        System.out.println(_msOld.getMetaTables().size());
+        assertEquals(1, _msOld.getMetaTables().size(), "Old schema has wrong number of table meta data!");
     }
 
     @Test
     public void testGetMetaTable_Int() {
-        for (int iTable = 0; iTable < _msOld.getMetaTableList().size(); iTable++) {
-            MetaTable mt = _msOld.getMetaTableList().get(iTable);
+        for (int iTable = 0; iTable < _msOld.getMetaTables().size(); iTable++) {
+            MetaTable mt = _msOld.getMetaTables().get(iTable);
             System.out.println(mt.getName());
             assertEquals(TableImpl._sTABLE_FOLDER_PREFIX + iTable, mt.getFolder(), "Invalid table folder!");
         }
@@ -146,9 +146,9 @@ public class MetaSchemaTester {
 
     @Test
     public void testGetMetaViews() {
-        assertEquals(0, _msNew.getMetaViewList().size(), "New archive has view meta data!");
-        System.out.println(_msOld.getMetaViewList().size());
-        assertEquals(0, _msOld.getMetaViewList().size(), "Old archive has wrong number of view meta data!");
+        assertEquals(0, _msNew.getMetaViews().size(), "New archive has view meta data!");
+        System.out.println(_msOld.getMetaViews().size());
+        assertEquals(0, _msOld.getMetaViews().size(), "Old archive has wrong number of view meta data!");
     }
 
     @Test
@@ -158,8 +158,8 @@ public class MetaSchemaTester {
             MetaView mv = _msNew.createMetaView(sName);
             MetaColumn mc = mv.createMetaColumn("MVCOLUMN");
             mc.setType("INTEGER");
-            assertEquals(1, _msNew.getMetaViewList().size(), "Wrong number of view meta data!");
-            mv = _msNew.getMetaViewList().get(0);
+            assertEquals(1, _msNew.getMetaViews().size(), "Wrong number of view meta data!");
+            mv = _msNew.getMetaViews().get(0);
             assertEquals(sName, mv.getName(), "Wrong view name");
             assertSame(_msNew, mv.getParentMetaSchema(), "Invalid parent meta data of view meta data!");
             mv = _msNew.getMetaView(sName);
@@ -178,9 +178,9 @@ public class MetaSchemaTester {
 
     @Test
     public void testGetMetaRoutines() {
-        assertEquals(0, _msNew.getMetaRoutineList().size(), "New archive has routine meta data!");
-        System.out.println(_msOld.getMetaRoutineList().size());
-        assertEquals(0, _msOld.getMetaRoutineList().size(), "Old archive has wrong number of routine meta data!");
+        assertEquals(0, _msNew.getMetaRoutines().size(), "New archive has routine meta data!");
+        System.out.println(_msOld.getMetaRoutines().size());
+        assertEquals(0, _msOld.getMetaRoutines().size(), "Old archive has wrong number of routine meta data!");
     }
 
     @Test
@@ -188,8 +188,8 @@ public class MetaSchemaTester {
         try {
             String sSpecificName = "METAROUTINE";
             _msNew.createMetaRoutine(sSpecificName);
-            assertEquals(1, _msNew.getMetaRoutineList().size(), "Wrong number of routine meta data!");
-            MetaRoutine mr = _msNew.getMetaRoutineList().get(0);
+            assertEquals(1, _msNew.getMetaRoutines().size(), "Wrong number of routine meta data!");
+            MetaRoutine mr = _msNew.getMetaRoutines().get(0);
             assertEquals(sSpecificName, mr.getName(), "Wrong routine name");
             assertSame(_msNew, mr.getParentMetaSchema(), "Invalid parent meta data of routine meta data!");
             mr = _msNew.getMetaRoutine(sSpecificName);
@@ -208,9 +208,9 @@ public class MetaSchemaTester {
 
     @Test
     public void testGetMetaTypes() {
-        assertEquals(0, _msNew.getMetaTypeList().size(), "New archive has type meta data!");
-        System.out.println(_msOld.getMetaTypeList().size());
-        assertEquals(0, _msOld.getMetaTypeList().size(), "Old archive has wrong number of type meta data!");
+        assertEquals(0, _msNew.getMetaTypes().size(), "New archive has type meta data!");
+        System.out.println(_msOld.getMetaTypes().size());
+        assertEquals(0, _msOld.getMetaTypes().size(), "Old archive has wrong number of type meta data!");
     }
 
     @Test
@@ -218,8 +218,8 @@ public class MetaSchemaTester {
         try {
             String sName = "METATYPE";
             _msNew.createMetaType(sName);
-            assertEquals(1, _msNew.getMetaTypeList().size(), "Wrong number of type meta data!");
-            MetaType mt = _msNew.getMetaTypeList().get(0);
+            assertEquals(1, _msNew.getMetaTypes().size(), "Wrong number of type meta data!");
+            MetaType mt = _msNew.getMetaTypes().get(0);
             assertEquals(sName, mt.getName(), "Wrong routine name");
             assertSame(_msNew, mt.getParentMetaSchema(), "Invalid parent meta data of type meta data!");
             mt = _msNew.getMetaType(sName);

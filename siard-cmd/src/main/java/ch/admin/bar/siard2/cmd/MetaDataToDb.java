@@ -128,10 +128,10 @@ public class MetaDataToDb
                 else {
                     // TODO: handle super type once we have an example!
                     sbSql.append("(");
-                    for (int iAttribute = 0; iAttribute < mt.getMetaAttributeList().size(); iAttribute++) {
+                    for (int iAttribute = 0; iAttribute < mt.getMetaAttributes().size(); iAttribute++) {
                         if (iAttribute > 0)
                             sbSql.append(",\r\n");
-                        MetaAttribute ma = mt.getMetaAttributeList().get(iAttribute);
+                        MetaAttribute ma = mt.getMetaAttributes().get(iAttribute);
                         sbSql.append(createAttribute(ma, tm));
                     }
                     sbSql.append(")");
@@ -167,8 +167,8 @@ public class MetaDataToDb
     private void createTypes(MetaSchema ms, SchemaMapping sm)
             throws SQLException {
         if (supportsUdts() || supportsDistincts()) {
-            for (int iType = 0; iType < ms.getMetaTypeList().size(); iType++) {
-                MetaType mt = ms.getMetaTypeList().get(iType);
+            for (int iType = 0; iType < ms.getMetaTypes().size(); iType++) {
+                MetaType mt = ms.getMetaTypes().get(iType);
                 CategoryType cat = mt.getCategoryType();
                 if (((cat == CategoryType.DISTINCT) && supportsDistincts()) ||
                         ((cat == CategoryType.UDT) && supportsUdts()))
@@ -209,8 +209,8 @@ public class MetaDataToDb
             throws IOException, SQLException {
         if (supportsUdts()) {
             Set<String> setTypes = new HashSet<>();
-            for (int iType = 0; iType < ms.getMetaTypeList().size(); iType++) {
-                MetaType mt = ms.getMetaTypeList().get(iType);
+            for (int iType = 0; iType < ms.getMetaTypes().size(); iType++) {
+                MetaType mt = ms.getMetaTypes().get(iType);
                 CategoryType cat = mt.getCategoryType();
                 if (supportsDistincts() || (cat != CategoryType.DISTINCT))
                     setTypes.add(mt.getName());
@@ -345,10 +345,10 @@ public class MetaDataToDb
         if (mpk != null) {
             StringBuilder sbPrimaryKey = new StringBuilder();
             sbPrimaryKey.append("PRIMARY KEY(");
-            for (int iColumn = 0; iColumn < mpk.getColumnList().size(); iColumn++) {
+            for (int iColumn = 0; iColumn < mpk.getColumns().size(); iColumn++) {
                 if (iColumn > 0)
                     sbPrimaryKey.append(",");
-                String sMappedColumnName = tm.getMappedColumnName(mpk.getColumnList().get(iColumn));
+                String sMappedColumnName = tm.getMappedColumnName(mpk.getColumns().get(iColumn));
                 sbPrimaryKey.append(SqlLiterals.formatId(sMappedColumnName));
             }
             sbPrimaryKey.append(")");
@@ -414,8 +414,8 @@ public class MetaDataToDb
      */
     private void createTables(MetaSchema ms, SchemaMapping sm)
             throws IOException, SQLException {
-        for (int iTable = 0; (iTable < ms.getMetaTableList().size()) && (!cancelRequested()); iTable++) {
-            MetaTable mt = ms.getMetaTableList().get(iTable);
+        for (int iTable = 0; (iTable < ms.getMetaTables().size()) && (!cancelRequested()); iTable++) {
+            MetaTable mt = ms.getMetaTables().get(iTable);
             QualifiedId qiTable = new QualifiedId(null, mt.getParentMetaSchema()
                                                           .getName(), mt.getName());
             _out.println("  Table: " + qiTable.format());
@@ -454,8 +454,8 @@ public class MetaDataToDb
      */
     private void dropTables(MetaSchema ms, SchemaMapping sm)
             throws SQLException {
-        for (int iTable = 0; iTable < ms.getMetaTableList().size(); iTable++) {
-            String sTableName = ms.getMetaTableList().get(iTable)
+        for (int iTable = 0; iTable < ms.getMetaTables().size(); iTable++) {
+            String sTableName = ms.getMetaTables().get(iTable)
                                   .getName();
             TableMapping tm = sm.getTableMapping(sTableName);
             Statement stmt = _dmd.getConnection()
@@ -566,20 +566,20 @@ public class MetaDataToDb
         _progress = progress;
         /* compute number of tables to create */
         _iTables = 0;
-        for (int iSchema = 0; iSchema < _md.getMetaSchemaList().size(); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
-            for (int iTable = 0; iTable < ms.getMetaTableList().size(); iTable++)
+        for (int iSchema = 0; iSchema < _md.getMetaSchemas().size(); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
+            for (int iTable = 0; iTable < ms.getMetaTables().size(); iTable++)
                 _iTables++;
         }
         _iTablesPercent = (_iTables + 99) / 100;
         _iTablesCreated = 0;
-        for (int iSchema = 0; (iSchema < _md.getMetaSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; (iSchema < _md.getMetaSchemas().size()) && (!cancelRequested()); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             SchemaMapping sm = _am.getSchemaMapping(ms.getName());
             createSchema(ms, sm);
         }
-        for (int iSchema = 0; (iSchema < _md.getMetaSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; (iSchema < _md.getMetaSchemas().size()) && (!cancelRequested()); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             SchemaMapping sm = _am.getSchemaMapping(ms.getName());
             if (existsSchema(sm.getMappedSchemaName()))
                 dropTables(ms, sm);
@@ -587,8 +587,8 @@ public class MetaDataToDb
                 throw new SQLException("Schema \"" + sm.getMappedSchemaName() + "\" could not be created! " +
                                                "Map \"" + ms.getName() + "\" to existing schema.");
         }
-        for (int iSchema = 0; (iSchema < _md.getMetaSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; (iSchema < _md.getMetaSchemas().size()) && (!cancelRequested()); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             SchemaMapping sm = _am.getSchemaMapping(ms.getName());
             if (existsSchema(sm.getMappedSchemaName()))
                 dropTypes(ms, sm);
@@ -596,8 +596,8 @@ public class MetaDataToDb
                 throw new SQLException("Schema \"" + sm.getMappedSchemaName() + "\" could not be created! " +
                                                "Map \"" + ms.getName() + "\" to existing schema.");
         }
-        for (int iSchema = 0; (iSchema < _md.getMetaSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; (iSchema < _md.getMetaSchemas().size()) && (!cancelRequested()); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             SchemaMapping sm = _am.getSchemaMapping(ms.getName());
             if (existsSchema(sm.getMappedSchemaName()))
                 createTypes(ms, sm);
@@ -605,8 +605,8 @@ public class MetaDataToDb
                 throw new SQLException("Schema \"" + sm.getMappedSchemaName() + "\" could not be created! " +
                                                "Map \"" + ms.getName() + "\" to existing schema.");
         }
-        for (int iSchema = 0; (iSchema < _md.getMetaSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; (iSchema < _md.getMetaSchemas().size()) && (!cancelRequested()); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             SchemaMapping sm = _am.getSchemaMapping(ms.getName());
             if (existsSchema(sm.getMappedSchemaName()))
                 createTables(ms, sm);
@@ -631,11 +631,11 @@ public class MetaDataToDb
     public int tablesDroppedByUpload()
             throws SQLException {
         int iTablesDropped = 0;
-        for (int iSchema = 0; iSchema < _md.getMetaSchemaList().size(); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; iSchema < _md.getMetaSchemas().size(); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             SchemaMapping sm = _am.getSchemaMapping(ms.getName());
-            for (int iTable = 0; iTable < ms.getMetaTableList().size(); iTable++) {
-                MetaTable mt = ms.getMetaTableList().get(iTable);
+            for (int iTable = 0; iTable < ms.getMetaTables().size(); iTable++) {
+                MetaTable mt = ms.getMetaTables().get(iTable);
                 if (existsTable(sm.getMappedSchemaName(), sm.getMappedTableName(mt.getName())))
                     iTablesDropped++;
             }
@@ -676,8 +676,8 @@ public class MetaDataToDb
             // int iDecimalDigits = rs.getInt("DECIMAL_DIGITS");
             /* find attribute with this mangled name */
             MetaAttribute ma = null;
-            for (int iAttribute = 0; (ma == null) && (iAttribute < mt.getMetaAttributeList().size()); iAttribute++) {
-                MetaAttribute maTemp = mt.getMetaAttributeList().get(iAttribute);
+            for (int iAttribute = 0; (ma == null) && (iAttribute < mt.getMetaAttributes().size()); iAttribute++) {
+                MetaAttribute maTemp = mt.getMetaAttributes().get(iAttribute);
                 if (sAttributeName.equals(tm.getMappedAttributeName(maTemp.getName())))
                     ma = maTemp;
             }
@@ -708,8 +708,8 @@ public class MetaDataToDb
                         /* find schema with this mangled name */
                         MetaSchema msAttr = null;
                         SchemaMapping smAttr = null;
-                        for (int iSchema = 0; (msAttr == null) && (iSchema < _md.getMetaSchemaList().size()); iSchema++) {
-                            MetaSchema msTemp = _md.getMetaSchemaList().get(iSchema);
+                        for (int iSchema = 0; (msAttr == null) && (iSchema < _md.getMetaSchemas().size()); iSchema++) {
+                            MetaSchema msTemp = _md.getMetaSchemas().get(iSchema);
                             SchemaMapping smTemp = _am.getSchemaMapping(msTemp.getName());
                             if (smTemp.getMappedSchemaName()
                                       .equals(qiAttrType.getSchema())) {
@@ -720,8 +720,8 @@ public class MetaDataToDb
                         if (msAttr != null) {
                             /* find type with this mangled name */
                             MetaType mtAttr = null;
-                            for (int iType = 0; (mtAttr == null) && (iType < msAttr.getMetaTypeList().size()); iType++) {
-                                MetaType mtTemp = msAttr.getMetaTypeList().get(iType);
+                            for (int iType = 0; (mtAttr == null) && (iType < msAttr.getMetaTypes().size()); iType++) {
+                                MetaType mtTemp = msAttr.getMetaTypes().get(iType);
                                 if (smAttr.getMappedTypeName(mtTemp.getName())
                                           .equals(qiAttrType.getName()))
                                     mtAttr = mtTemp;
@@ -740,7 +740,7 @@ public class MetaDataToDb
                 bMatches = false;
         }
         rs.close();
-        if (iPosition < mt.getMetaAttributeList().size())
+        if (iPosition < mt.getMetaAttributes().size())
             bMatches = false;
         return bMatches;
     }
@@ -797,11 +797,11 @@ public class MetaDataToDb
             throws IOException, SQLException {
         int iTypesDropped = 0;
         if (supportsUdts()) {
-            for (int iSchema = 0; iSchema < _md.getMetaSchemaList().size(); iSchema++) {
-                MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+            for (int iSchema = 0; iSchema < _md.getMetaSchemas().size(); iSchema++) {
+                MetaSchema ms = _md.getMetaSchemas().get(iSchema);
                 SchemaMapping sm = _am.getSchemaMapping(ms.getName());
-                for (int iType = 0; iType < ms.getMetaTypeList().size(); iType++) {
-                    MetaType mt = ms.getMetaTypeList().get(iType);
+                for (int iType = 0; iType < ms.getMetaTypes().size(); iType++) {
+                    MetaType mt = ms.getMetaTypes().get(iType);
                     if (!matchType(mt, sm))
                         iTypesDropped++;
                 }

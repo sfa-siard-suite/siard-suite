@@ -8,6 +8,7 @@ Created    : 28.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.*;
 import ch.admin.bar.siard2.api.generated.CategoryType;
 import ch.admin.bar.siard2.api.generated.FieldType;
@@ -46,7 +47,7 @@ public class MetaFieldImpl
                 if (mt != null) {
                     CategoryType cat = mt.getCategoryType();
                     if (cat != CategoryType.DISTINCT) {
-                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributeList().size(); i++)
+                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributes().size(); i++)
                             createMetaField();
                     }
                 }
@@ -161,7 +162,7 @@ public class MetaFieldImpl
         else // else it comes from the parent attribute
             mtParent = mfParent.getMetaType();
         if (mtParent != null)
-            ma = mtParent.getMetaAttributeList().get(getPosition() - 1);
+            ma = mtParent.getMetaAttributes().get(getPosition() - 1);
         return ma;
     }
 
@@ -169,7 +170,7 @@ public class MetaFieldImpl
 
     FieldType getFieldType()
             throws IOException {
-        for (int iField = 0; iField < getMetaFields(); iField++) {
+        for (int iField = 0; iField < countMetaFields(); iField++) {
             MetaField mf = getMetaField(iField);
             ((MetaFieldImpl) mf).getFieldType();
         }
@@ -621,7 +622,14 @@ public class MetaFieldImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaFields()
+    public List<MetaField> getMetaFields() throws IOException {
+        return new IndexedList<>(this::countMetaFields, this::getMetaField);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaFields()
             throws IOException {
         return getMetaFieldsMap().size();
     }
@@ -688,7 +696,7 @@ public class MetaFieldImpl
             String sName = getName() + "[" + iPosition + "]";
             if (getCardinality() < 0) {
                 MetaType mt = getMetaType();
-                MetaAttribute ma = mt.getMetaAttributeList().get(iPosition - 1);
+                MetaAttribute ma = mt.getMetaAttributes().get(iPosition - 1);
                 sName = ma.getName();
             }
             ft.setName(XU.toXml(sName));

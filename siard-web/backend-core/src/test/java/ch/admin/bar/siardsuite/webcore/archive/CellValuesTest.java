@@ -79,7 +79,7 @@ class CellValuesTest {
         Archive archive = ArchiveImpl.newInstance();
         archive.openReadOnly(fixture("sample.siard").toFile());
         try {
-            Table table = archive.getSchemaList().get(0).getTableList().get(0);
+            Table table = archive.getSchemas().get(0).getTables().get(0);
             TableRecordDispenser records = table.openTableRecords();
             for (int r = 0; r < table.getMetaTable().getRows(); r++) {
                 List<Cell> cells = new TableRecordFacade(records.get()).getCells();

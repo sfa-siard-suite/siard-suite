@@ -105,19 +105,19 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
 
     public void addCandidateKeys(Connection conn, MetaTable mt)
             throws SQLException {
-        if (mt.getMetaCandidateKeyList().size() > 0) {
+        if (mt.getMetaCandidateKeys().size() > 0) {
             SchemaMapping sm = _am.getSchemaMapping(mt.getParentMetaSchema()
                                                       .getName());
             TableMapping tm = sm.getTableMapping(mt.getName());
             QualifiedId qiTable = new QualifiedId(null, sm.getMappedSchemaName(), tm.getMappedTableName());
             String sSql = "ALTER TABLE " + qiTable.format();
-            for (int iCandidateKey = 0; iCandidateKey < mt.getMetaCandidateKeyList().size(); iCandidateKey++) {
-                MetaUniqueKey mck = mt.getMetaCandidateKeyList().get(iCandidateKey);
+            for (int iCandidateKey = 0; iCandidateKey < mt.getMetaCandidateKeys().size(); iCandidateKey++) {
+                MetaUniqueKey mck = mt.getMetaCandidateKeys().get(iCandidateKey);
                 StringBuilder sbSql = new StringBuilder(sSql + " ADD CONSTRAINT " + mck.getName() + " UNIQUE(");
-                for (int iColumn = 0; iColumn < mck.getColumnList().size(); iColumn++) {
+                for (int iColumn = 0; iColumn < mck.getColumns().size(); iColumn++) {
                     if (iColumn > 0)
                         sbSql.append(",");
-                    String sMappedColumnName = tm.getMappedColumnName(mck.getColumnList().get(iColumn));
+                    String sMappedColumnName = tm.getMappedColumnName(mck.getColumns().get(iColumn));
                     sbSql.append(SqlLiterals.formatId(sMappedColumnName));
                 }
                 sbSql.append(")");
@@ -140,14 +140,14 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
 
     public void addForeignKeys(Connection conn, MetaTable mt)
             throws SQLException {
-        if (mt.getMetaForeignKeyList().size() > 0) {
+        if (mt.getMetaForeignKeys().size() > 0) {
             SchemaMapping sm = _am.getSchemaMapping(mt.getParentMetaSchema()
                                                       .getName());
             TableMapping tm = sm.getTableMapping(mt.getName());
             QualifiedId qiTable = new QualifiedId(null, sm.getMappedSchemaName(), tm.getMappedTableName());
             String sSql = "ALTER TABLE " + qiTable.format();
-            for (int iForeignKey = 0; iForeignKey < mt.getMetaForeignKeyList().size(); iForeignKey++) {
-                MetaForeignKey mfk = mt.getMetaForeignKeyList().get(iForeignKey);
+            for (int iForeignKey = 0; iForeignKey < mt.getMetaForeignKeys().size(); iForeignKey++) {
+                MetaForeignKey mfk = mt.getMetaForeignKeys().get(iForeignKey);
                 StringBuilder sbSql = new StringBuilder(sSql + " ADD CONSTRAINT " + mfk.getName() + " FOREIGN KEY(");
                 SchemaMapping smReferenced = sm;
                 if (mfk.getReferencedSchema() != null)
@@ -156,13 +156,13 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
                 QualifiedId qiReferenced = new QualifiedId(null,
                                                            smReferenced.getMappedSchemaName(), tmReferenced.getMappedTableName());
                 StringBuilder sbReferences = new StringBuilder(" REFERENCES " + qiReferenced.format() + "(");
-                for (int iReference = 0; iReference < mfk.getColumnList().size(); iReference++) {
+                for (int iReference = 0; iReference < mfk.getColumns().size(); iReference++) {
                     if (iReference > 0) {
                         sbSql.append(", ");
                         sbReferences.append(", ");
                     }
-                    sbSql.append(tm.getMappedColumnName(mfk.getColumnList().get(iReference)));
-                    sbReferences.append(tmReferenced.getMappedColumnName(mfk.getReferencedList().get(iReference)));
+                    sbSql.append(tm.getMappedColumnName(mfk.getColumns().get(iReference)));
+                    sbReferences.append(tmReferenced.getMappedColumnName(mfk.getReferencedColumns().get(iReference)));
                 }
                 sbSql.append(")");
                 sbReferences.append(")");
@@ -185,8 +185,8 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
     }
 
     private void enableConstraints(MetaSchema ms) {
-        for (int iTable = 0; (iTable < ms.getMetaTableList().size()) && (!cancelRequested()); iTable++) {
-            MetaTable mt = ms.getMetaTableList().get(iTable);
+        for (int iTable = 0; (iTable < ms.getMetaTables().size()) && (!cancelRequested()); iTable++) {
+            MetaTable mt = ms.getMetaTables().get(iTable);
             try {
                 addCandidateKeys(_conn, mt);
             } catch (SQLException se) {
@@ -207,8 +207,8 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
      */
     private void enableConstraints() {
         MetaData md = _archive.getMetaData();
-        for (int iSchema = 0; iSchema < md.getMetaSchemaList().size(); iSchema++) {
-            MetaSchema ms = md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; iSchema < md.getMetaSchemas().size(); iSchema++) {
+            MetaSchema ms = md.getMetaSchemas().get(iSchema);
             enableConstraints(ms);
         }
     }
@@ -536,8 +536,8 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
             throws IOException, SQLException {
         MetaSchema ms = schema.getMetaSchema();
         SchemaMapping sm = _am.getSchemaMapping(ms.getName());
-        for (int iTable = 0; (iTable < schema.getTableList().size()) && (!cancelRequested()); iTable++) {
-            Table table = schema.getTableList().get(iTable);
+        for (int iTable = 0; (iTable < schema.getTables().size()) && (!cancelRequested()); iTable++) {
+            Table table = schema.getTables().get(iTable);
             putTable(table, sm);
         }
         _conn.commit();
@@ -560,10 +560,10 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
         _progress = progress;
         /* determine total number of records in the database */
         _lRecordsTotal = 0;
-        for (int iSchema = 0; iSchema < _archive.getSchemaList().size(); iSchema++) {
-            Schema schema = _archive.getSchemaList().get(iSchema);
-            for (int iTable = 0; iTable < schema.getTableList().size(); iTable++) {
-                Table table = schema.getTableList().get(iTable);
+        for (int iSchema = 0; iSchema < _archive.getSchemas().size(); iSchema++) {
+            Schema schema = _archive.getSchemas().get(iSchema);
+            for (int iTable = 0; iTable < schema.getTables().size(); iTable++) {
+                Table table = schema.getTables().get(iTable);
                 _lRecordsTotal = _lRecordsTotal + table.getMetaTable()
                                                        .getRows();
             }
@@ -571,8 +571,8 @@ public class PrimaryDataToDb extends PrimaryDataTransfer {
         _lRecordsPercent = (_lRecordsTotal + 99) / 100;
         _lRecordsUploaded = 0;
         /* now upload */
-        for (int iSchema = 0; (iSchema < _archive.getSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            Schema schema = _archive.getSchemaList().get(iSchema);
+        for (int iSchema = 0; (iSchema < _archive.getSchemas().size()) && (!cancelRequested()); iSchema++) {
+            Schema schema = _archive.getSchemas().get(iSchema);
             putSchema(schema);
         }
         if (!cancelRequested())

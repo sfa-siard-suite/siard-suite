@@ -174,12 +174,12 @@ public class ArchiveHandler {
     }
 
     private List<MetaColumn> findBlobColumns(final Archive archive) {
-        return archive.getSchemaList()
+        return archive.getSchemas()
                             .stream()
-                            .flatMap(schema -> schema.getTableList()
+                            .flatMap(schema -> schema.getTables()
                                                             .stream()
                                                             .map(Table::getMetaTable)
-                                                            .flatMap(table -> table.getMetaColumnList()
+                                                            .flatMap(table -> table.getMetaColumns()
                                                                                            .stream()
                                                                                            .filter(this::isBlobColumn)))
                             .collect(Collectors.toList());

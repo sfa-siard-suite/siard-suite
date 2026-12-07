@@ -12,7 +12,6 @@ import ch.admin.bar.siard2.api.generated.CategoryType;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -34,7 +33,6 @@ public interface MetaType
      * @return true, if the type meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get type name.
@@ -68,7 +66,6 @@ public interface MetaType
      * @return category (distinct or udt) of the type.
      */
     CategoryType getCategoryType();
-
 
     /**
      * set schema of super type.
@@ -256,32 +253,11 @@ public interface MetaType
     int getBaseScale();
 
     /**
-     * get number of attributes of the structured type.
-     *
-     * @return number of attributes of the structured type.
-     * @deprecated use {@link #getMetaAttributeList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaAttributes();
-
-    /**
-     * get attribute meta data of the structured type with the given index.
-     *
-     * @param iAttribute index of attribute
-     * @return attribute meta data of the structured type with the given index.
-     * @deprecated use {@link #getMetaAttributeList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaAttribute getMetaAttribute(int iAttribute);
-
-    /**
-     * get all attribute meta data entries as an unmodifiable list in index order.
+     * get all attribute meta data entries as a read-only list in index order.
      *
      * @return attribute meta data entries, empty if there are none.
      */
-    default List<MetaAttribute> getMetaAttributeList() {
-        return IntStream.range(0, getMetaAttributes()).mapToObj(this::getMetaAttribute).toList();
-    }
+    List<MetaAttribute> getMetaAttributes();
 
     /**
      * get attribute meta data of the structured type with the given name.

@@ -7,26 +7,31 @@ import org.junit.jupiter.api.Test;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The list accessors must return the same elements in the same order as the count + index getters.
+ * The list accessors return the archive's collections in metadata.xml order, read-only.
+ * Expected counts are the element counts in the metadata.xml of sfdboe.siard.
  */
 class ListAccessorTest {
 
     private Archive archive;
+    private MetaData md;
 
     @BeforeEach
     void open() throws IOException {
         archive = ArchiveImpl.newInstance();
         archive.openReadOnly(new File("src/test/resources/testfiles/sfdboe.siard"));
+        md = archive.getMetaData();
     }
 
     @AfterEach
@@ -34,142 +39,123 @@ class ListAccessorTest {
         archive.close();
     }
 
-    @FunctionalInterface
-    interface Indexed<T> {
-        T get(int index) throws IOException;
-    }
-
-    private static <T> void assertMatches(List<T> list, int count, Indexed<T> indexed) throws IOException {
-        assertEquals(count, list.size());
-        for (int i = 0; i < count; i++) {
-            Object expected = indexed.get(i);
-            if (expected instanceof String) {
-                assertEquals(expected, list.get(i));
-            } else {
-                assertSame(expected, list.get(i));
-            }
-        }
-        assertThrows(UnsupportedOperationException.class, () -> list.add(null));
-    }
-
-    private List<MetaSchema> metaSchemas() {
-        return archive.getMetaData().getMetaSchemaList();
-    }
-
     private List<MetaTable> metaTables() {
-        return metaSchemas().stream().flatMap(s -> s.getMetaTableList().stream()).toList();
+        return md.getMetaSchemas().stream().flatMap(ms -> ms.getMetaTables().stream()).toList();
     }
 
-    private List<MetaColumn> metaColumns() {
-        return metaTables().stream().flatMap(t -> t.getMetaColumnList().stream()).toList();
+    private static <T> int total(List<T> parents, ToIntFunction<T> size) {
+        return parents.stream().mapToInt(size).sum();
+    }
+
+    private static void assertReadOnly(List<?> list) {
+        assertThrows(UnsupportedOperationException.class, () -> list.add(null));
+        assertThrows(IndexOutOfBoundsException.class, () -> list.get(list.size()));
+        assertThrows(IndexOutOfBoundsException.class, () -> list.get(-1));
+    }
+
+    /** Each element is the one the lookup by name returns, so content comes from the archive. */
+    private static <T> void assertByName(List<T> list, Function<T, String> name, Function<String, T> lookup) {
+        list.forEach(element -> assertSame(element, lookup.apply(name.apply(element))));
     }
 
     @Test
-    void archive() throws IOException {
-        assertTrue(archive.getSchemas() > 0);
-        assertMatches(archive.getSchemaList(), archive.getSchemas(), archive::getSchema);
-    }
-
-    @Test
-    void schema() throws IOException {
-        for (Schema schema : archive.getSchemaList()) {
-            assertMatches(schema.getTableList(), schema.getTables(), schema::getTable);
+    void archiveAndSchemas() {
+        List<Schema> schemas = archive.getSchemas();
+        assertFalse(schemas.isEmpty());
+        assertEquals(md.getMetaSchemas().size(), schemas.size());
+        assertByName(schemas, s -> s.getMetaSchema().getName(), archive::getSchema);
+        assertReadOnly(schemas);
+        for (Schema schema : schemas) {
+            assertEquals(schema.getMetaSchema().getMetaTables().size(), schema.getTables().size());
+            assertByName(schema.getTables(), t -> t.getMetaTable().getName(), schema::getTable);
         }
     }
 
     @Test
-    void metaData() throws IOException {
-        MetaData md = archive.getMetaData();
-        assertMatches(md.getMetaSchemaList(), md.getMetaSchemas(), md::getMetaSchema);
-        assertMatches(md.getMetaUserList(), md.getMetaUsers(), md::getMetaUser);
-        assertMatches(md.getMetaRoleList(), md.getMetaRoles(), md::getMetaRole);
-        assertMatches(md.getMetaPrivilegeList(), md.getMetaPrivileges(), md::getMetaPrivilege);
-        assertTrue(md.getMetaRoles() > 0 && md.getMetaPrivileges() > 0);
+    void metaData() {
+        assertEquals(2, md.getMetaUsers().size());
+        assertEquals(2, md.getMetaRoles().size());
+        assertEquals(25, md.getMetaPrivileges().size());
+        assertByName(md.getMetaSchemas(), MetaSchema::getName, md::getMetaSchema);
+        assertByName(md.getMetaUsers(), MetaUser::getName, md::getMetaUser);
+        assertByName(md.getMetaRoles(), MetaRole::getName, md::getMetaRole);
+        assertReadOnly(md.getMetaPrivileges());
     }
 
     @Test
-    void metaSchema() throws IOException {
-        for (MetaSchema ms : metaSchemas()) {
-            assertMatches(ms.getMetaTableList(), ms.getMetaTables(), ms::getMetaTable);
-            assertMatches(ms.getMetaViewList(), ms.getMetaViews(), ms::getMetaView);
-            assertMatches(ms.getMetaRoutineList(), ms.getMetaRoutines(), ms::getMetaRoutine);
-            assertMatches(ms.getMetaTypeList(), ms.getMetaTypes(), ms::getMetaType);
+    void metaSchema() {
+        List<MetaSchema> schemas = md.getMetaSchemas();
+        assertEquals(13, total(schemas, ms -> ms.getMetaViews().size()));
+        assertEquals(12, total(schemas, ms -> ms.getMetaRoutines().size()));
+        for (MetaSchema ms : schemas) {
+            assertByName(ms.getMetaTables(), MetaTable::getName, ms::getMetaTable);
+            assertByName(ms.getMetaViews(), MetaView::getName, ms::getMetaView);
+            assertByName(ms.getMetaTypes(), MetaType::getName, ms::getMetaType);
+            assertByName(ms.getMetaRoutines(), MetaRoutine::getSpecificName, ms::getMetaRoutine);
+            assertReadOnly(ms.getMetaTables());
         }
     }
 
     @Test
-    void metaTable() throws IOException {
+    void metaTable() {
+        List<MetaTable> tables = metaTables();
+        assertEquals(18, total(tables, mt -> mt.getMetaForeignKeys().size()));
+        assertEquals(3, total(tables, mt -> mt.getMetaCandidateKeys().size()));
+        assertTrue(tables.stream().allMatch(mt -> mt.getMetaTriggers().isEmpty()));
+        assertTrue(tables.stream().allMatch(mt -> mt.getMetaCheckConstraints().isEmpty()));
+        for (MetaTable mt : tables) {
+            assertByName(mt.getMetaColumns(), MetaColumn::getName, mt::getMetaColumn);
+            assertByName(mt.getMetaForeignKeys(), MetaForeignKey::getName, mt::getMetaForeignKey);
+            assertByName(mt.getMetaCandidateKeys(), MetaUniqueKey::getName, mt::getMetaCandidateKey);
+            assertReadOnly(mt.getMetaColumns());
+        }
+    }
+
+    @Test
+    void metaView() {
+        for (MetaSchema ms : md.getMetaSchemas()) {
+            for (MetaView mv : ms.getMetaViews()) {
+                assertFalse(mv.getMetaColumns().isEmpty());
+                assertByName(mv.getMetaColumns(), MetaColumn::getName, mv::getMetaColumn);
+            }
+        }
+    }
+
+    @Test
+    void metaRoutineAndType() {
+        List<MetaSchema> schemas = md.getMetaSchemas();
+        List<MetaRoutine> routines = schemas.stream().flatMap(ms -> ms.getMetaRoutines().stream()).toList();
+        List<MetaType> types = schemas.stream().flatMap(ms -> ms.getMetaTypes().stream()).toList();
+        assertEquals(2, total(routines, mr -> mr.getMetaParameters().size()));
+        assertEquals(53, total(types, mt -> mt.getMetaAttributes().size()));
+        routines.forEach(mr -> assertByName(mr.getMetaParameters(), MetaParameter::getName, mr::getMetaParameter));
+        types.forEach(mt -> assertByName(mt.getMetaAttributes(), MetaAttribute::getName, mt::getMetaAttribute));
+    }
+
+    @Test
+    void keys() {
         for (MetaTable mt : metaTables()) {
-            assertMatches(mt.getMetaColumnList(), mt.getMetaColumns(), mt::getMetaColumn);
-            assertMatches(mt.getMetaForeignKeyList(), mt.getMetaForeignKeys(), mt::getMetaForeignKey);
-            assertMatches(mt.getMetaCandidateKeyList(), mt.getMetaCandidateKeys(), mt::getMetaCandidateKey);
-            assertMatches(mt.getMetaCheckConstraintList(), mt.getMetaCheckConstraints(), mt::getMetaCheckConstraint);
-            assertMatches(mt.getMetaTriggerList(), mt.getMetaTriggers(), mt::getMetaTrigger);
-        }
-    }
-
-    @Test
-    void metaView() throws IOException {
-        for (MetaSchema ms : metaSchemas()) {
-            for (MetaView mv : ms.getMetaViewList()) {
-                assertMatches(mv.getMetaColumnList(), mv.getMetaColumns(), mv::getMetaColumn);
+            for (MetaForeignKey fk : mt.getMetaForeignKeys()) {
+                assertFalse(fk.getColumns().isEmpty());
+                assertEquals(fk.getColumns().size(), fk.getReferencedColumns().size());
+                fk.getColumns().forEach(column -> assertNotNull(mt.getMetaColumn(column)));
+                assertReadOnly(fk.getColumns());
+            }
+            for (MetaUniqueKey uk : mt.getMetaCandidateKeys()) {
+                assertFalse(uk.getColumns().isEmpty());
+                uk.getColumns().forEach(column -> assertNotNull(mt.getMetaColumn(column)));
             }
         }
     }
 
     @Test
-    void metaRoutine() throws IOException {
-        for (MetaSchema ms : metaSchemas()) {
-            for (MetaRoutine mr : ms.getMetaRoutineList()) {
-                assertMatches(mr.getMetaParameterList(), mr.getMetaParameters(), mr::getMetaParameter);
-            }
-        }
-    }
-
-    @Test
-    void metaType() throws IOException {
-        for (MetaSchema ms : metaSchemas()) {
-            for (MetaType mt : ms.getMetaTypeList()) {
-                assertMatches(mt.getMetaAttributeList(), mt.getMetaAttributes(), mt::getMetaAttribute);
-            }
-        }
-    }
-
-    @Test
-    void metaForeignKey() throws IOException {
-        List<MetaForeignKey> keys = metaTables().stream().flatMap(t -> t.getMetaForeignKeyList().stream()).toList();
-        assertTrue(!keys.isEmpty());
-        for (MetaForeignKey fk : keys) {
-            assertMatches(fk.getColumnList(), fk.getReferences(), fk::getColumn);
-            assertMatches(fk.getReferencedList(), fk.getReferences(), fk::getReferenced);
-        }
-    }
-
-    @Test
-    void metaUniqueKey() throws IOException {
-        List<MetaUniqueKey> keys = new ArrayList<>();
+    void metaValueFields() throws IOException {
         for (MetaTable mt : metaTables()) {
-            keys.addAll(mt.getMetaCandidateKeyList());
-            if (mt.getMetaPrimaryKey() != null) {
-                keys.add(mt.getMetaPrimaryKey());
+            for (MetaColumn mc : mt.getMetaColumns()) {
+                for (MetaField field : mc.getMetaFields()) {
+                    assertSame(field, mc.getMetaField(field.getName()));
+                }
             }
         }
-        assertTrue(!keys.isEmpty());
-        for (MetaUniqueKey uk : keys) {
-            assertMatches(uk.getColumnList(), uk.getColumns(), uk::getColumn);
-        }
-    }
-
-    @Test
-    void metaValue() throws IOException {
-        for (MetaColumn mc : metaColumns()) {
-            assertMatches(mc.getMetaFieldList(), mc.getMetaFields(), mc::getMetaField);
-        }
-    }
-
-    @Test
-    void emptyCollectionGivesEmptyList() {
-        assertTrue(Stream.of(metaTables().get(0).getMetaTriggerList(), metaTables().get(0).getMetaCheckConstraintList())
-                         .allMatch(List::isEmpty));
     }
 }

@@ -8,6 +8,7 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.*;
 import ch.admin.bar.siard2.api.generated.*;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
@@ -53,7 +54,7 @@ public class MetaColumnImpl
                 if (mt != null) {
                     CategoryType cat = mt.getCategoryType();
                     if (cat != CategoryType.DISTINCT) {
-                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributeList().size(); i++)
+                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributes().size(); i++)
                             createMetaField();
                     }
                 }
@@ -104,7 +105,7 @@ public class MetaColumnImpl
 
     public ColumnType getColumnType()
             throws IOException {
-        for (int iField = 0; iField < getMetaFields(); iField++) {
+        for (int iField = 0; iField < countMetaFields(); iField++) {
             MetaField mf = getMetaField(iField);
             ((MetaFieldImpl) mf).getFieldType();
         }
@@ -669,7 +670,14 @@ public class MetaColumnImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaFields()
+    public List<MetaField> getMetaFields() throws IOException {
+        return new IndexedList<>(this::countMetaFields, this::getMetaField);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaFields()
             throws IOException {
         return getMetaFieldsMap().size();
     }
@@ -736,7 +744,7 @@ public class MetaColumnImpl
             String sName = getName() + "[" + iPosition + "]";
             if (getCardinality() < 0) {
                 MetaType mt = getMetaType();
-                MetaAttribute ma = mt.getMetaAttributeList().get(iPosition - 1);
+                MetaAttribute ma = mt.getMetaAttributes().get(iPosition - 1);
                 if (ma != null)
                     sName = ma.getName();
             }

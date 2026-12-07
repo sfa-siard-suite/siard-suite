@@ -34,7 +34,7 @@ class UdtValueRenderer implements ValueRenderer {
         sb.append(HtmlTemplate.definitionListStart());
 
         for (int i = 0; i < value.getAttributes(); i++) {
-            MetaField mf = mv.getMetaFieldList().get(i);
+            MetaField mf = mv.getMetaField(i);
             sb.append(HtmlTemplate.definitionTerm(mf.getName()));
 
             // Recursively render the attribute value

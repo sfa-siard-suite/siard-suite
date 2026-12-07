@@ -79,8 +79,8 @@ public class MetaDataFromDb extends MetaDataBase {
         boolean bMetaDataOk = true;
         LOG.debug("Check Meta Table {}", mt.getName());
         try {
-            for (int iColumn = 0; bMetaDataOk && (iColumn < mt.getMetaColumnList().size()); iColumn++) {
-                MetaColumn mc = mt.getMetaColumnList().get(iColumn);
+            for (int iColumn = 0; bMetaDataOk && (iColumn < mt.getMetaColumns().size()); iColumn++) {
+                MetaColumn mc = mt.getMetaColumns().get(iColumn);
                 LOG.debug("Check Meta Column {}", mc.getName());
                 String sTypeName = mc.getTypeName();
                 String sTypeSchema = mc.getTypeSchema();
@@ -102,8 +102,8 @@ public class MetaDataFromDb extends MetaDataBase {
         boolean bMetaDataOk = true;
         LOG.debug("Check Meta View {}", mv.getName());
         try {
-            for (int iColumn = 0; bMetaDataOk && (iColumn < mv.getMetaColumnList().size()); iColumn++) {
-                MetaColumn mc = mv.getMetaColumnList().get(iColumn);
+            for (int iColumn = 0; bMetaDataOk && (iColumn < mv.getMetaColumns().size()); iColumn++) {
+                MetaColumn mc = mv.getMetaColumns().get(iColumn);
                 LOG.debug("Check Meta Column {}", mc.getName());
                 String sTypeName = mc.getTypeName();
                 String sTypeSchema = mc.getTypeSchema();
@@ -125,8 +125,8 @@ public class MetaDataFromDb extends MetaDataBase {
         boolean bMetaDataOk = true;
         LOG.debug("Check Meta Type {}", mt.getName());
         try {
-            for (int iAttribute = 0; bMetaDataOk && (iAttribute < mt.getMetaAttributeList().size()); iAttribute++) {
-                MetaAttribute ma = mt.getMetaAttributeList().get(iAttribute);
+            for (int iAttribute = 0; bMetaDataOk && (iAttribute < mt.getMetaAttributes().size()); iAttribute++) {
+                MetaAttribute ma = mt.getMetaAttributes().get(iAttribute);
                 LOG.debug("Check Meta Attribute {}", ma.getName());
                 String sTypeName = ma.getTypeName();
                 String sTypeSchema = ma.getTypeSchema();
@@ -148,8 +148,8 @@ public class MetaDataFromDb extends MetaDataBase {
         boolean bMetaDataOk = true;
         LOG.debug("Check Meta Routine {}", mr.getSpecificName());
         try {
-            for (int iParameter = 0; bMetaDataOk && (iParameter < mr.getMetaParameterList().size()); iParameter++) {
-                MetaParameter mp = mr.getMetaParameterList().get(iParameter);
+            for (int iParameter = 0; bMetaDataOk && (iParameter < mr.getMetaParameters().size()); iParameter++) {
+                MetaParameter mp = mr.getMetaParameters().get(iParameter);
                 LOG.debug("Check Meta Parameter {}", mp.getName());
                 String sTypeName = mp.getTypeName();
                 String sTypeSchema = mp.getTypeSchema();
@@ -172,19 +172,19 @@ public class MetaDataFromDb extends MetaDataBase {
         LOG.debug("Check Meta Schema {}", ms.getName());
         try {
             if (ms.getSchema()
-                  .getTableList().size() == ms.getMetaTableList().size()) {
-                for (int iTable = 0; bMetaDataOk && (iTable < ms.getMetaTableList().size()); iTable++)
-                    bMetaDataOk = checkMetaTable(ms.getMetaTableList().get(iTable));
+                  .getTables().size() == ms.getMetaTables().size()) {
+                for (int iTable = 0; bMetaDataOk && (iTable < ms.getMetaTables().size()); iTable++)
+                    bMetaDataOk = checkMetaTable(ms.getMetaTables().get(iTable));
             } else {
                 LOG.error("Invalid number of tables in schema {}!", ms.getName());
                 bMetaDataOk = false;
             }
-            for (int iView = 0; bMetaDataOk && (iView < ms.getMetaViewList().size()); iView++)
-                bMetaDataOk = checkMetaView(ms.getMetaViewList().get(iView));
-            for (int iType = 0; bMetaDataOk && (iType < ms.getMetaTypeList().size()); iType++)
-                bMetaDataOk = checkMetaType(ms.getMetaTypeList().get(iType));
-            for (int iRoutine = 0; bMetaDataOk && (iRoutine < ms.getMetaRoutineList().size()); iRoutine++)
-                bMetaDataOk = checkMetaRoutine(ms.getMetaRoutineList().get(iRoutine));
+            for (int iView = 0; bMetaDataOk && (iView < ms.getMetaViews().size()); iView++)
+                bMetaDataOk = checkMetaView(ms.getMetaViews().get(iView));
+            for (int iType = 0; bMetaDataOk && (iType < ms.getMetaTypes().size()); iType++)
+                bMetaDataOk = checkMetaType(ms.getMetaTypes().get(iType));
+            for (int iRoutine = 0; bMetaDataOk && (iRoutine < ms.getMetaRoutines().size()); iRoutine++)
+                bMetaDataOk = checkMetaRoutine(ms.getMetaRoutines().get(iRoutine));
             ((MetaSchemaImpl) ms).getSchemaType();
         } catch (Exception e) {
             LOG.error(EU.getExceptionMessage(e));
@@ -198,9 +198,9 @@ public class MetaDataFromDb extends MetaDataBase {
         LOG.debug("Check Meta Data");
         try {
             if (_md.getArchive()
-                   .getSchemaList().size() == _md.getMetaSchemaList().size()) {
-                for (int iSchema = 0; bMetaDataOk && (iSchema < _md.getMetaSchemaList().size()); iSchema++)
-                    bMetaDataOk = checkMetaSchema(_md.getMetaSchemaList().get(iSchema));
+                   .getSchemas().size() == _md.getMetaSchemas().size()) {
+                for (int iSchema = 0; bMetaDataOk && (iSchema < _md.getMetaSchemas().size()); iSchema++)
+                    bMetaDataOk = checkMetaSchema(_md.getMetaSchemas().get(iSchema));
                 ((MetaDataImpl) _md).getSiardArchive();
             } else {
                 LOG.error("Invalid number of schema!");
@@ -466,7 +466,7 @@ public class MetaDataFromDb extends MetaDataBase {
                         mr.setReturnPreType(iDataType, lPrecision, iScale);
                 } else {
                     MetaParameter mp = mr.createMetaParameter(sParameterName);
-                    if (iOrdinalPosition != mr.getMetaParameterList().size())
+                    if (iOrdinalPosition != mr.getMetaParameters().size())
                         throw new IOException("Invalid order of procedure columns!");
                     switch (iColumnType) {
                         case DatabaseMetaData.procedureColumnIn:
@@ -557,7 +557,7 @@ public class MetaDataFromDb extends MetaDataBase {
                         mr.setReturnPreType(iDataType, lPrecision, iScale);
                 } else {
                     MetaParameter mp = mr.createMetaParameter(sParameterName);
-                    if (iOrdinalPosition != mr.getMetaParameterList().size())
+                    if (iOrdinalPosition != mr.getMetaParameters().size())
                         throw new IOException("Invalid order of function columns!");
                     switch (iColumnType) {
                         case DatabaseMetaData.procedureColumnIn:
@@ -727,8 +727,8 @@ public class MetaDataFromDb extends MetaDataBase {
      */
     private void getRoles() throws IOException {
         /* all grantees that are not users (probably) are roles */
-        for (int iPrivilege = 0; iPrivilege < _md.getMetaPrivilegeList().size(); iPrivilege++) {
-            MetaPrivilege mp = _md.getMetaPrivilegeList().get(iPrivilege);
+        for (int iPrivilege = 0; iPrivilege < _md.getMetaPrivileges().size(); iPrivilege++) {
+            MetaPrivilege mp = _md.getMetaPrivileges().get(iPrivilege);
             String sGrantee = mp.getGrantee();
             MetaRole mrGrantee = _md.getMetaRole(sGrantee);
             MetaUser muGrantee = _md.getMetaUser(sGrantee);
@@ -748,8 +748,8 @@ public class MetaDataFromDb extends MetaDataBase {
     private void getUsers() throws IOException, SQLException {
         _md.createMetaUser(_dmd.getUserName());
         /* all grantors are users */
-        for (int iPrivilege = 0; iPrivilege < _md.getMetaPrivilegeList().size(); iPrivilege++) {
-            MetaPrivilege mp = _md.getMetaPrivilegeList().get(iPrivilege);
+        for (int iPrivilege = 0; iPrivilege < _md.getMetaPrivileges().size(); iPrivilege++) {
+            MetaPrivilege mp = _md.getMetaPrivileges().get(iPrivilege);
             String sGrantor = mp.getGrantor();
             MetaUser muGrantor = _md.getMetaUser(sGrantor);
             if (muGrantor == null) muGrantor = _md.createMetaUser(sGrantor);
@@ -763,10 +763,10 @@ public class MetaDataFromDb extends MetaDataBase {
      * @throws SQLException in a database error occurred.
      */
     private void getPrivileges() throws IOException, SQLException {
-        for (int iSchema = 0; iSchema < _md.getMetaSchemaList().size(); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
-            for (int iTable = 0; iTable < ms.getMetaTableList().size(); iTable++) {
-                MetaTable mt = ms.getMetaTableList().get(iTable);
+        for (int iSchema = 0; iSchema < _md.getMetaSchemas().size(); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
+            for (int iTable = 0; iTable < ms.getMetaTables().size(); iTable++) {
+                MetaTable mt = ms.getMetaTables().get(iTable);
                 ResultSet rs = _dmd.getTablePrivileges(null, ((BaseDatabaseMetaData) _dmd).toPattern(ms.getName()), ((BaseDatabaseMetaData) _dmd).toPattern(mt.getName()));
                 while (rs.next()) {
                     String sTableSchema = rs.getString("TABLE_SCHEM");
@@ -827,7 +827,7 @@ public class MetaDataFromDb extends MetaDataBase {
                 }
                 if (sQueryText != null) mv.setQueryOriginal(sQueryText);
                 getColumns(mv);
-                if (mv.getMetaColumnList().size() == 0) {
+                if (mv.getMetaColumns().size() == 0) {
                     LOG.warn("View {} skipped: no resolvable columns found.", qiView.format());
                     ms.removeMetaView(mv);
                 }
@@ -901,8 +901,8 @@ public class MetaDataFromDb extends MetaDataBase {
         int iLobs = 0;
         String sQuery = "SELECT COUNT(*) AS RECORDS";
         if (_bMaxLobNeeded) {
-            for (int iColumn = 0; iColumn < mt.getMetaColumnList().size(); iColumn++) {
-                MetaColumn mc = mt.getMetaColumnList().get(iColumn);
+            for (int iColumn = 0; iColumn < mt.getMetaColumns().size(); iColumn++) {
+                MetaColumn mc = mt.getMetaColumns().get(iColumn);
                 int iPreType = mc.getPreType();
                 if ((mc.getCardinality() < 0) && ((iPreType == Types.CLOB) || (iPreType == Types.NCLOB) || (iPreType == Types.BLOB)
                         //        ||  (iPreType == Types.SQLXML) || // DB/2 stores XML as a hierarchical object tree ...
@@ -1107,7 +1107,7 @@ public class MetaDataFromDb extends MetaDataBase {
 
             LOG.debug("Metadata for column '{}.{}.{}' loaded", sTableSchema, sTableName, sColumnName);
         }
-        if (mt.getMetaColumnList().size() == 0) throw new SQLException("Table " + mt.getName() + " has no columns!");
+        if (mt.getMetaColumns().size() == 0) throw new SQLException("Table " + mt.getName() + " has no columns!");
         rs.close();
     }
 
@@ -1133,8 +1133,8 @@ public class MetaDataFromDb extends MetaDataBase {
      * @throws SQLException in a database error occurred.
      */
     private void getSchemaMetaData() throws IOException, SQLException {
-        for (int iSchema = 0; iSchema < _md.getMetaSchemaList().size(); iSchema++) {
-            MetaSchema ms = _md.getMetaSchemaList().get(iSchema);
+        for (int iSchema = 0; iSchema < _md.getMetaSchemas().size(); iSchema++) {
+            MetaSchema ms = _md.getMetaSchemas().get(iSchema);
             if (!_bViewsAsTables) getViews(ms);
             getRoutines(ms);
         }

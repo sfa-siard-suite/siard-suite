@@ -34,7 +34,7 @@ public class SiardArchive {
         this.onlyMetaData = onlyMetaData;
         this.name = Optional.ofNullable(name);
         metaData = new SiardArchiveMetaData(archive.getMetaData());
-        this.schemas = archive.getSchemaList()
+        this.schemas = archive.getSchemas()
                                                  .stream()
                                                  .map(DatabaseSchema::new)
                                                  .collect(Collectors.toList());

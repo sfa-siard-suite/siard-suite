@@ -67,7 +67,7 @@ public class HtmlExport {
     }
 
     private String getColumnHeaders() {
-        return metaTable.getMetaColumnList()
+        return metaTable.getMetaColumns()
                         .stream()
                         .map(MetaColumn::getName)
                         .map(HtmlTemplate::tableHeader)

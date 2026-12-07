@@ -21,7 +21,7 @@ public class Routine {
 
     public Routine(MetaRoutine metaRoutine) {
         this.metaRoutine = metaRoutine;
-        this.parameters = metaRoutine.getMetaParameterList();
+        this.parameters = metaRoutine.getMetaParameters();
 
         this.source = metaRoutine.getSource();
         this.body = metaRoutine.getBody();

@@ -70,11 +70,11 @@ public class UploadResultPresenter {
         this.subtitle1.setText(archive.getMetaData()
                                       .getDbName());
         long total = 0;
-        for (Schema schema : archive.getSchemaList()) {
+        for (Schema schema : archive.getSchemas()) {
             scrollBox.getChildren()
                      .add(new Label(schema.getMetaSchema()
                                           .getName()));
-            List<Table> tables = schema.getTableList();
+            List<Table> tables = schema.getTables();
             for (int y = 0; y < tables.size(); y++) {
                 String tableName = tables.get(y)
                                          .getMetaTable()

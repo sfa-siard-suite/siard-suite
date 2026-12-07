@@ -38,7 +38,7 @@ public class TableExporterService {
     }
 
     private void export(Schema schema) throws IOException {
-        val filtered = schema.getTableList()
+        val filtered = schema.getTables()
                                     .stream()
                                     .filter(shouldBeExportedFilter)
                                     .collect(Collectors.toList());

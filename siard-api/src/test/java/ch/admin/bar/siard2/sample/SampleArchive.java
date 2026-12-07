@@ -79,24 +79,24 @@ public class SampleArchive {
         printValue("Database product", md.getDatabaseProduct());
         printValue("Connection", md.getConnection());
         printValue("Database user", md.getDatabaseUser());
-        printValue("Number of database users", String.valueOf(md.getMetaUserList().size()));
-        for (int iUser = 0; iUser < md.getMetaUserList().size(); iUser++) {
-            MetaUser mu = md.getMetaUserList().get(iUser);
+        printValue("Number of database users", String.valueOf(md.getMetaUsers().size()));
+        for (int iUser = 0; iUser < md.getMetaUsers().size(); iUser++) {
+            MetaUser mu = md.getMetaUsers().get(iUser);
             String sUser = "User[" + iUser + "]";
             printValue(sUser + " name", mu.getName());
             printValue(sUser + " description", mu.getDescription());
         }
-        printValue("Number of database roles", String.valueOf(md.getMetaRoleList().size()));
-        for (int iRole = 0; iRole < md.getMetaRoleList().size(); iRole++) {
-            MetaRole mr = md.getMetaRoleList().get(iRole);
+        printValue("Number of database roles", String.valueOf(md.getMetaRoles().size()));
+        for (int iRole = 0; iRole < md.getMetaRoles().size(); iRole++) {
+            MetaRole mr = md.getMetaRoles().get(iRole);
             String sRole = "Role[" + iRole + "]";
             printValue(sRole + " name", mr.getName());
             printValue(sRole + " admin", mr.getAdmin());
             printValue(sRole + " description", mr.getDescription());
         }
-        printValue("Number of database privileges", String.valueOf(md.getMetaPrivilegeList().size()));
-        for (int iPrivilege = 0; iPrivilege < md.getMetaPrivilegeList().size(); iPrivilege++) {
-            MetaPrivilege mp = md.getMetaPrivilegeList().get(iPrivilege);
+        printValue("Number of database privileges", String.valueOf(md.getMetaPrivileges().size()));
+        for (int iPrivilege = 0; iPrivilege < md.getMetaPrivileges().size(); iPrivilege++) {
+            MetaPrivilege mp = md.getMetaPrivileges().get(iPrivilege);
             String sPrivilege = "Privilege[" + iPrivilege + "]";
             printValue(sPrivilege + " type", mp.getType());
             printValue(sPrivilege + " object", mp.getObject());
@@ -116,9 +116,9 @@ public class SampleArchive {
         try {
             archive.open(fileSiard);
             int iResult = readMetaData(archive.getMetaData());
-            for (int iSchema = 0; (iResult == iRETURN_OK) && (iSchema < archive.getSchemaList().size()); iSchema++) {
+            for (int iSchema = 0; (iResult == iRETURN_OK) && (iSchema < archive.getSchemas().size()); iSchema++) {
                 System.out.println("Schema[" + iSchema + "]");
-                SampleSchema ss = new SampleSchema(archive.getSchemaList().get(iSchema));
+                SampleSchema ss = new SampleSchema(archive.getSchemas().get(iSchema));
                 iResult = ss.readSchema();
             }
             archive.close();

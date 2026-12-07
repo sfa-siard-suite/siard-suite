@@ -19,7 +19,7 @@ public class DatabaseType {
     public DatabaseType(MetaType metaType) {
         this.metaType = metaType;
 
-        databaseAttributes = metaType.getMetaAttributeList()
+        databaseAttributes = metaType.getMetaAttributes()
                                           .stream()
                                           .map(DatabaseAttribute::new)
                                           .collect(Collectors.toList());

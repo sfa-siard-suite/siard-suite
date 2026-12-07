@@ -11,7 +11,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -34,7 +33,6 @@ public interface MetaForeignKey
      * @return true if the key has at least one reference.
      */
     boolean isValid();
-  
 
     /**
      * get name of candidate key.
@@ -80,51 +78,18 @@ public interface MetaForeignKey
     String getReferencedTable();
 
     /**
-     * get number of references in foreign key.
-     *
-     * @return number of references in foreign key.
-     * @deprecated use {@link #getColumnList()} and {@link #getReferencedList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getReferences();
-
-    /**
-     * get the column of the foreign key reference with the given index.
-     *
-     * @param iReference index of the foreign key reference.
-     * @return column of the reference.
-     * @deprecated use {@link #getColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    String getColumn(int iReference);
-
-    /**
-     * get all columns of the foreign key references as an unmodifiable list in index order.
+     * get all columns of the foreign key references as a read-only list in index order.
      *
      * @return columns of the foreign key references, empty if there are none.
      */
-    default List<String> getColumnList() {
-        return IntStream.range(0, getReferences()).mapToObj(this::getColumn).toList();
-    }
+    List<String> getColumns();
 
     /**
-     * get the referenced column of the foreign key reference with the given index.
-     *
-     * @param iReference index of the foreign key reference.
-     * @return referenced column of the reference.
-     * @deprecated use {@link #getReferencedList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    String getReferenced(int iReference);
-
-    /**
-     * get all referenced columns of the foreign key references as an unmodifiable list in index order.
+     * get all referenced columns of the foreign key references as a read-only list in index order.
      *
      * @return referenced columns of the foreign key references, empty if there are none.
      */
-    default List<String> getReferencedList() {
-        return IntStream.range(0, getReferences()).mapToObj(this::getReferenced).toList();
-    }
+    List<String> getReferencedColumns();
 
     /**
      * add a reference to the foreign key.

@@ -13,7 +13,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -49,7 +48,6 @@ public interface Archive {
      * default maximum string size for inlining LOBs
      */
     int iDEFAULT_MAX_INLINE_SIZE = 4000;
-  
 
     /**
      * gets file name.
@@ -155,7 +153,6 @@ public interface Archive {
      */
     void importMetaDataTemplate(InputStream isMetaDataTemplate)
             throws IOException;
-  
 
     /**
      * open an existing SIARD file for reading and modification of
@@ -221,32 +218,11 @@ public interface Archive {
     void saveMetaData() throws IOException;
 
     /**
-     * gets the number of schemas in this archive.
-     *
-     * @return number of schemas in the archive.
-     * @deprecated use {@link #getSchemaList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getSchemas();
-
-    /**
-     * gets a schema for reading primary data.
-     *
-     * @param iSchema index.
-     * @return schema open for reading.
-     * @deprecated use {@link #getSchemaList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    Schema getSchema(int iSchema);
-
-    /**
-     * get all schemas as an unmodifiable list in index order.
+     * get all schemas as a read-only list in index order.
      *
      * @return schemas, empty if there are none.
      */
-    default List<Schema> getSchemaList() {
-        return IntStream.range(0, getSchemas()).mapToObj(this::getSchema).toList();
-    }
+    List<Schema> getSchemas();
 
     /**
      * gets a schema for reading primary data.

@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Calendar;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -45,7 +44,6 @@ public interface MetaData
      */
     void setTemplate(MetaData mdTemplate)
             throws IOException;
-  
 
     /**
      * get current version of SIARD format of XML.
@@ -291,35 +289,13 @@ public interface MetaData
      * @return database user used for archiving.
      */
     String getDatabaseUser();
-  
 
     /**
-     * get number of schema meta data entries.
-     *
-     * @return number of schema meta data entries.
-     * @deprecated use {@link #getMetaSchemaList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaSchemas();
-
-    /**
-     * get the schema meta data with the given index.
-     *
-     * @param iSchema index of schema meta data.
-     * @return schema meta data.
-     * @deprecated use {@link #getMetaSchemaList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaSchema getMetaSchema(int iSchema);
-
-    /**
-     * get all schema meta data entries as an unmodifiable list in index order.
+     * get all schema meta data entries as a read-only list in index order.
      *
      * @return schema meta data entries, empty if there are none.
      */
-    default List<MetaSchema> getMetaSchemaList() {
-        return IntStream.range(0, getMetaSchemas()).mapToObj(this::getMetaSchema).toList();
-    }
+    List<MetaSchema> getMetaSchemas();
 
     /**
      * get the schema meta data with the given name.
@@ -330,32 +306,11 @@ public interface MetaData
     MetaSchema getMetaSchema(String sName);
 
     /**
-     * get number of user meta data entries.
-     *
-     * @return number of user meta data entries.
-     * @deprecated use {@link #getMetaUserList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaUsers();
-
-    /**
-     * get the user meta data with the given index.
-     *
-     * @param iUser index of user meta data.
-     * @return user meta data.
-     * @deprecated use {@link #getMetaUserList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaUser getMetaUser(int iUser);
-
-    /**
-     * get all user meta data entries as an unmodifiable list in index order.
+     * get all user meta data entries as a read-only list in index order.
      *
      * @return user meta data entries, empty if there are none.
      */
-    default List<MetaUser> getMetaUserList() {
-        return IntStream.range(0, getMetaUsers()).mapToObj(this::getMetaUser).toList();
-    }
+    List<MetaUser> getMetaUsers();
 
     /**
      * get the user meta data with the given user name.
@@ -378,32 +333,11 @@ public interface MetaData
             throws IOException;
 
     /**
-     * get number of role meta data entries.
-     *
-     * @return number of role meta data entries.
-     * @deprecated use {@link #getMetaRoleList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaRoles();
-
-    /**
-     * get the role meta data with the given index.
-     *
-     * @param iRole index of role meta data.
-     * @return role meta data.
-     * @deprecated use {@link #getMetaRoleList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaRole getMetaRole(int iRole);
-
-    /**
-     * get all role meta data entries as an unmodifiable list in index order.
+     * get all role meta data entries as a read-only list in index order.
      *
      * @return role meta data entries, empty if there are none.
      */
-    default List<MetaRole> getMetaRoleList() {
-        return IntStream.range(0, getMetaRoles()).mapToObj(this::getMetaRole).toList();
-    }
+    List<MetaRole> getMetaRoles();
 
     /**
      * get the role meta data with the given role name.
@@ -427,32 +361,11 @@ public interface MetaData
             throws IOException;
 
     /**
-     * get number of privilege meta data entries.
-     *
-     * @return number of privilege meta data entries.
-     * @deprecated use {@link #getMetaPrivilegeList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaPrivileges();
-
-    /**
-     * get the privilege meta data with the given index.
-     *
-     * @param iPrivilege index of privilege meta data.
-     * @return privilege meta data.
-     * @deprecated use {@link #getMetaPrivilegeList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaPrivilege getMetaPrivilege(int iPrivilege);
-
-    /**
-     * get all privilege meta data entries as an unmodifiable list in index order.
+     * get all privilege meta data entries as a read-only list in index order.
      *
      * @return privilege meta data entries, empty if there are none.
      */
-    default List<MetaPrivilege> getMetaPrivilegeList() {
-        return IntStream.range(0, getMetaPrivileges()).mapToObj(this::getMetaPrivilege).toList();
-    }
+    List<MetaPrivilege> getMetaPrivileges();
 
     /**
      * get the privilege meta data with the given content.
@@ -479,7 +392,6 @@ public interface MetaData
      */
     MetaPrivilege createMetaPrivilege(String sType, String sObject, String sGrantor, String sGrantee)
             throws IOException;
-
 
     /**
      * checks whether this is the meta data instance of a valid archive,

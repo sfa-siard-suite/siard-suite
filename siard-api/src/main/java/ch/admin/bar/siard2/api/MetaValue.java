@@ -12,8 +12,6 @@ package ch.admin.bar.siard2.api;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
-import java.util.ArrayList;
-import java.util.Collections;
 
 
 /**
@@ -215,48 +213,24 @@ public interface MetaValue extends MetaSearch {
     String getMimeType();
 
     /**
-     * get number of array elements of this array value or the number of
-     * fields of this values's ROW or UDT.
-     * N.B.: The fields of a value must match the attributes of the ROW or UDT.
-     *
-     * @return number of array elements of this array value or the number of
-     * fields of this value.
-     * @throws IOException if default field meta data could not be created.
-     * @deprecated use {@link #getMetaFieldList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaFields()
-            throws IOException;
-
-    /**
-     * get meta data of array element of this array value or the field
-     * of this value's ROW or UDT with the given index.
-     * N.B.: The fields of a column or field must match the attributes of
-     * the ROW or UDT.
-     *
-     * @param iField index of the field.
-     * @return meta data of array element of this array value or the field of
-     * this value's ROW or UDT with the given index.
-     * @throws IOException if default field meta data could not be created.
-     * @deprecated use {@link #getMetaFieldList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaField getMetaField(int iField)
-            throws IOException;
-
-    /**
-     * get all field meta data entries as an unmodifiable list in index order.
+     * get all field meta data entries as a read-only list in index order.
      *
      * @return field meta data entries, empty if there are none.
      * @throws IOException if default field meta data could not be created.
      */
-    default List<MetaField> getMetaFieldList() throws IOException {
-        List<MetaField> fields = new ArrayList<>();
-        for (int i = 0; i < getMetaFields(); i++) {
-            fields.add(getMetaField(i));
-        }
-        return Collections.unmodifiableList(fields);
-    }
+    List<MetaField> getMetaFields() throws IOException;
+
+    /**
+     * get the meta data of the array element or field with the given index.
+     * For an array value, missing array elements up to the given index are
+     * created, so this method also serves to extend the array.
+     *
+     * @param iField index of the field.
+     * @return meta data of the array element or field with the given index.
+     * @throws IOException if default field meta data could not be created.
+     */
+    MetaField getMetaField(int iField)
+            throws IOException;
 
     /**
      * get meta data of array element of this array value or the field

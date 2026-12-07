@@ -29,22 +29,22 @@ public class DatabaseSchema {
 
         this.description = metaSchema.getDescription();
 
-        this.tables = schema.getTableList()
+        this.tables = schema.getTables()
                                    .stream()
                                    .map(DatabaseTable::new)
                                    .collect(Collectors.toList());
 
-        this.views = metaSchema.getMetaViewList()
+        this.views = metaSchema.getMetaViews()
                                   .stream()
                                   .map(DatabaseView::new)
                                   .collect(Collectors.toList());
 
-        this.routines = metaSchema.getMetaRoutineList()
+        this.routines = metaSchema.getMetaRoutines()
                                      .stream()
                                      .map(Routine::new)
                                      .collect(Collectors.toList());
 
-        this.types = metaSchema.getMetaTypeList()
+        this.types = metaSchema.getMetaTypes()
                                   .stream()
                                   .map(DatabaseType::new)
                                   .collect(Collectors.toList());

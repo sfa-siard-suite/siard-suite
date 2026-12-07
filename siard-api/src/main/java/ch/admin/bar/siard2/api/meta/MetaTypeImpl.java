@@ -17,6 +17,7 @@ import ch.enterag.utils.xml.XU;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class MetaTypeImpl
@@ -46,10 +47,10 @@ public class MetaTypeImpl
         boolean bValid = true;
         CategoryType cat = getCategoryType();
         if (cat != CategoryType.DISTINCT) {
-            if (bValid && (getMetaAttributes() < 1))
+            if (bValid && (countMetaAttributes() < 1))
                 bValid = false;
         }
-        for (int iAttribute = 0; bValid && (iAttribute < getMetaAttributes()); iAttribute++) {
+        for (int iAttribute = 0; bValid && (iAttribute < countMetaAttributes()); iAttribute++) {
             if (!getMetaAttribute(iAttribute).isValid())
                 bValid = false;
         }
@@ -60,7 +61,7 @@ public class MetaTypeImpl
 
     public TypeType getTypeType()
             throws IOException {
-        for (int iAttribute = 0; iAttribute < getMetaAttributes(); iAttribute++) {
+        for (int iAttribute = 0; iAttribute < countMetaAttributes(); iAttribute++) {
             MetaAttribute ma = getMetaAttribute(iAttribute);
             ((MetaAttributeImpl) ma).getAttributeType();
         }
@@ -396,15 +397,21 @@ public class MetaTypeImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaAttributes() {
+    public List<MetaAttribute> getMetaAttributes() {
+        return new IndexedList<>(this::countMetaAttributes, this::getMetaAttribute);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaAttributes() {
         return _mapMetaAttributes.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaAttribute getMetaAttribute(int iAttribute) {
+    private MetaAttribute getMetaAttribute(int iAttribute) {
         MetaAttribute ma = null;
         AttributesType ats = _tt.getAttributes();
         if (ats != null) {
@@ -495,8 +502,8 @@ public class MetaTypeImpl
     @Override
     protected MetaSearch[] getSubMetaSearches()
             throws IOException {
-        MetaSearch[] ams = new MetaSearch[getMetaAttributes()];
-        for (int iAttribute = 0; iAttribute < getMetaAttributes(); iAttribute++)
+        MetaSearch[] ams = new MetaSearch[countMetaAttributes()];
+        for (int iAttribute = 0; iAttribute < countMetaAttributes(); iAttribute++)
             ams[iAttribute] = getMetaAttribute(iAttribute);
         return ams;
     }

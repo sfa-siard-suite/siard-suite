@@ -64,9 +64,9 @@ public class MetaTableImpl
     @Override
     public boolean isValid() {
         boolean bValid = true;
-        if (bValid && (getMetaColumns() < 1))
+        if (bValid && (countMetaColumns() < 1))
             bValid = false;
-        for (int iColumn = 0; bValid && (iColumn < getMetaColumns()); iColumn++) {
+        for (int iColumn = 0; bValid && (iColumn < countMetaColumns()); iColumn++) {
             if (!getMetaColumn(iColumn).isValid())
                 bValid = false;
         }
@@ -74,15 +74,15 @@ public class MetaTableImpl
             if (!getMetaPrimaryKey().isValid())
                 bValid = false;
         }
-        for (int iCandidateKey = 0; bValid && (iCandidateKey < getMetaCandidateKeys()); iCandidateKey++) {
+        for (int iCandidateKey = 0; bValid && (iCandidateKey < countMetaCandidateKeys()); iCandidateKey++) {
             if (!getMetaCandidateKey(iCandidateKey).isValid())
                 bValid = false;
         }
-        for (int iCheckConstraint = 0; bValid && (iCheckConstraint < getMetaCheckConstraints()); iCheckConstraint++) {
+        for (int iCheckConstraint = 0; bValid && (iCheckConstraint < countMetaCheckConstraints()); iCheckConstraint++) {
             if (!getMetaCheckConstraint(iCheckConstraint).isValid())
                 bValid = false;
         }
-        for (int iTrigger = 0; bValid && (iTrigger < getMetaTriggers()); iTrigger++) {
+        for (int iTrigger = 0; bValid && (iTrigger < countMetaTriggers()); iTrigger++) {
             if (!getMetaTrigger(iTrigger).isValid())
                 bValid = false;
         }
@@ -93,7 +93,7 @@ public class MetaTableImpl
 
     public TableType getTableType()
             throws IOException {
-        for (int iColumn = 0; iColumn < getMetaColumns(); iColumn++) {
+        for (int iColumn = 0; iColumn < countMetaColumns(); iColumn++) {
             MetaColumn mc = getMetaColumn(iColumn);
             ((MetaColumnImpl) mc).getColumnType();
         }
@@ -365,15 +365,21 @@ public class MetaTableImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaColumns() {
+    public List<MetaColumn> getMetaColumns() {
+        return new IndexedList<>(this::countMetaColumns, this::getMetaColumn);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaColumns() {
         return _mapMetaColumns.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaColumn getMetaColumn(int iColumn) {
+    private MetaColumn getMetaColumn(int iColumn) {
         MetaColumn mc = null;
         ColumnsType cts = _tt.getColumns();
         if (cts != null) {
@@ -467,15 +473,21 @@ public class MetaTableImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaForeignKeys() {
+    public List<MetaForeignKey> getMetaForeignKeys() {
+        return new IndexedList<>(this::countMetaForeignKeys, this::getMetaForeignKey);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaForeignKeys() {
         return _mapMetaForeignKeys.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaForeignKey getMetaForeignKey(int iForeignKey) {
+    private MetaForeignKey getMetaForeignKey(int iForeignKey) {
         MetaForeignKey mfk = null;
         ForeignKeysType fkts = _tt.getForeignKeys();
         if (fkts != null) {
@@ -545,15 +557,21 @@ public class MetaTableImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaCandidateKeys() {
+    public List<MetaUniqueKey> getMetaCandidateKeys() {
+        return new IndexedList<>(this::countMetaCandidateKeys, this::getMetaCandidateKey);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaCandidateKeys() {
         return _mapMetaCandidateKeys.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaUniqueKey getMetaCandidateKey(int iCandidateKey) {
+    private MetaUniqueKey getMetaCandidateKey(int iCandidateKey) {
         MetaUniqueKey muk = null;
         CandidateKeysType ckts = _tt.getCandidateKeys();
         if (ckts != null) {
@@ -623,15 +641,21 @@ public class MetaTableImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaCheckConstraints() {
+    public List<MetaCheckConstraint> getMetaCheckConstraints() {
+        return new IndexedList<>(this::countMetaCheckConstraints, this::getMetaCheckConstraint);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaCheckConstraints() {
         return _mapMetaCheckConstraints.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint) {
+    private MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint) {
         MetaCheckConstraint mcc = null;
         CheckConstraintsType ccts = _tt.getCheckConstraints();
         if (ccts != null) {
@@ -701,15 +725,21 @@ public class MetaTableImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaTriggers() {
+    public List<MetaTrigger> getMetaTriggers() {
+        return new IndexedList<>(this::countMetaTriggers, this::getMetaTrigger);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaTriggers() {
         return _mapMetaTriggers.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaTrigger getMetaTrigger(int iTrigger) {
+    private MetaTrigger getMetaTrigger(int iTrigger) {
         MetaTrigger mt = null;
         TriggersType tts = _tt.getTriggers();
         if (tts != null) {
@@ -782,7 +812,7 @@ public class MetaTableImpl
             boolean bSupportsArrays, boolean bSupportsUdts)
             throws IOException {
         List<List<String>> llNames = new ArrayList<List<String>>();
-        for (int iColumn = 0; iColumn < getMetaColumns(); iColumn++) {
+        for (int iColumn = 0; iColumn < countMetaColumns(); iColumn++) {
             MetaColumn mc = getMetaColumn(iColumn);
             llNames.addAll(mc.getNames(bSupportsArrays, bSupportsUdts));
         }
@@ -810,26 +840,26 @@ public class MetaTableImpl
         if (getMetaPrimaryKey() != null)
             iPrimaryKeys = 1;
         MetaSearch[] ams = new MetaSearch[
-                getMetaColumns() +
+                countMetaColumns() +
                         iPrimaryKeys +
-                        getMetaCandidateKeys() +
-                        getMetaForeignKeys() +
-                        getMetaCheckConstraints() +
-                        getMetaTriggers()];
-        for (int iColumn = 0; iColumn < getMetaColumns(); iColumn++)
+                        countMetaCandidateKeys() +
+                        countMetaForeignKeys() +
+                        countMetaCheckConstraints() +
+                        countMetaTriggers()];
+        for (int iColumn = 0; iColumn < countMetaColumns(); iColumn++)
             ams[iColumn] = getMetaColumn(iColumn);
         for (int iPrimaryKey = 0; iPrimaryKey < iPrimaryKeys; iPrimaryKey++)
-            ams[getMetaColumns() + iPrimaryKey] = getMetaPrimaryKey();
-        for (int iCandidateKey = 0; iCandidateKey < getMetaCandidateKeys(); iCandidateKey++)
-            ams[getMetaColumns() + iPrimaryKeys + iCandidateKey] = getMetaCandidateKey(iCandidateKey);
-        for (int iForeignKey = 0; iForeignKey < getMetaForeignKeys(); iForeignKey++)
-            ams[getMetaColumns() + iPrimaryKeys + getMetaCandidateKeys() + iForeignKey] =
+            ams[countMetaColumns() + iPrimaryKey] = getMetaPrimaryKey();
+        for (int iCandidateKey = 0; iCandidateKey < countMetaCandidateKeys(); iCandidateKey++)
+            ams[countMetaColumns() + iPrimaryKeys + iCandidateKey] = getMetaCandidateKey(iCandidateKey);
+        for (int iForeignKey = 0; iForeignKey < countMetaForeignKeys(); iForeignKey++)
+            ams[countMetaColumns() + iPrimaryKeys + countMetaCandidateKeys() + iForeignKey] =
                     getMetaForeignKey(iForeignKey);
-        for (int iCheckConstraint = 0; iCheckConstraint < getMetaCheckConstraints(); iCheckConstraint++)
-            ams[getMetaColumns() + iPrimaryKeys + getMetaCandidateKeys() + getMetaForeignKeys() + iCheckConstraint] =
+        for (int iCheckConstraint = 0; iCheckConstraint < countMetaCheckConstraints(); iCheckConstraint++)
+            ams[countMetaColumns() + iPrimaryKeys + countMetaCandidateKeys() + countMetaForeignKeys() + iCheckConstraint] =
                     getMetaCheckConstraint(iCheckConstraint);
-        for (int iTrigger = 0; iTrigger < getMetaTriggers(); iTrigger++)
-            ams[getMetaColumns() + iPrimaryKeys + getMetaCandidateKeys() + getMetaForeignKeys() + getMetaCheckConstraints() + iTrigger] =
+        for (int iTrigger = 0; iTrigger < countMetaTriggers(); iTrigger++)
+            ams[countMetaColumns() + iPrimaryKeys + countMetaCandidateKeys() + countMetaForeignKeys() + countMetaCheckConstraints() + iTrigger] =
                     getMetaTrigger(iTrigger);
         return ams;
     }

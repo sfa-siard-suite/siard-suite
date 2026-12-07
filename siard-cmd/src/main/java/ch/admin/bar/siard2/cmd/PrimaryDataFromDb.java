@@ -82,10 +82,10 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         this.progress = progress;
         /* determine total number of records in the database */
         recordsTotal = 0;
-        for (int iSchema = 0; iSchema < _archive.getSchemaList().size(); iSchema++) {
-            Schema schema = _archive.getSchemaList().get(iSchema);
-            for (int iTable = 0; iTable < schema.getTableList().size(); iTable++) {
-                recordsTotal = recordsTotal + schema.getTableList().get(iTable)
+        for (int iSchema = 0; iSchema < _archive.getSchemas().size(); iSchema++) {
+            Schema schema = _archive.getSchemas().get(iSchema);
+            for (int iTable = 0; iTable < schema.getTables().size(); iTable++) {
+                recordsTotal = recordsTotal + schema.getTables().get(iTable)
                                                     .getMetaTable()
                                                     .getRows();
             }
@@ -93,8 +93,8 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         recordsPercent = (recordsTotal + 99) / 100;
         recordsDownloaded = 0;
         /* now download */
-        for (int iSchema = 0; (iSchema < _archive.getSchemaList().size()) && (!cancelRequested()); iSchema++) {
-            getSchema(_archive.getSchemaList().get(iSchema));
+        for (int iSchema = 0; (iSchema < _archive.getSchemas().size()) && (!cancelRequested()); iSchema++) {
+            getSchema(_archive.getSchemas().get(iSchema));
         }
         if (cancelRequested())
             throw new IOException("\r\nDownload of primary data cancelled!");
@@ -335,8 +335,8 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
     private void getSchema(Schema schema)
             throws IOException, SQLException {
 
-        for (int iTable = 0; (iTable < schema.getTableList().size()) && (!cancelRequested()); iTable++) {
-            Table table = schema.getTableList().get(iTable);
+        for (int iTable = 0; (iTable < schema.getTables().size()) && (!cancelRequested()); iTable++) {
+            Table table = schema.getTables().get(iTable);
             getTable(table);
         }
 

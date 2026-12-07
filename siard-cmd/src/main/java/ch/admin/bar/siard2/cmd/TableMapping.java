@@ -41,8 +41,8 @@ public class TableMapping extends Mapping {
             throws IOException {
         _sMappedTableName = sMappedTableName;
         List<String> listColumns = new ArrayList<String>();
-        for (int iColumn = 0; iColumn < mt.getMetaColumnList().size(); iColumn++) {
-            MetaColumn mc = mt.getMetaColumnList().get(iColumn);
+        for (int iColumn = 0; iColumn < mt.getMetaColumns().size(); iColumn++) {
+            MetaColumn mc = mt.getMetaColumns().get(iColumn);
             listColumns.add(mc.getName());
         }
         _mapColumns = getDisambiguated(listColumns, iMaxColumnNameLength);

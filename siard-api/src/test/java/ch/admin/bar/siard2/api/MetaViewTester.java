@@ -32,7 +32,7 @@ public class MetaViewTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemaList().size() == 0)
+            if (md.getMetaSchemas().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
             if (_mvNew.getMetaColumn(_sTEST_COLUMN_NAME) == null) {
@@ -117,15 +117,15 @@ public class MetaViewTester {
 
     @Test
     public void testGetMetaColumns() {
-        assertEquals(0, _mvNew.getMetaColumnList().size(), "Columns must initially be 0!");
+        assertEquals(0, _mvNew.getMetaColumns().size(), "Columns must initially be 0!");
     }
 
     @Test
     public void testCreateMetaColumn() {
         try {
             _mvNew.createMetaColumn(_sTEST_COLUMN_NAME);
-            assertEquals(1, _mvNew.getMetaColumnList().size(), "Invalid number of columns!");
-            MetaColumn mc = _mvNew.getMetaColumnList().get(0);
+            assertEquals(1, _mvNew.getMetaColumns().size(), "Invalid number of columns!");
+            MetaColumn mc = _mvNew.getMetaColumns().get(0);
             assertEquals(_sTEST_COLUMN_NAME, mc.getName(), "Invalid name!");
             mc = _mvNew.getMetaColumn(_sTEST_COLUMN_NAME);
             assertEquals(_sTEST_COLUMN_NAME, mc.getName(), "Invalid name!");

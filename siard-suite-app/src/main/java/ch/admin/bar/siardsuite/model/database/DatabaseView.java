@@ -15,7 +15,7 @@ public class DatabaseView {
     public DatabaseView(MetaView metaView) {
         this.metaView = metaView;
 
-        this.columns = metaView.getMetaColumnList()
+        this.columns = metaView.getMetaColumns()
                                                                                              .stream()
                                                                                              .map(DatabaseColumn::new)
                                                                                              .collect(Collectors.toList());

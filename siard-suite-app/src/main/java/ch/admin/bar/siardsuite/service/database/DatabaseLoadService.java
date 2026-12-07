@@ -86,8 +86,8 @@ public class DatabaseLoadService extends Service<ObservableList<Pair<String, Lon
                 updateProgress(0, 100);
                 data.download(new SiardCmdProgressListener(this::updateProgress));
 
-                for (Schema schema : archive.getSchemaList()) {
-                    for (Table table : schema.getTableList()) {
+                for (Schema schema : archive.getSchemas()) {
+                    for (Table table : schema.getTables()) {
                         progressData.add(new Pair<>(schema.getMetaSchema()
                                                           .getName() + "." + table.getMetaTable()
                                                                                   .getName(),

@@ -319,12 +319,12 @@ public class ArchiveTester {
             assertEquals("SIARD 2.2 Test Database", md.getDbName(), "DbName not set correctly!");
             assertEquals("Enter AG, Rüti ZH, Switzerland", md.getDataOwner(), "DataOwner not set correctly!");
             assertEquals("Second half of 2016", md.getDataOriginTimespan(), "DataOriginTimespan not set correctly!");
-            assertEquals(1, archive.getSchemaList().size(), "Wrong number of schemas!");
-            assertEquals(1, md.getMetaSchemaList().size(), "Wrong number of meta data schemas!");
-            MetaSchema ms = md.getMetaSchemaList().get(0);
-            Schema schema = archive.getSchemaList().get(0);
-            assertEquals(2, ms.getMetaTableList().size(), "Wrong number of meta data tables!");
-            assertEquals(2, schema.getTableList().size(), "Wrong number of tables!");
+            assertEquals(1, archive.getSchemas().size(), "Wrong number of schemas!");
+            assertEquals(1, md.getMetaSchemas().size(), "Wrong number of meta data schemas!");
+            MetaSchema ms = md.getMetaSchemas().get(0);
+            Schema schema = archive.getSchemas().get(0);
+            assertEquals(2, ms.getMetaTables().size(), "Wrong number of meta data tables!");
+            assertEquals(2, schema.getTables().size(), "Wrong number of tables!");
             /***
              FileOutputStream fos = new FileOutputStream(_fileMETADATA_XML);
              archive.exportMetaData(fos);
@@ -460,13 +460,13 @@ public class ArchiveTester {
         try {
             Archive archive = ArchiveImpl.newInstance();
             archive.create(_fileSIARD_21_NEW);
-            assertEquals(0, archive.getSchemaList().size(), "New archive has schemas!");
+            assertEquals(0, archive.getSchemas().size(), "New archive has schemas!");
             setMandatoryMetaData(archive);
             archive.close();
 
             archive = ArchiveImpl.newInstance();
             archive.open(FILE_SIARD_10);
-            assertEquals(1, archive.getSchemaList().size(), "Old archive has wrong number of schemas!");
+            assertEquals(1, archive.getSchemas().size(), "Old archive has wrong number of schemas!");
             archive.close();
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -481,8 +481,8 @@ public class ArchiveTester {
         try {
             Archive archive = ArchiveImpl.newInstance();
             archive.open(FILE_SIARD_10);
-            for (int iSchema = 0; iSchema < archive.getSchemaList().size(); iSchema++) {
-                Schema schema = archive.getSchemaList().get(iSchema);
+            for (int iSchema = 0; iSchema < archive.getSchemas().size(); iSchema++) {
+                Schema schema = archive.getSchemas().get(iSchema);
                 System.out.println(schema.getMetaSchema()
                                          .getName());
             }

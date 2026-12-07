@@ -10,7 +10,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -32,7 +31,6 @@ public interface MetaView
      * @return true, if the view meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get view name.
@@ -40,7 +38,6 @@ public interface MetaView
      * @return view name.
      */
     String getName();
-
 
     /**
      * set the SQL:2008 (ISO 9075) query defining the view.
@@ -55,7 +52,6 @@ public interface MetaView
      * @return the SQL:2008 (ISO 9075) query defining the view.
      */
     String getQuery();
-
 
     /**
      * set the original query string defining the view.
@@ -75,7 +71,6 @@ public interface MetaView
      */
     String getQueryOriginal();
 
-
     /**
      * set description of the table.
      *
@@ -89,7 +84,6 @@ public interface MetaView
      * @return description of the table.
      */
     String getDescription();
-
 
     /**
      * set the number of rows of the view.
@@ -108,35 +102,13 @@ public interface MetaView
      * @return number of rows of the table.
      */
     long getRows();
-  
 
     /**
-     * get number of column meta data entries.
-     *
-     * @return number of column meta data entries.
-     * @deprecated use {@link #getMetaColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getMetaColumns();
-
-    /**
-     * get the column meta data with the given index.
-     *
-     * @param iColumn index of column meta data.
-     * @return column meta data.
-     * @deprecated use {@link #getMetaColumnList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    MetaColumn getMetaColumn(int iColumn);
-
-    /**
-     * get all column meta data entries as an unmodifiable list in index order.
+     * get all column meta data entries as a read-only list in index order.
      *
      * @return column meta data entries, empty if there are none.
      */
-    default List<MetaColumn> getMetaColumnList() {
-        return IntStream.range(0, getMetaColumns()).mapToObj(this::getMetaColumn).toList();
-    }
+    List<MetaColumn> getMetaColumns();
 
     /**
      * get the column meta data with the given name.

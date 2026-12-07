@@ -50,7 +50,7 @@ public class ViewOverviewForm {
                                                                MetaView::setDescription
                                                        ))
                                                        .property(RenderableTable.<MetaView, MetaColumn>builder()
-                                                                                .dataExtractor(metaView -> metaView.getMetaColumnList())
+                                                                                .dataExtractor(metaView -> metaView.getMetaColumns())
                                                                                 .property(new ReadOnlyStringProperty<>(
                                                                                         POSITION,
                                                                                         Converter.intToString(MetaValue::getPosition)

@@ -19,14 +19,14 @@ public class MetaDataFacade {
     }
 
     public List<User> users() {
-        return this.metaData.getMetaUserList()
+        return this.metaData.getMetaUsers()
                         .stream()
                         .map(user -> new User(user.getName(), user.getDescription()))
                         .collect(Collectors.toList());
     }
 
     public List<Privilige> priviliges() {
-        return this.metaData.getMetaPrivilegeList()
+        return this.metaData.getMetaPrivileges()
                         .stream()
                         .map(privilige -> new Privilige(privilige.getType(),
                                                         privilige.getObject(),
@@ -41,8 +41,8 @@ public class MetaDataFacade {
         if (lobFolder.toString()
                      .isEmpty()) return;
         this.metaData.setLobFolder(lobFolder);
-        this.metaData.getMetaSchemaList().forEach(metaSchema -> metaSchema.getMetaTableList()
-                .forEach(metaTable -> metaTable.getMetaColumnList().forEach(metaColumn -> {
+        this.metaData.getMetaSchemas().forEach(metaSchema -> metaSchema.getMetaTables()
+                .forEach(metaTable -> metaTable.getMetaColumns().forEach(metaColumn -> {
                     String root = lobFolder.toString()
                                            .toLowerCase();
                     String schemaName = metaColumn.getParentMetaTable()

@@ -22,6 +22,7 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.nio.file.FileAlreadyExistsException;
 import java.util.*;
+import ch.admin.bar.siard2.api.meta.IndexedList;
 
 public class ArchiveImpl
         implements Archive {
@@ -603,17 +604,23 @@ public class ArchiveImpl
      * {@inheritDoc}
      */
     @Override
-    public int getSchemas() {
-        return getMetaData().getMetaSchemaList().size();
+    public List<Schema> getSchemas() {
+        return new IndexedList<>(this::countSchemas, this::getSchema);
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public Schema getSchema(int iSchema) {
+    private int countSchemas() {
+        return getMetaData().getMetaSchemas().size();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private Schema getSchema(int iSchema) {
         Schema schema = null;
-        MetaSchema ms = getMetaData().getMetaSchemaList().get(iSchema);
+        MetaSchema ms = getMetaData().getMetaSchemas().get(iSchema);
         if (ms != null) // can happen on Archive.open()
         {
             String sName = ms.getName();
@@ -692,9 +699,9 @@ public class ArchiveImpl
     private void validate() {
         _swValid.start();
         _bValid = getMetaData().isValid();
-        if (_bValid && (getSchemas() < 1))
+        if (_bValid && (countSchemas() < 1))
             _bValid = false;
-        for (int iSchema = 0; _bValid && (iSchema < getSchemas()); iSchema++) {
+        for (int iSchema = 0; _bValid && (iSchema < countSchemas()); iSchema++) {
             Schema schema = getSchema(iSchema);
             if (schema == null)
                 _bValid = false;

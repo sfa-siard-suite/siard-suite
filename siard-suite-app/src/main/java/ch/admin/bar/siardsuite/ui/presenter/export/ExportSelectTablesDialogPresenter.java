@@ -91,7 +91,7 @@ public class ExportSelectTablesDialogPresenter {
 
             TableExporterService.builder()
                                 .exportDir(file)
-                                .schemas(archive.getSchemaList())
+                                .schemas(archive.getSchemas())
                                 .shouldBeExportedFilter(table -> namesOfSelectedTables.contains(
                                         table.getMetaTable()
                                              .getName()))
@@ -106,14 +106,14 @@ public class ExportSelectTablesDialogPresenter {
         val root = new CheckBoxTreeItem<>("root");
         root.setExpanded(true);
 
-        val items = archive.getSchemaList()
+        val items = archive.getSchemas()
                                  .stream()
                                  .map(schema -> {
                                      val schemaItem = new CheckBoxTreeItem<>(schema.getMetaSchema()
                                                                                    .getName());
                                      schemaItem.setExpanded(true);
 
-                                     val tableItems = schema.getTableList()
+                                     val tableItems = schema.getTables()
                                                                    .stream()
                                                                    .map(table -> new CheckBoxTreeItem<>(table.getMetaTable()
                                                                                                              .getName()))

@@ -93,10 +93,10 @@ public class MetaColumnTest {
 
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            schema = archive.getSchemaList().get(0);
-            Table table = schema.getTableList().get(0);
+            schema = archive.getSchemas().get(0);
+            Table table = schema.getTables().get(0);
             MetaTable mt = table.getMetaTable();
-            _mcOld = mt.getMetaColumnList().get(6);
+            _mcOld = mt.getMetaColumns().get(6);
             assertSame(mt, _mcOld.getParentMetaTable(), "Invalid parent table!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -250,7 +250,7 @@ public class MetaColumnTest {
             int iCardinality = 3;
             _mcNew.setCardinality(iCardinality);
             assertEquals(iCardinality, _mcNew.getCardinality(), "Invalid cardinality!");
-            assertTrue(iCardinality >= _mcNew.getMetaFieldList().size(), "Invalid meta fields!");
+            assertTrue(iCardinality >= _mcNew.getMetaFields().size(), "Invalid meta fields!");
             assertEquals(-1, _mcOld.getCardinality(), "Old table has cardinality!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -267,10 +267,10 @@ public class MetaColumnTest {
     @Test
     public void testGetMetaFields() {
         try {
-            assertEquals(0, _mcNew.getMetaFieldList().size(), "Fields must initially be 0!");
-            assertEquals(0, _mcOld.getMetaFieldList().size(), "Fields of old table must be 0!");
+            assertEquals(0, _mcNew.getMetaFields().size(), "Fields must initially be 0!");
+            assertEquals(0, _mcOld.getMetaFields().size(), "Fields of old table must be 0!");
             _mcNew.setTypeName(_sTEST_UDTS_TYPE);
-            assertEquals(3, _mcNew.getMetaFieldList().size(), "Fields of ROW type must be 3");
+            assertEquals(3, _mcNew.getMetaFields().size(), "Fields of ROW type must be 3");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -303,7 +303,7 @@ public class MetaColumnTest {
             mcArray.setPreType(Types.INTEGER, -1, -1);
             mcArray.setCardinality(3);
             checkGetNames(mcArray, false, true); // 0 array elements
-            mcArray.getMetaFieldList().get(1); // 2 of 3 array elements
+            mcArray.getMetaField(1); // 2 of 3 array elements
             checkGetNames(mcArray, true, true);
             checkGetNames(mcArray, false, true);
             System.out.println();
@@ -361,7 +361,7 @@ public class MetaColumnTest {
             mcArray.setPreType(Types.INTEGER, -1, -1);
             mcArray.setCardinality(3);
             checkGetTypes(mcArray, false, true); // 0 array elements
-            mcArray.getMetaFieldList().get(1); // 2 of 3 array elements
+            mcArray.getMetaField(1); // 2 of 3 array elements
             checkGetTypes(mcArray, true, true);
             checkGetTypes(mcArray, false, true);
             System.out.println();

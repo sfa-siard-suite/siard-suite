@@ -10,7 +10,6 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
-import java.util.stream.IntStream;
 
 
 /**
@@ -46,35 +45,13 @@ public interface Schema {
      * @return true, if schema is empty.
      */
     boolean isEmpty();
-  
 
     /**
-     * get number of table entries in the schema.
-     *
-     * @return number of table entries in the schema.
-     * @deprecated use {@link #getTableList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    int getTables();
-
-    /**
-     * get the table entry with the given index.
-     *
-     * @param iTable index of table entry.
-     * @return table entry.
-     * @deprecated use {@link #getTableList()} instead.
-     */
-    @Deprecated(forRemoval = true)
-    Table getTable(int iTable);
-
-    /**
-     * get all tables as an unmodifiable list in index order.
+     * get all tables as a read-only list in index order.
      *
      * @return tables, empty if there are none.
      */
-    default List<Table> getTableList() {
-        return IntStream.range(0, getTables()).mapToObj(this::getTable).toList();
-    }
+    List<Table> getTables();
 
     /**
      * get the table entry with the given name.

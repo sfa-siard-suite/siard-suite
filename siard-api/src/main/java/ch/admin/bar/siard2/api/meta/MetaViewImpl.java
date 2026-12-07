@@ -8,6 +8,7 @@ Created    : 29.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.MetaColumn;
 import ch.admin.bar.siard2.api.MetaSchema;
 import ch.admin.bar.siard2.api.MetaSearch;
@@ -51,7 +52,7 @@ public class MetaViewImpl
 
     public ViewType getViewType()
             throws IOException {
-        for (int iColumn = 0; iColumn < getMetaColumns(); iColumn++) {
+        for (int iColumn = 0; iColumn < countMetaColumns(); iColumn++) {
             MetaColumn mc = getMetaColumn(iColumn);
             ((MetaColumnImpl) mc).getColumnType();
         }
@@ -64,9 +65,9 @@ public class MetaViewImpl
     @Override
     public boolean isValid() {
         boolean bValid = true;
-        if (bValid && (getMetaColumns() < 1))
+        if (bValid && (countMetaColumns() < 1))
             bValid = false;
-        for (int iColumn = 0; bValid && (iColumn < getMetaColumns()); iColumn++) {
+        for (int iColumn = 0; bValid && (iColumn < countMetaColumns()); iColumn++) {
             if (!getMetaColumn(iColumn).isValid())
                 bValid = false;
         }
@@ -248,15 +249,21 @@ public class MetaViewImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaColumns() {
+    public List<MetaColumn> getMetaColumns() {
+        return new IndexedList<>(this::countMetaColumns, this::getMetaColumn);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    private int countMetaColumns() {
         return _mapMetaColumns.size();
     }
 
     /**
      * {@inheritDoc}
      */
-    @Override
-    public MetaColumn getMetaColumn(int iColumn) {
+    private MetaColumn getMetaColumn(int iColumn) {
         MetaColumn mc = null;
         ColumnsType cts = _vt.getColumns();
         if (cts != null) {
@@ -327,8 +334,8 @@ public class MetaViewImpl
     @Override
     protected MetaSearch[] getSubMetaSearches()
             throws IOException {
-        MetaSearch[] ams = new MetaSearch[getMetaColumns()];
-        for (int iColumn = 0; iColumn < getMetaColumns(); iColumn++)
+        MetaSearch[] ams = new MetaSearch[countMetaColumns()];
+        for (int iColumn = 0; iColumn < countMetaColumns(); iColumn++)
             ams[iColumn] = getMetaColumn(iColumn);
         return ams;
     }
