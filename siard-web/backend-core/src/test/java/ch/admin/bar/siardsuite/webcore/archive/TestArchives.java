@@ -36,9 +36,9 @@ final class TestArchives {
         Archive archive = ArchiveImpl.newInstance();
         archive.openReadOnly(fixture(fixture).toFile());
         try {
-            for (int s = 0; s < archive.getSchemas(); s++) {
-                for (int t = 0; t < archive.getSchema(s).getTables(); t++) {
-                    if (archive.getSchema(s).getTable(t).getMetaTable().getName().equals(table)) {
+            for (int s = 0; s < archive.getSchemaList().size(); s++) {
+                for (int t = 0; t < archive.getSchemaList().get(s).getTableList().size(); t++) {
+                    if (archive.getSchemaList().get(s).getTableList().get(t).getMetaTable().getName().equals(table)) {
                         return "/schemas/" + s + "/tables/" + t;
                     }
                 }

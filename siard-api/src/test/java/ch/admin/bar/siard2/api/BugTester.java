@@ -28,7 +28,7 @@ public class BugTester {
             Cell cell = tableRecord.getCell(11);
             MetaColumn mc = cell.getMetaColumn();
             System.out.println("Cardinality: " + mc.getCardinality());
-            System.out.println("Fields: " + mc.getMetaFields());
+            System.out.println("Fields: " + mc.getMetaFieldList().size());
             assertEquals(4, cell.getElements(), "");
             List<Value> listValues = tableRecord.getValues(false, false);
             assertEquals(16, listValues.size(), "");

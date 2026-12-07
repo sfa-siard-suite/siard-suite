@@ -33,10 +33,10 @@ public class SampleSchema extends SampleColumn {
         printValue(sRoutine + " description", mr.getDescription());
         printValue(sRoutine + " characteristic", mr.getCharacteristic());
         printValue(sRoutine + " return type", mr.getReturnType());
-        printValue(sRoutine + " number of parameters", String.valueOf(mr.getMetaParameters()));
-        for (int iParameter = 0; (iReturn == SampleArchive.iRETURN_OK) && (iParameter < mr.getMetaParameters()); iParameter++) {
+        printValue(sRoutine + " number of parameters", String.valueOf(mr.getMetaParameterList().size()));
+        for (int iParameter = 0; (iReturn == SampleArchive.iRETURN_OK) && (iParameter < mr.getMetaParameterList().size()); iParameter++) {
             String sParameter = "Parameter[" + iParameter + "]";
-            MetaParameter mp = mr.getMetaParameter(iParameter);
+            MetaParameter mp = mr.getMetaParameterList().get(iParameter);
             iReturn = readParameter(mp, sParameter);
         }
         return iReturn;
@@ -45,10 +45,10 @@ public class SampleSchema extends SampleColumn {
     private int readRoutines() {
         int iReturn = SampleArchive.iRETURN_OK;
         MetaSchema ms = _schema.getMetaSchema();
-        printValue("Number of routines in schema", String.valueOf(ms.getMetaRoutines()));
-        for (int iRoutine = 0; (iReturn == SampleArchive.iRETURN_OK) && (iRoutine < ms.getMetaViews()); iRoutine++) {
+        printValue("Number of routines in schema", String.valueOf(ms.getMetaRoutineList().size()));
+        for (int iRoutine = 0; (iReturn == SampleArchive.iRETURN_OK) && (iRoutine < ms.getMetaViewList().size()); iRoutine++) {
             String sRoutine = "Routine[" + iRoutine + "]";
-            MetaRoutine mr = ms.getMetaRoutine(iRoutine);
+            MetaRoutine mr = ms.getMetaRoutineList().get(iRoutine);
             iReturn = readRoutine(mr, sRoutine);
         }
         return iReturn;
@@ -61,10 +61,10 @@ public class SampleSchema extends SampleColumn {
         printValue(sView + " query", mv.getQuery());
         printValue(sView + " description", mv.getDescription());
         printValue(sView + " rows", String.valueOf(mv.getRows()));
-        printValue(sView + " number of columns", String.valueOf(mv.getMetaColumns()));
-        for (int iColumn = 0; (iReturn == SampleArchive.iRETURN_OK) && (iColumn < mv.getMetaColumns()); iColumn++) {
+        printValue(sView + " number of columns", String.valueOf(mv.getMetaColumnList().size()));
+        for (int iColumn = 0; (iReturn == SampleArchive.iRETURN_OK) && (iColumn < mv.getMetaColumnList().size()); iColumn++) {
             String sColumn = "Column[" + iColumn;
-            MetaColumn mc = mv.getMetaColumn(iColumn);
+            MetaColumn mc = mv.getMetaColumnList().get(iColumn);
             iReturn = readColumn(mc, sColumn);
         }
         return iReturn;
@@ -72,11 +72,11 @@ public class SampleSchema extends SampleColumn {
 
     private int readViews() {
         MetaSchema ms = _schema.getMetaSchema();
-        printValue("Number of views in schema", String.valueOf(ms.getMetaViews()));
+        printValue("Number of views in schema", String.valueOf(ms.getMetaViewList().size()));
         int iReturn = SampleArchive.iRETURN_OK;
-        for (int iView = 0; (iReturn == SampleArchive.iRETURN_OK) && (iView < ms.getMetaViews()); iView++) {
+        for (int iView = 0; (iReturn == SampleArchive.iRETURN_OK) && (iView < ms.getMetaViewList().size()); iView++) {
             String sView = "View[" + iView + "]";
-            MetaView mv = ms.getMetaView(iView);
+            MetaView mv = ms.getMetaViewList().get(iView);
             iReturn = readView(mv, sView);
         }
         return iReturn;
@@ -108,10 +108,10 @@ public class SampleSchema extends SampleColumn {
                 printValue(sType + " base type", mt.getBase());
                 break;
             case UDT:
-                printValue(sType + " number of attributes", String.valueOf(mt.getMetaAttributes()));
-                for (int iAttribute = 0; (iReturn == SampleArchive.iRETURN_OK) && (iAttribute < mt.getMetaAttributes()); iAttribute++) {
+                printValue(sType + " number of attributes", String.valueOf(mt.getMetaAttributeList().size()));
+                for (int iAttribute = 0; (iReturn == SampleArchive.iRETURN_OK) && (iAttribute < mt.getMetaAttributeList().size()); iAttribute++) {
                     String sAttribute = "Attribute[" + iAttribute + "]";
-                    MetaAttribute ma = mt.getMetaAttribute(iAttribute);
+                    MetaAttribute ma = mt.getMetaAttributeList().get(iAttribute);
                     iReturn = readAttribute(ma, sAttribute);
                 }
                 break;
@@ -122,10 +122,10 @@ public class SampleSchema extends SampleColumn {
     private int readTypes() {
         int iReturn = SampleArchive.iRETURN_OK;
         MetaSchema ms = _schema.getMetaSchema();
-        printValue("Number of types", String.valueOf(ms.getMetaTypes()));
-        for (int iType = 0; (iReturn == SampleArchive.iRETURN_OK) && (iType < ms.getMetaTypes()); iType++) {
+        printValue("Number of types", String.valueOf(ms.getMetaTypeList().size()));
+        for (int iType = 0; (iReturn == SampleArchive.iRETURN_OK) && (iType < ms.getMetaTypeList().size()); iType++) {
             String sType = "Type[" + iType + "]";
-            MetaType mt = ms.getMetaType(iType);
+            MetaType mt = ms.getMetaTypeList().get(iType);
             iReturn = readType(mt, sType);
         }
         return iReturn;
@@ -141,8 +141,8 @@ public class SampleSchema extends SampleColumn {
         if (iReturn == SampleArchive.iRETURN_OK)
             iReturn = readRoutines();
         if (iReturn == SampleArchive.iRETURN_OK) {
-            for (int iTable = 0; (iReturn == SampleArchive.iRETURN_OK) && (iTable < _schema.getTables()); iTable++) {
-                SampleTable st = new SampleTable(_schema.getTable(iTable));
+            for (int iTable = 0; (iReturn == SampleArchive.iRETURN_OK) && (iTable < _schema.getTableList().size()); iTable++) {
+                SampleTable st = new SampleTable(_schema.getTableList().get(iTable));
                 iReturn = st.readTable();
             }
         }

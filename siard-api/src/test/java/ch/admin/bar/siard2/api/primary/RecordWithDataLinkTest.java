@@ -35,8 +35,8 @@ public class RecordWithDataLinkTest {
 
     @Test
     public void shouldHaveSchemas() {
-        assertEquals(1, archive.getSchemas());
-        assertEquals("SampleSchema", archive.getSchema(0)
+        assertEquals(1, archive.getSchemaList().size());
+        assertEquals("SampleSchema", archive.getSchemaList().get(0)
                                             .getMetaSchema()
                                             .getName());
     }
@@ -44,14 +44,14 @@ public class RecordWithDataLinkTest {
     @Test
     public void shouldContainTables() {
         // when
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
 
         // then
-        assertEquals(2, schema.getTables());
-        assertEquals(TSIMPLE, schema.getTable(0)
+        assertEquals(2, schema.getTableList().size());
+        assertEquals(TSIMPLE, schema.getTableList().get(0)
                                     .getMetaTable()
                                     .getName());
-        assertEquals(TCOMPLEX, schema.getTable(1)
+        assertEquals(TCOMPLEX, schema.getTableList().get(1)
                                      .getMetaTable()
                                      .getName());
     }
@@ -59,7 +59,7 @@ public class RecordWithDataLinkTest {
     @Test
     public void shouldContainRows() {
         // given
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
 
         // when
         Table simpleTable = schema.getTable(TSIMPLE);
@@ -75,7 +75,7 @@ public class RecordWithDataLinkTest {
     @Test
     public void shouldOpenRecordsForSimpleTable() throws IOException {
         // given
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
         Table table = schema.getTable(TSIMPLE);
 
         // when
@@ -89,7 +89,7 @@ public class RecordWithDataLinkTest {
     @Test
     public void shouldOpenRecordsForComplexTable() throws IOException {
         // given
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
         Table table = schema.getTable(TCOMPLEX);
 
         // when
@@ -103,7 +103,7 @@ public class RecordWithDataLinkTest {
     @Test
     public void shouldReadAllColumnsForSimpleTable() throws IOException {
         // given
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
         Table table = schema.getTable(TSIMPLE);
         TableRecordDispenser recordDispenser = table.openTableRecords();
 
@@ -185,7 +185,7 @@ public class RecordWithDataLinkTest {
     @Test
     public void shouldReadAllColumnsForComplexTable() throws IOException {
         // given
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
         Table table = schema.getTable(TCOMPLEX);
         TableRecordDispenser recordDispenser = table.openTableRecords();
 

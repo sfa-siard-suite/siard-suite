@@ -24,7 +24,7 @@ class SiardApiIntegrationTest {
         Archive archive = ArchiveImpl.newInstance();
         archive.open(SAMPLE_ARCHIVE.toFile());
         try {
-            assertTrue(archive.getMetaData().getMetaSchemas() > 0, "archive has at least one schema");
+            assertTrue(archive.getMetaData().getMetaSchemaList().size() > 0, "archive has at least one schema");
         } finally {
             archive.close();
         }

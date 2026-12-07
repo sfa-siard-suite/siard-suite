@@ -35,13 +35,13 @@ public class SchemaTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemas() == 0)
+            if (md.getMetaSchemaList().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
-            if (_schNew.getTables() != 0) {
-                Table table = _schNew.getTable(0);
+            if (_schNew.getTableList().size() != 0) {
+                Table table = _schNew.getTableList().get(0);
                 MetaTable mt = table.getMetaTable();
-                if (mt.getMetaColumns() == 0) {
+                if (mt.getMetaColumnList().size() == 0) {
                     MetaColumn mc = mt.createMetaColumn("TEST_COLUMN");
                     mc.setType("INTEGER");
                 }
@@ -81,7 +81,7 @@ public class SchemaTester {
             assertSame(archive, _schNew.getParentArchive(), "Schema create failed!");
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            _schOld = archive.getSchema(0);
+            _schOld = archive.getSchemaList().get(0);
             assertSame(archive, _schOld.getParentArchive(), "Schema open failed!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -127,14 +127,14 @@ public class SchemaTester {
 
     @Test
     public void testGetTables() {
-        assertEquals(0, _schNew.getTables(), "New schema has tables!");
-        assertEquals(1, _schOld.getTables(), "Old schema has wrong number of tables!");
+        assertEquals(0, _schNew.getTableList().size(), "New schema has tables!");
+        assertEquals(1, _schOld.getTableList().size(), "Old schema has wrong number of tables!");
     }
 
     @Test
     public void testGetTable_Int() {
-        for (int iTable = 0; iTable < _schOld.getTables(); iTable++) {
-            Table table = _schOld.getTable(iTable);
+        for (int iTable = 0; iTable < _schOld.getTableList().size(); iTable++) {
+            Table table = _schOld.getTableList().get(iTable);
             System.out.println(table.getMetaTable()
                                     .getName());
         }

@@ -24,8 +24,8 @@ public class TypeMapping extends Mapping {
     private TypeMapping(String sMappedTypeName, MetaType mt, int iMaxColumnNameLength) {
         _sMappedTypeName = sMappedTypeName;
         List<String> listAttributes = new ArrayList<String>();
-        for (int iAttribute = 0; iAttribute < mt.getMetaAttributes(); iAttribute++) {
-            MetaAttribute ma = mt.getMetaAttribute(iAttribute);
+        for (int iAttribute = 0; iAttribute < mt.getMetaAttributeList().size(); iAttribute++) {
+            MetaAttribute ma = mt.getMetaAttributeList().get(iAttribute);
             listAttributes.add(ma.getName());
         }
         _mapAttributes = getDisambiguated(listAttributes, iMaxColumnNameLength);

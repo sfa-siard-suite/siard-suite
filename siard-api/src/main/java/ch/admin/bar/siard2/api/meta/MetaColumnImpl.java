@@ -53,7 +53,7 @@ public class MetaColumnImpl
                 if (mt != null) {
                     CategoryType cat = mt.getCategoryType();
                     if (cat != CategoryType.DISTINCT) {
-                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributes(); i++)
+                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributeList().size(); i++)
                             createMetaField();
                     }
                 }
@@ -736,7 +736,7 @@ public class MetaColumnImpl
             String sName = getName() + "[" + iPosition + "]";
             if (getCardinality() < 0) {
                 MetaType mt = getMetaType();
-                MetaAttribute ma = mt.getMetaAttribute(iPosition - 1);
+                MetaAttribute ma = mt.getMetaAttributeList().get(iPosition - 1);
                 if (ma != null)
                     sName = ma.getName();
             }

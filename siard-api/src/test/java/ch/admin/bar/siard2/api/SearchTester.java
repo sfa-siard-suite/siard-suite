@@ -22,8 +22,8 @@ public class SearchTester {
         try {
             Archive archive = ArchiveImpl.newInstance();
             archive.open(_fileSAKILA);
-            Schema schema = archive.getSchema(0);
-            Table table = schema.getTable(0);
+            Schema schema = archive.getSchemaList().get(0);
+            Table table = schema.getTableList().get(0);
             TableRecordDispenser rd = table.openTableRecords();
             for (TableRecord tableRecord = rd.get(); tableRecord != null; tableRecord = rd.get()) {
                 System.out.print((rd.getPosition() - 1) + " (" + tableRecord.getRecord() + ")");
@@ -37,8 +37,8 @@ public class SearchTester {
 
             MetaTable mt = table.getMetaTable();
             List<MetaColumn> listColumns = new ArrayList<MetaColumn>();
-            for (int iColumn = 0; iColumn < mt.getMetaColumns(); iColumn++)
-                listColumns.add(mt.getMetaColumn(iColumn));
+            for (int iColumn = 0; iColumn < mt.getMetaColumnList().size(); iColumn++)
+                listColumns.add(mt.getMetaColumnList().get(iColumn));
             String sFindString = "William"; // "ZELLWEGER" //
             boolean bMatchCase = false; // true
             Search search = new SearchImpl();
@@ -65,10 +65,10 @@ public class SearchTester {
         try {
             Archive archive = ArchiveImpl.newInstance();
             archive.open(_fileAW);
-            Schema schema = archive.getSchema(2);
+            Schema schema = archive.getSchemaList().get(2);
             System.out.println("Schema: " + schema.getMetaSchema()
                                                   .getName());
-            Table table = schema.getTable(1);
+            Table table = schema.getTableList().get(1);
             MetaTable mt = table.getMetaTable();
             System.out.println("Table: " + mt.getName());
             TableRecordDispenser rd = table.openTableRecords();
@@ -83,8 +83,8 @@ public class SearchTester {
             rd.close();
 
             List<MetaColumn> listColumns = new ArrayList<MetaColumn>();
-            for (int iColumn = 0; iColumn < mt.getMetaColumns(); iColumn++)
-                listColumns.add(mt.getMetaColumn(iColumn));
+            for (int iColumn = 0; iColumn < mt.getMetaColumnList().size(); iColumn++)
+                listColumns.add(mt.getMetaColumnList().get(iColumn));
             String sFindString = "Michael";
             boolean bMatchCase = false; // true
             Search search = new SearchImpl();

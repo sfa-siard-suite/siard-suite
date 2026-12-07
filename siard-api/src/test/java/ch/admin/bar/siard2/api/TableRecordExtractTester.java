@@ -218,7 +218,7 @@ public class TableRecordExtractTester {
             throws IOException {
         Archive archive = ArchiveImpl.newInstance();
         archive.open(_fileSAKILA);
-        Schema schema = archive.getSchema(0);
+        Schema schema = archive.getSchemaList().get(0);
         Table table = schema.getTable("actor");
         TableRecordExtract rs = table.getTableRecordExtract();
         printRecordSet("", rs);

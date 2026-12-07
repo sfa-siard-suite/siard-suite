@@ -37,7 +37,7 @@ public class MetaSearchTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemas() == 0)
+            if (md.getMetaSchemaList().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
         } catch (IOException ie) {

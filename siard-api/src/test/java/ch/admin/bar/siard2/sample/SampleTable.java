@@ -41,9 +41,9 @@ public class SampleTable extends SampleColumn {
         printValue(sForeignKey + " update action", mfk.getUpdateAction());
         printValue(sForeignKey + " referenced schema", mfk.getReferencedSchema());
         printValue(sForeignKey + " referenced table", mfk.getReferencedTable());
-        for (int iReference = 0; iReference < mfk.getReferences(); iReference++) {
-            printValue(sForeignKey + " column[" + iReference + "]", mfk.getColumn(iReference));
-            printValue(sForeignKey + " referenced column[" + iReference + "]", mfk.getReferenced(iReference));
+        for (int iReference = 0; iReference < mfk.getColumnList().size(); iReference++) {
+            printValue(sForeignKey + " column[" + iReference + "]", mfk.getColumnList().get(iReference));
+            printValue(sForeignKey + " referenced column[" + iReference + "]", mfk.getReferencedList().get(iReference));
         }
         return iReturn;
     }
@@ -52,8 +52,8 @@ public class SampleTable extends SampleColumn {
         int iReturn = SampleArchive.iRETURN_OK;
         printValue(sUniqueKey + " name", muk.getName());
         printValue(sUniqueKey + " description", muk.getDescription());
-        for (int iColumn = 0; iColumn < muk.getColumns(); iColumn++)
-            printValue(sUniqueKey + " column[" + iColumn + "]", muk.getColumn(iColumn));
+        for (int iColumn = 0; iColumn < muk.getColumnList().size(); iColumn++)
+            printValue(sUniqueKey + " column[" + iColumn + "]", muk.getColumnList().get(iColumn));
         return iReturn;
     }
 
@@ -62,10 +62,10 @@ public class SampleTable extends SampleColumn {
         printValue("Table name", mt.getName());
         printValue("Table folder", mt.getFolder());
         printValue("Table description", mt.getDescription());
-        printValue("Table number of columns", String.valueOf(mt.getMetaColumns()));
-        for (int iColumn = 0; (iReturn == SampleArchive.iRETURN_OK) && (iColumn < mt.getMetaColumns()); iColumn++) {
+        printValue("Table number of columns", String.valueOf(mt.getMetaColumnList().size()));
+        for (int iColumn = 0; (iReturn == SampleArchive.iRETURN_OK) && (iColumn < mt.getMetaColumnList().size()); iColumn++) {
             String sColumn = "Column[" + iColumn;
-            MetaColumn mc = mt.getMetaColumn(iColumn);
+            MetaColumn mc = mt.getMetaColumnList().get(iColumn);
             iReturn = readColumn(mc, sColumn);
         }
         if (iReturn == SampleArchive.iRETURN_OK) {
@@ -73,21 +73,21 @@ public class SampleTable extends SampleColumn {
             if (muk != null)
                 iReturn = readUniqueKey(muk, "PKey");
         }
-        for (int iCandidateKey = 0; (iReturn == SampleArchive.iRETURN_OK) && (iCandidateKey < mt.getMetaCandidateKeys()); iCandidateKey++) {
+        for (int iCandidateKey = 0; (iReturn == SampleArchive.iRETURN_OK) && (iCandidateKey < mt.getMetaCandidateKeyList().size()); iCandidateKey++) {
             String sCandidateKey = "CKey[" + iCandidateKey + "]";
-            readUniqueKey(mt.getMetaCandidateKey(iCandidateKey), sCandidateKey);
+            readUniqueKey(mt.getMetaCandidateKeyList().get(iCandidateKey), sCandidateKey);
         }
-        for (int iForeignKey = 0; (iReturn == SampleArchive.iRETURN_OK) && (iForeignKey < mt.getMetaForeignKeys()); iForeignKey++) {
+        for (int iForeignKey = 0; (iReturn == SampleArchive.iRETURN_OK) && (iForeignKey < mt.getMetaForeignKeyList().size()); iForeignKey++) {
             String sForeignKey = "FKey[" + iForeignKey + "]";
-            readForeignKey(mt.getMetaForeignKey(iForeignKey), sForeignKey);
+            readForeignKey(mt.getMetaForeignKeyList().get(iForeignKey), sForeignKey);
         }
-        for (int iCheckConstraint = 0; (iReturn == SampleArchive.iRETURN_OK) && (iCheckConstraint < mt.getMetaCheckConstraints()); iCheckConstraint++) {
+        for (int iCheckConstraint = 0; (iReturn == SampleArchive.iRETURN_OK) && (iCheckConstraint < mt.getMetaCheckConstraintList().size()); iCheckConstraint++) {
             String sCheckConstraint = "Constraint[" + iCheckConstraint + "]";
-            readCheckConstraint(mt.getMetaCheckConstraint(iCheckConstraint), sCheckConstraint);
+            readCheckConstraint(mt.getMetaCheckConstraintList().get(iCheckConstraint), sCheckConstraint);
         }
-        for (int iTrigger = 0; (iReturn == SampleArchive.iRETURN_OK) && (iTrigger < mt.getMetaTriggers()); iTrigger++) {
+        for (int iTrigger = 0; (iReturn == SampleArchive.iRETURN_OK) && (iTrigger < mt.getMetaTriggerList().size()); iTrigger++) {
             String sTrigger = "Trigger[" + iTrigger + "]";
-            readTrigger(mt.getMetaTrigger(iTrigger), sTrigger);
+            readTrigger(mt.getMetaTriggerList().get(iTrigger), sTrigger);
         }
         return iReturn;
     }

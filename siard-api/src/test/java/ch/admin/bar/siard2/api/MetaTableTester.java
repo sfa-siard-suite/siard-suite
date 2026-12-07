@@ -61,7 +61,7 @@ public class MetaTableTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemas() == 0)
+            if (md.getMetaSchemaList().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
             if (_mtNew.getMetaColumn(_sTEST_COLUMN1_NAME) == null) {
@@ -136,7 +136,7 @@ public class MetaTableTester {
         assertEquals(_mtNew, mc4.getParentMetaTable(), "Wrong parent meta table of array column!");
         mc4.setType("VARCHAR(256)");
         mc4.setCardinality(4);
-        mc4.getMetaField(2); // 3 out of 4 array elements
+        mc4.getMetaFieldList().get(2); // 3 out of 4 array elements
 
         MetaColumn mc5 = _mtNew.createMetaColumn(_sTEST_UDTC_COLUMN);
         assertEquals(_mtNew, mc5.getParentMetaTable(), "Wrong parent meta table of udt column!");
@@ -158,8 +158,8 @@ public class MetaTableTester {
             assertSame(table, _mtNew.getTable(), "MetaTable create failed!");
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            schema = archive.getSchema(0);
-            table = schema.getTable(0);
+            schema = archive.getSchemaList().get(0);
+            table = schema.getTableList().get(0);
             _mtOld = table.getMetaTable();
             assertSame(table, _mtOld.getTable(), "MetaTable open failed!");
         } catch (IOException ie) {
@@ -217,11 +217,11 @@ public class MetaTableTester {
     @Test
     public void testGetMetaColumns() {
         try {
-            assertEquals(0, _mtNew.getMetaColumns(), "New table column meta data!");
+            assertEquals(0, _mtNew.getMetaColumnList().size(), "New table column meta data!");
             createComplexColumns();
-            assertEquals(5, _mtNew.getMetaColumns(), "New table has wrong number of column meta data!");
-            System.out.println(_mtOld.getMetaColumns());
-            assertEquals(30, _mtOld.getMetaColumns(), "Old table has wrong number of column meta data!");
+            assertEquals(5, _mtNew.getMetaColumnList().size(), "New table has wrong number of column meta data!");
+            System.out.println(_mtOld.getMetaColumnList().size());
+            assertEquals(30, _mtOld.getMetaColumnList().size(), "Old table has wrong number of column meta data!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -231,19 +231,19 @@ public class MetaTableTester {
     public void testGetMetaColumn_Int() {
         try {
             createComplexColumns(); // has already tested createMetaColumn() ...
-            assertNull(_mtNew.getMetaColumn(2)
+            assertNull(_mtNew.getMetaColumnList().get(2)
                                                                           .getType(), "Column of type row must not have PreType!");
-            assertEquals(_sTEST_UDTS_COLUMN, _mtNew.getMetaColumn(2)
+            assertEquals(_sTEST_UDTS_COLUMN, _mtNew.getMetaColumnList().get(2)
                                                                                                              .getName(), "Wrong column name of new column of type row retrieved!");
-            assertEquals(_sTEST_UDTS_TYPE, _mtNew.getMetaColumn(2)
+            assertEquals(_sTEST_UDTS_TYPE, _mtNew.getMetaColumnList().get(2)
                                                                                                            .getTypeName(), "Wrong column type of new column of type row retrieved!");
-            System.out.println(_mtOld.getMetaColumn(22)
+            System.out.println(_mtOld.getMetaColumnList().get(22)
                                      .getName());
-            assertEquals("CREAL", _mtOld.getMetaColumn(22)
+            assertEquals("CREAL", _mtOld.getMetaColumnList().get(22)
                                                                                      .getName(), "Wrong column name of old table retrieved!");
-            System.out.println(_mtOld.getMetaColumn(22)
+            System.out.println(_mtOld.getMetaColumnList().get(22)
                                      .getType());
-            assertEquals("REAL", _mtOld.getMetaColumn(22)
+            assertEquals("REAL", _mtOld.getMetaColumnList().get(22)
                                                                                    .getType(), "Wrong column type of old table retrievd!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -275,24 +275,24 @@ public class MetaTableTester {
             MetaUniqueKey mpk = _mtNew.createMetaPrimaryKey(_sTEST_PRIMARY_KEY_NAME);
             assertSame(_mtNew, mpk.getParentMetaTable(), "Error in primary key!");
             assertEquals(_sTEST_PRIMARY_KEY_NAME, mpk.getName(), "Wrong primary key name!");
-            assertEquals(0, mpk.getColumns(), "Wrong number of primary key columns!");
+            assertEquals(0, mpk.getColumnList().size(), "Wrong number of primary key columns!");
             assertFalse(mpk.isValid(), "Invalid primary key is valid!");
             String sDescription = "Description";
             mpk.setDescription(sDescription);
             assertEquals(sDescription, mpk.getDescription(), "Wrong primary key description!");
             mpk.addColumn(_sTEST_COLUMN1_NAME);
             assertTrue(mpk.isValid(), "Valid primary key is invalid!");
-            assertEquals(1, mpk.getColumns(), "Wrong number of primary key columns!");
-            assertEquals(_sTEST_COLUMN1_NAME, mpk.getColumn(0), "Erroneous primary key column!");
+            assertEquals(1, mpk.getColumnList().size(), "Wrong number of primary key columns!");
+            assertEquals(_sTEST_COLUMN1_NAME, mpk.getColumnList().get(0), "Erroneous primary key column!");
 
             assertNotNull(_mtOld.getMetaPrimaryKey(), "Old table has no primary key!");
             mpk = _mtOld.getMetaPrimaryKey();
             assertSame(_mtOld, mpk.getParentMetaTable(), "Error in primary key!");
             assertEquals("TABLETEST2PK", mpk.getName(), "Wrong primary key name!");
             assertTrue(mpk.isValid(), "Valid primary key is invalid!");
-            assertEquals(2, mpk.getColumns(), "Wrong number of primary key columns!");
-            assertEquals("CCHARACTER", mpk.getColumn(0), "Erroneous primary key column 0!");
-            assertEquals("CINTEGER", mpk.getColumn(1), "Erroneous primary key column 1!");
+            assertEquals(2, mpk.getColumnList().size(), "Wrong number of primary key columns!");
+            assertEquals("CCHARACTER", mpk.getColumnList().get(0), "Erroneous primary key column 0!");
+            assertEquals("CINTEGER", mpk.getColumnList().get(1), "Erroneous primary key column 1!");
             mpk.setDescription(sDescription);
             assertEquals(sDescription, mpk.getDescription(), "Wrong primary key description!");
         } catch (IOException ie) {
@@ -303,12 +303,12 @@ public class MetaTableTester {
     @Test
     public void testForeignKeys() {
         try {
-            assertEquals(0, _mtNew.getMetaForeignKeys(), "New table already has foreign keys!");
+            assertEquals(0, _mtNew.getMetaForeignKeyList().size(), "New table already has foreign keys!");
             createComplexColumns();
             MetaForeignKey mfk = _mtNew.createMetaForeignKey(_sTEST_FOREIGN_KEY_NAME);
             assertSame(_mtNew, mfk.getParentMetaTable(), "Error in foreign key!");
             assertEquals(_sTEST_FOREIGN_KEY_NAME, mfk.getName(), "Wrong foreign key name!");
-            assertEquals(0, mfk.getReferences(), "Wrong number of foreign key references!");
+            assertEquals(0, mfk.getColumnList().size(), "Wrong number of foreign key references!");
             assertFalse(mfk.isValid(), "Invalid foreign key is valid!");
 
             String sReferencedTable = "TESTTABLEREFERENCED";
@@ -361,11 +361,11 @@ public class MetaTableTester {
             String sReferenced = "TESTCOLUMNREFERENCED";
             mfk.addReference(_sTEST_COLUMN1_NAME, sReferenced);
             assertTrue(mfk.isValid(), "Valid foreign key is invalid!");
-            assertEquals(1, mfk.getReferences(), "Wrong number of foreign key references!");
-            assertEquals(_sTEST_COLUMN1_NAME, mfk.getColumn(0), "Erroneous foreign key column!");
-            assertEquals(sReferenced, mfk.getReferenced(0), "Erroneous foreign key referenced column!");
+            assertEquals(1, mfk.getColumnList().size(), "Wrong number of foreign key references!");
+            assertEquals(_sTEST_COLUMN1_NAME, mfk.getColumnList().get(0), "Erroneous foreign key column!");
+            assertEquals(sReferenced, mfk.getReferencedList().get(0), "Erroneous foreign key referenced column!");
 
-            assertEquals(0, _mtOld.getMetaForeignKeys(), "Old table has foreign keys!");
+            assertEquals(0, _mtOld.getMetaForeignKeyList().size(), "Old table has foreign keys!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -374,22 +374,22 @@ public class MetaTableTester {
     @Test
     public void testUniqueKeys() {
         try {
-            assertEquals(0, _mtNew.getMetaCandidateKeys(), "New table already has candidate keys!");
+            assertEquals(0, _mtNew.getMetaCandidateKeyList().size(), "New table already has candidate keys!");
             createComplexColumns();
             MetaUniqueKey muk = _mtNew.createMetaCandidateKey(_sTEST_CANDIDATE_KEY_NAME);
             assertSame(_mtNew, muk.getParentMetaTable(), "Error in unique key!");
             assertEquals(_sTEST_CANDIDATE_KEY_NAME, muk.getName(), "Wrong unique key name!");
-            assertEquals(0, muk.getColumns(), "Wrong number of unique key columns!");
+            assertEquals(0, muk.getColumnList().size(), "Wrong number of unique key columns!");
             assertFalse(muk.isValid(), "Invalid unique key is valid!");
             String sDescription = "Description";
             muk.setDescription(sDescription);
             assertEquals(sDescription, muk.getDescription(), "Wrong unique key description!");
             muk.addColumn(_sTEST_COLUMN1_NAME);
             assertTrue(muk.isValid(), "Valid unique key is invalid!");
-            assertEquals(1, muk.getColumns(), "Wrong number of unique key columns!");
-            assertEquals(_sTEST_COLUMN1_NAME, muk.getColumn(0), "Erroneous unique key column!");
+            assertEquals(1, muk.getColumnList().size(), "Wrong number of unique key columns!");
+            assertEquals(_sTEST_COLUMN1_NAME, muk.getColumnList().get(0), "Erroneous unique key column!");
 
-            assertEquals(0, _mtOld.getMetaCandidateKeys(), "Old table has candidate keys!");
+            assertEquals(0, _mtOld.getMetaCandidateKeyList().size(), "Old table has candidate keys!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -398,7 +398,7 @@ public class MetaTableTester {
     @Test
     public void testCheckConstraints() {
         try {
-            assertEquals(0, _mtNew.getMetaCheckConstraints(), "New table already has check contraints!");
+            assertEquals(0, _mtNew.getMetaCheckConstraintList().size(), "New table already has check contraints!");
             MetaCheckConstraint mcc = _mtNew.createMetaCheckConstraint(_sTEST_CHECK_CONSTRAINT_NAME);
             assertSame(_mtNew, mcc.getParentMetaTable(), "Error in check constraint!");
             assertEquals(_sTEST_CHECK_CONSTRAINT_NAME, mcc.getName(), "Wrong check constraint name!");
@@ -411,7 +411,7 @@ public class MetaTableTester {
             mcc.setDescription(sDescription);
             assertEquals(sDescription, mcc.getDescription(), "Wrong check constraint description!");
 
-            assertEquals(0, _mtOld.getMetaCheckConstraints(), "Old table has check constraints!");
+            assertEquals(0, _mtOld.getMetaCheckConstraintList().size(), "Old table has check constraints!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -420,7 +420,7 @@ public class MetaTableTester {
     @Test
     public void testTriggers() {
         try {
-            assertEquals(0, _mtNew.getMetaTriggers(), "New table already has triggers!");
+            assertEquals(0, _mtNew.getMetaTriggerList().size(), "New table already has triggers!");
             MetaTrigger mt = _mtNew.createMetaTrigger(_sTEST_TRIGGER_NAME);
             assertSame(_mtNew, mt.getParentMetaTable(), "Error in trigger!");
             assertEquals(_sTEST_TRIGGER_NAME, mt.getName(), "Wrong trigger name!");
@@ -452,7 +452,7 @@ public class MetaTableTester {
             mt.setDescription(sDescription);
             assertEquals(sDescription, mt.getDescription(), "Wrong check constraint description!");
 
-            assertEquals(0, _mtOld.getMetaTriggers(), "Old table has triggers!");
+            assertEquals(0, _mtOld.getMetaTriggerList().size(), "Old table has triggers!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -479,7 +479,7 @@ public class MetaTableTester {
     @Test
     public void testGetColumnNames() {
         try {
-            assertEquals(0, _mtNew.getMetaColumns(), "New table column meta data!");
+            assertEquals(0, _mtNew.getMetaColumnList().size(), "New table column meta data!");
             createComplexColumns();
             checkColumnNames(true, true);
             System.out.println();
@@ -516,7 +516,7 @@ public class MetaTableTester {
     @Test
     public void testGetType() {
         try {
-            assertEquals(0, _mtNew.getMetaColumns(), "New table column meta data!");
+            assertEquals(0, _mtNew.getMetaColumnList().size(), "New table column meta data!");
             createComplexColumns();
             checkGetType(true, true);
             System.out.println();

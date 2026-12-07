@@ -116,16 +116,16 @@ public class MetaRoutineTester {
 
     @Test
     public void testGetMetaParameters() {
-        assertEquals(0, _mrNew.getMetaParameters(), "Parameters must initially be 0!");
+        assertEquals(0, _mrNew.getMetaParameterList().size(), "Parameters must initially be 0!");
         try {
             Archive archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_SAMPLE);
             MetaData md = archive.getMetaData();
-            MetaSchema ms = md.getMetaSchema(0);
-            assertEquals(2, ms.getMetaRoutines(), "Wrong number of meta routines!");
-            MetaRoutine mr = ms.getMetaRoutine(1);
+            MetaSchema ms = md.getMetaSchemaList().get(0);
+            assertEquals(2, ms.getMetaRoutineList().size(), "Wrong number of meta routines!");
+            MetaRoutine mr = ms.getMetaRoutineList().get(1);
             assertEquals("compare", mr.getName(), "Wrong routine!");
-            assertEquals(2, mr.getMetaParameters(), "Wrong number of meta parameters!");
+            assertEquals(2, mr.getMetaParameterList().size(), "Wrong number of meta parameters!");
             archive.close();
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -136,8 +136,8 @@ public class MetaRoutineTester {
     public void testCreateMetaParameter() {
         try {
             _mrNew.createMetaParameter(_sTEST_PARAMETER_NAME);
-            assertEquals(1, _mrNew.getMetaParameters(), "Invalid number of parameters!");
-            MetaParameter mp = _mrNew.getMetaParameter(0);
+            assertEquals(1, _mrNew.getMetaParameterList().size(), "Invalid number of parameters!");
+            MetaParameter mp = _mrNew.getMetaParameterList().get(0);
             assertEquals(_sTEST_PARAMETER_NAME, mp.getName(), "Invalid name!");
             mp = _mrNew.getMetaParameter(_sTEST_PARAMETER_NAME);
             assertEquals(_sTEST_PARAMETER_NAME, mp.getName(), "Invalid name!");

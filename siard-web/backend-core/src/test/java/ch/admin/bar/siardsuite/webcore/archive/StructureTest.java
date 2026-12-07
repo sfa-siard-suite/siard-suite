@@ -166,7 +166,7 @@ class StructureTest {
         Archive reference = ArchiveImpl.newInstance();
         reference.openReadOnly(fixture("sample.siard").toFile());
         try {
-            for (MetaColumn column : reference.getSchema(0).getTable(0).getMetaTable().getMetaColumnList()) {
+            for (MetaColumn column : reference.getSchemaList().get(0).getTableList().get(0).getMetaTable().getMetaColumnList()) {
                 expected.add(column.getName());
             }
         } finally {

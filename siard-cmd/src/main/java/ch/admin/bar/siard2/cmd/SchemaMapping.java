@@ -47,22 +47,22 @@ public class SchemaMapping extends Mapping {
             throws IOException {
         _sMappedSchemaName = sMappedSchemaName;
         List<String> listTypes = new ArrayList<String>();
-        for (int iType = 0; iType < ms.getMetaTypes(); iType++)
-            listTypes.add(ms.getMetaType(iType)
+        for (int iType = 0; iType < ms.getMetaTypeList().size(); iType++)
+            listTypes.add(ms.getMetaTypeList().get(iType)
                             .getName());
         Map<String, String> mapTypes = getDisambiguated(listTypes, iMaxTableNameLength);
-        for (int iType = 0; iType < ms.getMetaTypes(); iType++) {
-            MetaType mt = ms.getMetaType(iType);
+        for (int iType = 0; iType < ms.getMetaTypeList().size(); iType++) {
+            MetaType mt = ms.getMetaTypeList().get(iType);
             _mapTypes.put(mt.getName(),
                           TypeMapping.newInstance(mapTypes.get(mt.getName()), mt, iMaxColumnNameLength));
         }
         List<String> listTables = new ArrayList<String>();
-        for (int iTable = 0; iTable < ms.getMetaTables(); iTable++)
-            listTables.add(ms.getMetaTable(iTable)
+        for (int iTable = 0; iTable < ms.getMetaTableList().size(); iTable++)
+            listTables.add(ms.getMetaTableList().get(iTable)
                              .getName());
         Map<String, String> mapTables = getDisambiguated(listTables, iMaxTableNameLength);
-        for (int iTable = 0; iTable < ms.getMetaTables(); iTable++) {
-            MetaTable mt = ms.getMetaTable(iTable);
+        for (int iTable = 0; iTable < ms.getMetaTableList().size(); iTable++) {
+            MetaTable mt = ms.getMetaTableList().get(iTable);
             _mapTables.put(mt.getName(),
                            TableMapping.newInstance(bSupportsArrays, bSupportsUdts,
                                                     mapTables.get(mt.getName()), mt, iMaxColumnNameLength));

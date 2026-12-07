@@ -147,7 +147,7 @@ public class TableImpl
         elParent.appendChild(elElement);
         elElement.setAttribute("name", sTag);
         int iPreType = mv.getPreType();
-        if ((iPreType != Types.NULL) && (mv.getMetaFields() == 0)) {
+        if ((iPreType != Types.NULL) && (mv.getMetaFieldList().size() == 0)) {
             boolean bShort = (mv.getMaxLength() <= getArchiveImpl().getMaxInlineSize());
             String sXmlType = null;
             switch (iPreType) {
@@ -238,8 +238,8 @@ public class TableImpl
             Element elSequence = doc.createElementNS(elComplexType.getNamespaceURI(), "xs:sequence");
             elComplexType.appendChild(elSequence);
 
-            for (int iField = 0; iField < mv.getMetaFields(); iField++) {
-                MetaValue mvField = mv.getMetaField(iField);
+            for (int iField = 0; iField < mv.getMetaFieldList().size(); iField++) {
+                MetaValue mvField = mv.getMetaFieldList().get(iField);
                 String sTagField = null;
                 if (mv.getCardinality() > 0)
                     sTagField = CellImpl.getElementTag(iField);
@@ -268,7 +268,7 @@ public class TableImpl
             for (int iRead = is.read(buf); iRead != -1; iRead = is.read(buf))
                 osXsd.write(buf, 0, iRead);
             is.close();
-        } else if (getMetaTable().getMetaColumns() > 0) {
+        } else if (getMetaTable().getMetaColumnList().size() > 0) {
             try {
                 /* read table template into DOM */
                 InputStream isXsdTable = ArchiveImpl.class.getResourceAsStream(Archive.sSIARD2_GENERIC_TABLE_XSD_RESOURCE);
@@ -278,8 +278,8 @@ public class TableImpl
                                              .item(0);
                 Element elSequence = (Element) elAny.getParentNode();
                 XU.clearElement(elSequence);
-                for (int iColumn = 0; iColumn < getMetaTable().getMetaColumns(); iColumn++) {
-                    MetaColumn mc = getMetaTable().getMetaColumn(iColumn);
+                for (int iColumn = 0; iColumn < getMetaTable().getMetaColumnList().size(); iColumn++) {
+                    MetaColumn mc = getMetaTable().getMetaColumnList().get(iColumn);
                     String sTag = CellImpl.getColumnTag(iColumn);
                     addElement(elSequence, sTag, mc, mc.isNullable());
                 }
@@ -316,7 +316,7 @@ public class TableImpl
     @Override
     public boolean isValid() {
         boolean bValid = getMetaTable().isValid();
-        if (bValid && (getMetaTable().getMetaColumns() == 0))
+        if (bValid && (getMetaTable().getMetaColumnList().size() == 0))
             bValid = false;
         TableRecordDispenser rd = null;
         try {

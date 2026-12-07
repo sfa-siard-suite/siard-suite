@@ -156,7 +156,7 @@ public class SchemaImpl
      */
     @Override
     public int getTables() {
-        return getMetaSchema().getMetaTables();
+        return getMetaSchema().getMetaTableList().size();
     }
 
     /**
@@ -165,7 +165,7 @@ public class SchemaImpl
     @Override
     public Table getTable(int iTable) {
         Table table = null;
-        MetaTable mt = getMetaSchema().getMetaTable(iTable);
+        MetaTable mt = getMetaSchema().getMetaTableList().get(iTable);
         if (mt != null)
             table = getTable(mt.getName());
         return table;

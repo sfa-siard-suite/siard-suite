@@ -43,7 +43,7 @@ public class MetaDataTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemas() == 0)
+            if (md.getMetaSchemaList().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
         } catch (IOException ie) {
@@ -290,14 +290,14 @@ public class MetaDataTester {
 
     @Test
     public void testGetMetaSchemas() {
-        assertEquals(0, _mdNew.getMetaSchemas(), "New archive has schema meta data!");
-        assertEquals(1, _mdOld.getMetaSchemas(), "Old archive has wrong number of schema meta data!");
+        assertEquals(0, _mdNew.getMetaSchemaList().size(), "New archive has schema meta data!");
+        assertEquals(1, _mdOld.getMetaSchemaList().size(), "Old archive has wrong number of schema meta data!");
     }
 
     @Test
     public void testGetMetaSchema_Int() {
-        for (int iSchema = 0; iSchema < _mdOld.getMetaSchemas(); iSchema++) {
-            MetaSchema ms = _mdOld.getMetaSchema(iSchema);
+        for (int iSchema = 0; iSchema < _mdOld.getMetaSchemaList().size(); iSchema++) {
+            MetaSchema ms = _mdOld.getMetaSchemaList().get(iSchema);
             assertEquals(SchemaImpl._sSCHEMA_FOLDER_PREFIX + iSchema, ms.getFolder(), "Invalid schema folder!");
 
         }
@@ -315,15 +315,15 @@ public class MetaDataTester {
 
     @Test
     public void testGetMetaUsers() {
-        assertEquals(0, _mdNew.getMetaUsers(), "New archive has user meta data!");
-        System.out.println(_mdOld.getMetaUsers());
-        assertEquals(2, _mdOld.getMetaUsers(), "Old archive has wrong number of user meta data!");
+        assertEquals(0, _mdNew.getMetaUserList().size(), "New archive has user meta data!");
+        System.out.println(_mdOld.getMetaUserList().size());
+        assertEquals(2, _mdOld.getMetaUserList().size(), "Old archive has wrong number of user meta data!");
     }
 
     @Test
     public void testGetMetaUser_Int() {
-        for (int iUser = 0; iUser < _mdOld.getMetaUsers(); iUser++) {
-            MetaUser mu = _mdOld.getMetaUser(iUser);
+        for (int iUser = 0; iUser < _mdOld.getMetaUserList().size(); iUser++) {
+            MetaUser mu = _mdOld.getMetaUserList().get(iUser);
             assertSame(_mdOld, mu.getParentMetaData(), "Invalid parent meta data of user meta data!");
             System.out.println(mu.getName());
         }
@@ -344,8 +344,8 @@ public class MetaDataTester {
         try {
             String sName = "METAUSER";
             _mdNew.createMetaUser(sName);
-            assertEquals(1, _mdNew.getMetaUsers(), "Wrong number of user meta data!");
-            MetaUser mu = _mdNew.getMetaUser(0);
+            assertEquals(1, _mdNew.getMetaUserList().size(), "Wrong number of user meta data!");
+            MetaUser mu = _mdNew.getMetaUserList().get(0);
             assertEquals(sName, mu.getName(), "Wrong user name");
             assertSame(_mdNew, mu.getParentMetaData(), "Invalid parent meta data of user meta data!");
             try {
@@ -361,15 +361,15 @@ public class MetaDataTester {
 
     @Test
     public void testGetMetaRoles() {
-        assertEquals(0, _mdNew.getMetaRoles(), "New archive has role meta data!");
-        System.out.println(_mdOld.getMetaRoles());
-        assertEquals(1, _mdOld.getMetaRoles(), "Old archive has wrong number of role meta data!");
+        assertEquals(0, _mdNew.getMetaRoleList().size(), "New archive has role meta data!");
+        System.out.println(_mdOld.getMetaRoleList().size());
+        assertEquals(1, _mdOld.getMetaRoleList().size(), "Old archive has wrong number of role meta data!");
     }
 
     @Test
     public void testGetMetaRole_Int() {
-        for (int iRole = 0; iRole < _mdOld.getMetaRoles(); iRole++) {
-            MetaRole mr = _mdOld.getMetaRole(iRole);
+        for (int iRole = 0; iRole < _mdOld.getMetaRoleList().size(); iRole++) {
+            MetaRole mr = _mdOld.getMetaRoleList().get(iRole);
             assertSame(_mdOld, mr.getParentMetaData(), "Invalid parent meta data of role meta data!");
             System.out.println(mr.getName() + "/" + mr.getAdmin() + ".");
         }
@@ -392,8 +392,8 @@ public class MetaDataTester {
             String sName = "METAROLE";
             String sAdmin = "ROLEADMIN";
             _mdNew.createMetaRole(sName, sAdmin);
-            assertEquals(1, _mdNew.getMetaRoles(), "Wrong number of role meta data!");
-            MetaRole mr = _mdNew.getMetaRole(0);
+            assertEquals(1, _mdNew.getMetaRoleList().size(), "Wrong number of role meta data!");
+            MetaRole mr = _mdNew.getMetaRoleList().get(0);
             assertEquals(sName, mr.getName(), "Wrong role name");
             assertEquals(sAdmin, mr.getAdmin(), "Wrong role admin");
             assertSame(_mdNew, mr.getParentMetaData(), "Invalid parent meta data of role meta data!");
@@ -410,15 +410,15 @@ public class MetaDataTester {
 
     @Test
     public void testGetMetaPrivileges() {
-        assertEquals(0, _mdNew.getMetaPrivileges(), "New archive has privilege meta data!");
-        System.out.println(_mdOld.getMetaPrivileges());
-        assertEquals(5, _mdOld.getMetaPrivileges(), "Old archive has wrong number of privilege meta data!");
+        assertEquals(0, _mdNew.getMetaPrivilegeList().size(), "New archive has privilege meta data!");
+        System.out.println(_mdOld.getMetaPrivilegeList().size());
+        assertEquals(5, _mdOld.getMetaPrivilegeList().size(), "Old archive has wrong number of privilege meta data!");
     }
 
     @Test
     public void testGetMetaPrivilege_Int() {
-        for (int iPrivilege = 0; iPrivilege < _mdOld.getMetaPrivileges(); iPrivilege++) {
-            MetaPrivilege mp = _mdOld.getMetaPrivilege(iPrivilege);
+        for (int iPrivilege = 0; iPrivilege < _mdOld.getMetaPrivilegeList().size(); iPrivilege++) {
+            MetaPrivilege mp = _mdOld.getMetaPrivilegeList().get(iPrivilege);
             assertSame(_mdOld, mp.getParentMetaData(), "Invalid parent meta data of privilege meta data!");
             System.out.println(mp.getType() + "/" + mp.getObject() + "/" + mp.getGrantor() + "/" + mp.getGrantee());
         }
@@ -449,8 +449,8 @@ public class MetaDataTester {
             String sGrantor = "PRIVGRANTOR";
             String sGrantee = "PRIVGRANTEE";
             _mdNew.createMetaPrivilege(sType, sObject, sGrantor, sGrantee);
-            assertEquals(1, _mdNew.getMetaPrivileges(), "Wrong number of privilege meta data!");
-            MetaPrivilege mp = _mdNew.getMetaPrivilege(0);
+            assertEquals(1, _mdNew.getMetaPrivilegeList().size(), "Wrong number of privilege meta data!");
+            MetaPrivilege mp = _mdNew.getMetaPrivilegeList().get(0);
             assertEquals(sType, mp.getType(), "Wrong privilege type");
             assertEquals(sObject, mp.getObject(), "Wrong privilege object");
             assertEquals(sGrantor, mp.getGrantor(), "Wrong privilege grantor");

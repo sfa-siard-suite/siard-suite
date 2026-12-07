@@ -46,7 +46,7 @@ public class MetaFieldImpl
                 if (mt != null) {
                     CategoryType cat = mt.getCategoryType();
                     if (cat != CategoryType.DISTINCT) {
-                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributes(); i++)
+                        for (int i = _mapMetaFields.size(); i < mt.getMetaAttributeList().size(); i++)
                             createMetaField();
                     }
                 }
@@ -161,7 +161,7 @@ public class MetaFieldImpl
         else // else it comes from the parent attribute
             mtParent = mfParent.getMetaType();
         if (mtParent != null)
-            ma = mtParent.getMetaAttribute(getPosition() - 1);
+            ma = mtParent.getMetaAttributeList().get(getPosition() - 1);
         return ma;
     }
 
@@ -688,7 +688,7 @@ public class MetaFieldImpl
             String sName = getName() + "[" + iPosition + "]";
             if (getCardinality() < 0) {
                 MetaType mt = getMetaType();
-                MetaAttribute ma = mt.getMetaAttribute(iPosition - 1);
+                MetaAttribute ma = mt.getMetaAttributeList().get(iPosition - 1);
                 sName = ma.getName();
             }
             ft.setName(XU.toXml(sName));

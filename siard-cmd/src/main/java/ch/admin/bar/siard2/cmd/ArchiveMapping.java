@@ -22,8 +22,8 @@ public class ArchiveMapping {
                            Map<String, String> mapSchemas, MetaData md,
                            int iMaxTableNameLength, int iMaxColumnNameLength)
             throws IOException {
-        for (int iSchema = 0; iSchema < md.getMetaSchemas(); iSchema++) {
-            MetaSchema ms = md.getMetaSchema(iSchema);
+        for (int iSchema = 0; iSchema < md.getMetaSchemaList().size(); iSchema++) {
+            MetaSchema ms = md.getMetaSchemaList().get(iSchema);
             String sMappedSchemaName = mapSchemas.get(ms.getName());
             if (sMappedSchemaName == null)
                 sMappedSchemaName = ms.getName();

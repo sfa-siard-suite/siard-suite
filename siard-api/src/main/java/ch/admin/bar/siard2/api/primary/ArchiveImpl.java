@@ -604,7 +604,7 @@ public class ArchiveImpl
      */
     @Override
     public int getSchemas() {
-        return getMetaData().getMetaSchemas();
+        return getMetaData().getMetaSchemaList().size();
     }
 
     /**
@@ -613,7 +613,7 @@ public class ArchiveImpl
     @Override
     public Schema getSchema(int iSchema) {
         Schema schema = null;
-        MetaSchema ms = getMetaData().getMetaSchema(iSchema);
+        MetaSchema ms = getMetaData().getMetaSchemaList().get(iSchema);
         if (ms != null) // can happen on Archive.open()
         {
             String sName = ms.getName();

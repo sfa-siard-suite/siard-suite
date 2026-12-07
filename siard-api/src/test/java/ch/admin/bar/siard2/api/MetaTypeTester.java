@@ -164,7 +164,7 @@ public class MetaTypeTester {
 
     @Test
     public void testGetMetaAttributes() {
-        assertEquals(0, _mtNew.getMetaAttributes(), "Attributes must initially be 0!");
+        assertEquals(0, _mtNew.getMetaAttributeList().size(), "Attributes must initially be 0!");
     }
 
     @Test
@@ -178,8 +178,8 @@ public class MetaTypeTester {
         try {
             _mtNew.setCategory("udt");
             _mtNew.createMetaAttribute(_sTEST_ATTRIBUTE_NAME);
-            assertEquals(1, _mtNew.getMetaAttributes(), "Invalid number of attributes!");
-            MetaAttribute ma = _mtNew.getMetaAttribute(0);
+            assertEquals(1, _mtNew.getMetaAttributeList().size(), "Invalid number of attributes!");
+            MetaAttribute ma = _mtNew.getMetaAttributeList().get(0);
             assertEquals(_sTEST_ATTRIBUTE_NAME, ma.getName(), "Invalid name!");
             ma = _mtNew.getMetaAttribute(_sTEST_ATTRIBUTE_NAME);
             assertEquals(_sTEST_ATTRIBUTE_NAME, ma.getName(), "Invalid name!");
