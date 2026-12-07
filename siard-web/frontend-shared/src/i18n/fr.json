@@ -91,6 +91,109 @@
         "grantee": "Bénéficiaire",
         "option": "Option"
       }
+    },
+    "structure": {
+      "types": "Types ({{count}})",
+      "tables": "Tableaux ({{count}})",
+      "routines": "Routines ({{count}})",
+      "views": "Vues ({{count}})",
+      "attributes": "Attributs ({{count}})",
+      "parameters": "Paramètres ({{count}})",
+      "toggle": "Afficher ou masquer {{name}}"
+    },
+    "types": {
+      "title": "Types",
+      "column": {
+        "name": "Nom",
+        "category": "Catégorie",
+        "instantiable": "Instanciable",
+        "final": "Final",
+        "base": "Type de base",
+        "description": "Description"
+      }
+    },
+    "type": {
+      "attributes": "Attributs",
+      "field": {
+        "name": "Nom du type",
+        "category": "Catégorie du type",
+        "instantiable": "Instanciable",
+        "final": "Final",
+        "base": "Type de base",
+        "description": "Description du type"
+      }
+    },
+    "attribute": {
+      "column": {
+        "name": "Nom de l'attribut",
+        "type": "Type d'attribut",
+        "cardinality": "Cardinalité"
+      },
+      "field": {
+        "name": "Nom de l'attribut",
+        "position": "Position de l'attribut",
+        "type": "Type de données SQL de l'attribut",
+        "typeSchema": "Schéma du type UDT d'attribut",
+        "typeName": "Nom du type UDT d'attribut",
+        "typeOriginal": "Type de données original de l'attribut",
+        "nullable": "Valeur indéfinie autorisée pour l'attribut",
+        "defaultValue": "Valeur standard pour l'attribut",
+        "cardinality": "Cardinalité de l'attribut du tableau",
+        "description": "Description de l'attribut"
+      }
+    },
+    "routines": {
+      "title": "Routines",
+      "column": {
+        "row": "Ligne",
+        "name": "Nom de la routine",
+        "specificName": "Nom spécifique",
+        "characteristics": "Caractéristique",
+        "returnType": "Type de restitution",
+        "parameterCount": "Paramètres"
+      }
+    },
+    "routine": {
+      "parameters": "Paramètres",
+      "field": {
+        "name": "Nom de la routine",
+        "specificName": "Nom spécifique",
+        "source": "Code source de la routine",
+        "body": "Contenu de la routine (standard SQL)",
+        "characteristics": "Caractéristique de la routine",
+        "returnType": "Type de restitution de la routine",
+        "description": "Description de la routine"
+      }
+    },
+    "parameter": {
+      "column": {
+        "position": "Position",
+        "name": "Nom du paramètre",
+        "mode": "Mode du paramètre",
+        "type": "Type de paramètre",
+        "cardinality": "Cardinalité"
+      },
+      "field": {
+        "name": "Nom du paramètre",
+        "position": "Position du paramètre",
+        "mode": "Mode du paramètre",
+        "type": "Type de données SQL du paramètre",
+        "typeSchema": "Schéma du type UDT de paramètre",
+        "typeName": "Nom du type UDT de paramètre",
+        "typeOriginal": "Type de données original du paramètre",
+        "cardinality": "Cardinalité du paramètre du tableau",
+        "description": "Description du paramètre"
+      }
+    },
+    "boolean": {
+      "true": "Oui",
+      "false": "Non"
+    },
+    "schema": {
+      "field": {
+        "name": "Nom du schéma",
+        "description": "Description du schéma"
+      }
     }
   },
   "archiveWizard": {

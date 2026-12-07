@@ -23,3 +23,12 @@ export function PaneTitle({ children }: { children: ReactNode }) {
     </Typography>
   );
 }
+
+/** A heading for a grid below a page's fields, e.g. "Attributes". */
+export function SectionTitle({ children }: { children: string }) {
+  return (
+    <Typography variant="subtitle1" component="h3" sx={{ mt: 4, mb: 1 }}>
+      {children}
+    </Typography>
+  );
+}

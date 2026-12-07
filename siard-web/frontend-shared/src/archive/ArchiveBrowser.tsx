@@ -12,8 +12,10 @@ import {
 import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
 import { ArchiveMetadataView } from "./ArchiveMetadataView";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
+import { ParameterView, RoutinesView, RoutineView } from "./RoutineViews";
 import { StructureTree } from "./StructureTree";
 import { TableView } from "./TableView";
+import { AttributeView, TypesView, TypeView } from "./TypeViews";
 import { ViewView } from "./ViewView";
 
 export interface ArchiveBrowserProps {
@@ -110,6 +112,42 @@ function Browser({ archiveId }: { archiveId: string }) {
           <Route
             path="schemas/:s/views/:v"
             element={<ViewView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas/:s/types"
+            element={<TypesView archiveId={archiveId} />}
+          />
+          {/* the "Attributes (n)" node shows its type's page */}
+          {["schemas/:s/types/:t", "schemas/:s/types/:t/attributes"].map(
+            (path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<TypeView archiveId={archiveId} />}
+              />
+            ),
+          )}
+          <Route
+            path="schemas/:s/types/:t/attributes/:a"
+            element={<AttributeView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas/:s/routines"
+            element={<RoutinesView archiveId={archiveId} />}
+          />
+          {/* the "Parameters (n)" node shows its routine's page, as in the desktop */}
+          {["schemas/:s/routines/:r", "schemas/:s/routines/:r/parameters"].map(
+            (path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<RoutineView archiveId={archiveId} />}
+              />
+            ),
+          )}
+          <Route
+            path="schemas/:s/routines/:r/parameters/:p"
+            element={<ParameterView archiveId={archiveId} />}
           />
           <Route path="users" element={<UsersView archiveId={archiveId} />} />
           <Route path="roles" element={<RolesView archiveId={archiveId} />} />

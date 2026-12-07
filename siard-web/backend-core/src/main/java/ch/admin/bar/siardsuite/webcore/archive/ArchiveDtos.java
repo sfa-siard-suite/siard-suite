@@ -1,5 +1,6 @@
 package ch.admin.bar.siardsuite.webcore.archive;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import org.eclipse.microprofile.openapi.annotations.media.DiscriminatorMapping;
@@ -42,7 +43,43 @@ public final class ArchiveDtos {
     public record ViewRef(int index, String name) {
     }
 
-    public record SchemaDto(int index, String name, String description, List<TableRef> tables, List<ViewRef> views) {
+    /** A user-defined type as listed in its schema; {@code final} is a Java keyword, hence the rename. */
+    public record TypeRef(int index, String name, String category, boolean instantiable,
+                          @JsonProperty("final") boolean isFinal, String base, String description,
+                          int attributeCount) {
+    }
+
+    public record RoutineRef(int index, String name, String specificName, String characteristics,
+                             String returnType, int parameterCount) {
+    }
+
+    /** {@code types} and {@code routines} are always sent, empty when the schema has none. */
+    public record SchemaDto(int index, String name, String description, List<TableRef> tables, List<ViewRef> views,
+                            @Schema(required = true) List<TypeRef> types,
+                            @Schema(required = true) List<RoutineRef> routines) {
+    }
+
+    /** An attribute of a user-defined type; {@code cardinality} is null when it is not an array. */
+    public record AttributeDto(String name, int position, String type, String typeSchema, String typeName,
+                               String typeOriginal, boolean nullable, String defaultValue, Integer cardinality,
+                               String description) {
+    }
+
+    /** {@code attributes} is always sent, empty when the type has none. */
+    public record TypeDto(int index, String name, String category, boolean instantiable,
+                          @JsonProperty("final") boolean isFinal, String base, String description,
+                          @Schema(required = true) List<AttributeDto> attributes) {
+    }
+
+    /** A parameter of a routine; {@code cardinality} is null when it is not an array. */
+    public record ParameterDto(String name, int position, String mode, String type, String typeSchema,
+                               String typeName, String typeOriginal, Integer cardinality, String description) {
+    }
+
+    /** {@code parameters} is always sent, empty when the routine has none. */
+    public record RoutineDto(int index, String name, String specificName, String characteristics, String returnType,
+                             String source, String body, String description,
+                             @Schema(required = true) List<ParameterDto> parameters) {
     }
 
     public record ColumnDto(int index, String name, String type, boolean nullable, String description, boolean lob) {

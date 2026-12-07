@@ -59,6 +59,8 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 
 - Never open or fetch content an archive refers to (data links, external LOB folders, URLs, paths) without an explicit decision recorded in design.md.
 - The desktop app is the reference for look and behaviour: follow its FXML/CSS for layout (frame, panes, fields, sizing), and check its behaviour by running its code path on a fixture, not only by reading code. Record every deliberate deviation in design.md with its reason and add it to `docs/sad/web-app-differences-from-desktop.md`.
+- A list the backend always sends is marked required in the OpenAPI description (`@Schema(required = true)`), so the frontend needs no fallback for it.
+- Archive metadata text is what siard-api returns (it turns raw line breaks into spaces): check scenario values through siard-api, not in the raw XML.
 
 ## Web app tests
 

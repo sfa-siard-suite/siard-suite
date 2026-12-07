@@ -91,6 +91,109 @@
         "grantee": "Destinatario",
         "option": "Opzione"
       }
+    },
+    "structure": {
+      "types": "Tipi ({{count}})",
+      "tables": "Tabelle ({{count}})",
+      "routines": "Routine ({{count}})",
+      "views": "Viste ({{count}})",
+      "attributes": "Attributi ({{count}})",
+      "parameters": "Parametri ({{count}})",
+      "toggle": "Mostra o nascondi {{name}}"
+    },
+    "types": {
+      "title": "Tipi",
+      "column": {
+        "name": "Nome",
+        "category": "Categoria",
+        "instantiable": "Istanziabile",
+        "final": "Finale",
+        "base": "Tipo base",
+        "description": "Descrizione"
+      }
+    },
+    "type": {
+      "attributes": "Attributi",
+      "field": {
+        "name": "Nome del tipo",
+        "category": "Categoria del tipo",
+        "instantiable": "Istanziabile",
+        "final": "Finale",
+        "base": "Tipo base",
+        "description": "Descrizione del tipo"
+      }
+    },
+    "attribute": {
+      "column": {
+        "name": "Nome dell'attributo",
+        "type": "Tipo di attributo",
+        "cardinality": "Cardinalità"
+      },
+      "field": {
+        "name": "Nome dell'attributo",
+        "position": "Posizione dell'attributo",
+        "type": "Tipo di dato SQL dell'attributo",
+        "typeSchema": "Schema del tipo UDT di attributo",
+        "typeName": "Nome del tipo UDT di attributo",
+        "typeOriginal": "Tipo di dato originale dell'attributo",
+        "nullable": "È ammesso un valore NULL per l'attributo",
+        "defaultValue": "Valore standard per l'attributo",
+        "cardinality": "Cardinalità dell'attributo ARRAY",
+        "description": "Descrizione dell'attributo"
+      }
+    },
+    "routines": {
+      "title": "Routine",
+      "column": {
+        "row": "Riga",
+        "name": "Nome della routine",
+        "specificName": "Nome specifico",
+        "characteristics": "Caratteristica",
+        "returnType": "Tipo di risposta",
+        "parameterCount": "Parametri"
+      }
+    },
+    "routine": {
+      "parameters": "Parametri",
+      "field": {
+        "name": "Nome della routine",
+        "specificName": "Nome specifico",
+        "source": "Codice sorgente della routine",
+        "body": "Contenuto della routine (SQL standard)",
+        "characteristics": "Caratteristica della routine",
+        "returnType": "Tipo di risposta della routine",
+        "description": "Descrizione della routine"
+      }
+    },
+    "parameter": {
+      "column": {
+        "position": "Posizione",
+        "name": "Nome del parametro",
+        "mode": "Modo del parametro",
+        "type": "Tipo del parametro",
+        "cardinality": "Cardinalità"
+      },
+      "field": {
+        "name": "Nome del parametro",
+        "position": "Posizione del parametro",
+        "mode": "Modo del parametro",
+        "type": "Tipo di dato SQL del parametro",
+        "typeSchema": "Schema del tipo UDT di parametro",
+        "typeName": "Nome del tipo UDT di parametro",
+        "typeOriginal": "Tipo di dato originale del parametro",
+        "cardinality": "Cardinalità del parametro ARRAY",
+        "description": "Descrizione del parametro"
+      }
+    },
+    "boolean": {
+      "true": "Sì",
+      "false": "No"
+    },
+    "schema": {
+      "field": {
+        "name": "Nome dello schema",
+        "description": "Descrizione dello schema"
+      }
     }
   },
   "archiveWizard": {
