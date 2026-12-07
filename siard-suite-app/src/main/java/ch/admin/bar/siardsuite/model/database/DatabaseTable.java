@@ -1,7 +1,6 @@
 package ch.admin.bar.siardsuite.model.database;
 
 import ch.admin.bar.siard2.api.Table;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.val;
@@ -24,7 +23,7 @@ public class DatabaseTable {
         val metatable = table.getMetaTable();
 
         description = metatable.getDescription();
-        this.columns = new ListAssembler<>(metatable::getMetaColumns, metatable::getMetaColumn).assemble()
+        this.columns = metatable.getMetaColumnList()
                                                                                                .stream()
                                                                                                .map(DatabaseColumn::new)
                                                                                                .collect(Collectors.toList());

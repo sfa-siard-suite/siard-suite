@@ -1,7 +1,6 @@
 package ch.admin.bar.siardsuite.model.database;
 
 import ch.admin.bar.siard2.api.MetaType;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -20,7 +19,7 @@ public class DatabaseType {
     public DatabaseType(MetaType metaType) {
         this.metaType = metaType;
 
-        databaseAttributes = ListAssembler.assemble(metaType.getMetaAttributes(), metaType::getMetaAttribute)
+        databaseAttributes = metaType.getMetaAttributeList()
                                           .stream()
                                           .map(DatabaseAttribute::new)
                                           .collect(Collectors.toList());

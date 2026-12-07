@@ -1,9 +1,6 @@
 package ch.admin.bar.siardsuite.model.facades;
 
-import ch.admin.bar.siard2.api.MetaColumn;
 import ch.admin.bar.siard2.api.MetaData;
-import ch.admin.bar.siard2.api.MetaSchema;
-import ch.admin.bar.siard2.api.MetaTable;
 import ch.admin.bar.siardsuite.model.database.Privilige;
 import ch.admin.bar.siardsuite.model.database.User;
 
@@ -12,7 +9,6 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
 
 public class MetaDataFacade {
 
@@ -23,15 +19,15 @@ public class MetaDataFacade {
     }
 
     public List<User> users() {
-        return IntStream.range(0, this.metaData.getMetaUsers())
-                        .mapToObj(this.metaData::getMetaUser)
+        return this.metaData.getMetaUserList()
+                        .stream()
                         .map(user -> new User(user.getName(), user.getDescription()))
                         .collect(Collectors.toList());
     }
 
     public List<Privilige> priviliges() {
-        return IntStream.range(0, this.metaData.getMetaPrivileges())
-                        .mapToObj(this.metaData::getMetaPrivilege)
+        return this.metaData.getMetaPrivilegeList()
+                        .stream()
                         .map(privilige -> new Privilige(privilige.getType(),
                                                         privilige.getObject(),
                                                         privilige.getGrantor(),
@@ -45,8 +41,8 @@ public class MetaDataFacade {
         if (lobFolder.toString()
                      .isEmpty()) return;
         this.metaData.setLobFolder(lobFolder);
-        withSchemas(this.metaData).forEach(metaSchema -> withTables(metaSchema)
-                .forEach(metaTable -> withColumns(metaTable).forEach(metaColumn -> {
+        this.metaData.getMetaSchemaList().forEach(metaSchema -> metaSchema.getMetaTableList()
+                .forEach(metaTable -> metaTable.getMetaColumnList().forEach(metaColumn -> {
                     String root = lobFolder.toString()
                                            .toLowerCase();
                     String schemaName = metaColumn.getParentMetaTable()
@@ -65,23 +61,5 @@ public class MetaDataFacade {
                         throw new RuntimeException(e);
                     }
                 })));
-    }
-
-    private List<MetaColumn> withColumns(MetaTable metaTable) {
-        return IntStream.range(0, metaTable.getMetaColumns())
-                        .mapToObj(metaTable::getMetaColumn)
-                        .collect(Collectors.toList());
-    }
-
-    private List<MetaTable> withTables(MetaSchema metaSchema) {
-        return IntStream.range(0, metaSchema.getMetaTables())
-                        .mapToObj(metaSchema::getMetaTable)
-                        .collect(Collectors.toList());
-    }
-
-    private List<MetaSchema> withSchemas(MetaData metaData) {
-        return IntStream.range(0, this.metaData.getMetaSchemas())
-                        .mapToObj(this.metaData::getMetaSchema)
-                        .collect(Collectors.toList());
     }
 }

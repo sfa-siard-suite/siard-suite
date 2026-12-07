@@ -2,6 +2,7 @@ package ch.admin.bar.siardsuite.ui.presenter.upload;
 
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.Schema;
+import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siardsuite.framework.ServicesFacade;
 import ch.admin.bar.siardsuite.framework.i18n.DisplayableText;
 import ch.admin.bar.siardsuite.framework.i18n.keys.I18nKey;
@@ -19,6 +20,8 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import lombok.val;
+
+import java.util.List;
 
 import static ch.admin.bar.siardsuite.ui.View.START;
 import static ch.admin.bar.siardsuite.ui.component.ButtonBox.Type.TO_START;
@@ -67,16 +70,16 @@ public class UploadResultPresenter {
         this.subtitle1.setText(archive.getMetaData()
                                       .getDbName());
         long total = 0;
-        for (int i = 0; i < archive.getSchemas(); i++) {
-            Schema schema = archive.getSchema(i);
+        for (Schema schema : archive.getSchemaList()) {
             scrollBox.getChildren()
                      .add(new Label(schema.getMetaSchema()
                                           .getName()));
-            for (int y = 0; y < schema.getTables(); y++) {
-                String tableName = schema.getTable(y)
+            List<Table> tables = schema.getTableList();
+            for (int y = 0; y < tables.size(); y++) {
+                String tableName = tables.get(y)
                                          .getMetaTable()
                                          .getName();
-                long rows = schema.getTable(y)
+                long rows = tables.get(y)
                                   .getMetaTable()
                                   .getRows();
                 addTableData(tableName, rows, y);

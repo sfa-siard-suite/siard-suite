@@ -1,7 +1,6 @@
 package ch.admin.bar.siardsuite.model.database;
 
 import ch.admin.bar.siard2.api.Schema;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.val;
@@ -30,22 +29,22 @@ public class DatabaseSchema {
 
         this.description = metaSchema.getDescription();
 
-        this.tables = ListAssembler.assemble(schema.getTables(), schema::getTable)
+        this.tables = schema.getTableList()
                                    .stream()
                                    .map(DatabaseTable::new)
                                    .collect(Collectors.toList());
 
-        this.views = ListAssembler.assemble(metaSchema.getMetaViews(), metaSchema::getMetaView)
+        this.views = metaSchema.getMetaViewList()
                                   .stream()
                                   .map(DatabaseView::new)
                                   .collect(Collectors.toList());
 
-        this.routines = ListAssembler.assemble(metaSchema.getMetaRoutines(), metaSchema::getMetaRoutine)
+        this.routines = metaSchema.getMetaRoutineList()
                                      .stream()
                                      .map(Routine::new)
                                      .collect(Collectors.toList());
 
-        this.types = ListAssembler.assemble(metaSchema.getMetaTypes(), metaSchema::getMetaType)
+        this.types = metaSchema.getMetaTypeList()
                                   .stream()
                                   .map(DatabaseType::new)
                                   .collect(Collectors.toList());
