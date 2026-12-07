@@ -52,7 +52,9 @@ public interface Schema {
      * get number of table entries in the schema.
      *
      * @return number of table entries in the schema.
+     * @deprecated use {@link #getTableList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getTables();
 
     /**
@@ -60,7 +62,9 @@ public interface Schema {
      *
      * @param iTable index of table entry.
      * @return table entry.
+     * @deprecated use {@link #getTableList()} instead.
      */
+    @Deprecated(forRemoval = true)
     Table getTable(int iTable);
 
     /**

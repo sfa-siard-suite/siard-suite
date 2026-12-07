@@ -224,7 +224,9 @@ public interface Archive {
      * gets the number of schemas in this archive.
      *
      * @return number of schemas in the archive.
+     * @deprecated use {@link #getSchemaList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getSchemas();
 
     /**
@@ -232,7 +234,9 @@ public interface Archive {
      *
      * @param iSchema index.
      * @return schema open for reading.
+     * @deprecated use {@link #getSchemaList()} instead.
      */
+    @Deprecated(forRemoval = true)
     Schema getSchema(int iSchema);
 
     /**

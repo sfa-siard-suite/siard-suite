@@ -83,7 +83,9 @@ public interface MetaForeignKey
      * get number of references in foreign key.
      *
      * @return number of references in foreign key.
+     * @deprecated use {@link #getColumnList()} and {@link #getReferencedList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getReferences();
 
     /**
@@ -91,7 +93,9 @@ public interface MetaForeignKey
      *
      * @param iReference index of the foreign key reference.
      * @return column of the reference.
+     * @deprecated use {@link #getColumnList()} instead.
      */
+    @Deprecated(forRemoval = true)
     String getColumn(int iReference);
 
     /**
@@ -108,7 +112,9 @@ public interface MetaForeignKey
      *
      * @param iReference index of the foreign key reference.
      * @return referenced column of the reference.
+     * @deprecated use {@link #getReferencedList()} instead.
      */
+    @Deprecated(forRemoval = true)
     String getReferenced(int iReference);
 
     /**

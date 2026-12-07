@@ -190,7 +190,9 @@ public interface MetaRoutine
      * get number of parameter meta data entries.
      *
      * @return number of parameter meta data entries.
+     * @deprecated use {@link #getMetaParameterList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaParameters();
 
     /**
@@ -198,7 +200,9 @@ public interface MetaRoutine
      *
      * @param iParameter index of parameter meta data.
      * @return parameter meta data.
+     * @deprecated use {@link #getMetaParameterList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaParameter getMetaParameter(int iParameter);
 
     /**

@@ -91,21 +91,21 @@ public interface MetaTable
 
     /**
      * get number of column meta data entries.
-     * @deprecated use {@link #getMetaColumnList()} instead
      * @return number of column meta data entries.
      *
+     * @deprecated use {@link #getMetaColumnList()} instead.
      */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     int getMetaColumns();
 
     /**
      * get the column meta data with the given index.
      *
-     * @deprecated use {@link #getMetaColumnList()} instead
      * @param iColumn index of column meta data.
      * @return column meta data.
+     * @deprecated use {@link #getMetaColumnList()} instead.
      */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     MetaColumn getMetaColumn(int iColumn);
 
     /**
@@ -160,7 +160,9 @@ public interface MetaTable
      * get number of foreign key meta data entries.
      *
      * @return number of foreign key meta data entries.
+     * @deprecated use {@link #getMetaForeignKeyList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaForeignKeys();
 
     /**
@@ -168,7 +170,9 @@ public interface MetaTable
      *
      * @param iForeignKey index of foreign key meta data.
      * @return foreign key meta data.
+     * @deprecated use {@link #getMetaForeignKeyList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaForeignKey getMetaForeignKey(int iForeignKey);
 
     /**
@@ -204,7 +208,9 @@ public interface MetaTable
      * get number of candidate key meta data entries.
      *
      * @return number of candidate key meta data entries.
+     * @deprecated use {@link #getMetaCandidateKeyList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaCandidateKeys();
 
     /**
@@ -212,7 +218,9 @@ public interface MetaTable
      *
      * @param iCandidateKey index of candidate key meta data.
      * @return candidate key meta data.
+     * @deprecated use {@link #getMetaCandidateKeyList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaUniqueKey getMetaCandidateKey(int iCandidateKey);
 
     /**
@@ -248,7 +256,9 @@ public interface MetaTable
      * get number of check constraint meta data entries.
      *
      * @return number of check constraint meta data entries.
+     * @deprecated use {@link #getMetaCheckConstraintList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaCheckConstraints();
 
     /**
@@ -256,7 +266,9 @@ public interface MetaTable
      *
      * @param iCheckConstraint index of check constraint meta data.
      * @return check constraint meta data.
+     * @deprecated use {@link #getMetaCheckConstraintList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint);
 
     /**
@@ -292,7 +304,9 @@ public interface MetaTable
      * get number of trigger meta data entries.
      *
      * @return number of trigger meta data entries.
+     * @deprecated use {@link #getMetaTriggerList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaTriggers();
 
     /**
@@ -300,7 +314,9 @@ public interface MetaTable
      *
      * @param iTrigger index of trigger meta data.
      * @return trigger meta data.
+     * @deprecated use {@link #getMetaTriggerList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaTrigger getMetaTrigger(int iTrigger);
 
     /**

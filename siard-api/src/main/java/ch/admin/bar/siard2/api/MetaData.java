@@ -297,7 +297,9 @@ public interface MetaData
      * get number of schema meta data entries.
      *
      * @return number of schema meta data entries.
+     * @deprecated use {@link #getMetaSchemaList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaSchemas();
 
     /**
@@ -305,7 +307,9 @@ public interface MetaData
      *
      * @param iSchema index of schema meta data.
      * @return schema meta data.
+     * @deprecated use {@link #getMetaSchemaList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaSchema getMetaSchema(int iSchema);
 
     /**
@@ -329,7 +333,9 @@ public interface MetaData
      * get number of user meta data entries.
      *
      * @return number of user meta data entries.
+     * @deprecated use {@link #getMetaUserList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaUsers();
 
     /**
@@ -337,7 +343,9 @@ public interface MetaData
      *
      * @param iUser index of user meta data.
      * @return user meta data.
+     * @deprecated use {@link #getMetaUserList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaUser getMetaUser(int iUser);
 
     /**
@@ -373,7 +381,9 @@ public interface MetaData
      * get number of role meta data entries.
      *
      * @return number of role meta data entries.
+     * @deprecated use {@link #getMetaRoleList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaRoles();
 
     /**
@@ -381,7 +391,9 @@ public interface MetaData
      *
      * @param iRole index of role meta data.
      * @return role meta data.
+     * @deprecated use {@link #getMetaRoleList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaRole getMetaRole(int iRole);
 
     /**
@@ -418,7 +430,9 @@ public interface MetaData
      * get number of privilege meta data entries.
      *
      * @return number of privilege meta data entries.
+     * @deprecated use {@link #getMetaPrivilegeList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaPrivileges();
 
     /**
@@ -426,7 +440,9 @@ public interface MetaData
      *
      * @param iPrivilege index of privilege meta data.
      * @return privilege meta data.
+     * @deprecated use {@link #getMetaPrivilegeList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaPrivilege getMetaPrivilege(int iPrivilege);
 
     /**

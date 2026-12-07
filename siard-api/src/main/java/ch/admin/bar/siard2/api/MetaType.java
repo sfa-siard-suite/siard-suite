@@ -259,7 +259,9 @@ public interface MetaType
      * get number of attributes of the structured type.
      *
      * @return number of attributes of the structured type.
+     * @deprecated use {@link #getMetaAttributeList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaAttributes();
 
     /**
@@ -267,7 +269,9 @@ public interface MetaType
      *
      * @param iAttribute index of attribute
      * @return attribute meta data of the structured type with the given index.
+     * @deprecated use {@link #getMetaAttributeList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaAttribute getMetaAttribute(int iAttribute);
 
     /**

@@ -75,7 +75,9 @@ public interface MetaSchema
      * get number of table meta data entries.
      *
      * @return number of table meta data entries.
+     * @deprecated use {@link #getMetaTableList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaTables();
 
     /**
@@ -83,7 +85,9 @@ public interface MetaSchema
      *
      * @param iTable index of table meta data.
      * @return table meta data.
+     * @deprecated use {@link #getMetaTableList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaTable getMetaTable(int iTable);
 
     /**
@@ -107,7 +111,9 @@ public interface MetaSchema
      * get number of view meta data entries.
      *
      * @return number of view meta data entries.
+     * @deprecated use {@link #getMetaViewList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaViews();
 
     /**
@@ -115,7 +121,9 @@ public interface MetaSchema
      *
      * @param iView index of view meta data.
      * @return view meta data.
+     * @deprecated use {@link #getMetaViewList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaView getMetaView(int iView);
 
     /**
@@ -163,7 +171,9 @@ public interface MetaSchema
      * get number of routine meta data entries.
      *
      * @return number of routine meta data entries.
+     * @deprecated use {@link #getMetaRoutineList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaRoutines();
 
     /**
@@ -171,7 +181,9 @@ public interface MetaSchema
      *
      * @param iRoutine index of routine meta data.
      * @return routine meta data.
+     * @deprecated use {@link #getMetaRoutineList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaRoutine getMetaRoutine(int iRoutine);
 
     /**
@@ -207,7 +219,9 @@ public interface MetaSchema
      * get number of type meta data entries.
      *
      * @return number of type meta data entries.
+     * @deprecated use {@link #getMetaTypeList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaTypes();
 
     /**
@@ -215,7 +229,9 @@ public interface MetaSchema
      *
      * @param iType index of type meta data.
      * @return type meta data.
+     * @deprecated use {@link #getMetaTypeList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaType getMetaType(int iType);
 
     /**

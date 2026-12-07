@@ -222,7 +222,9 @@ public interface MetaValue extends MetaSearch {
      * @return number of array elements of this array value or the number of
      * fields of this value.
      * @throws IOException if default field meta data could not be created.
+     * @deprecated use {@link #getMetaFieldList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaFields()
             throws IOException;
 
@@ -236,7 +238,9 @@ public interface MetaValue extends MetaSearch {
      * @return meta data of array element of this array value or the field of
      * this value's ROW or UDT with the given index.
      * @throws IOException if default field meta data could not be created.
+     * @deprecated use {@link #getMetaFieldList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaField getMetaField(int iField)
             throws IOException;
 

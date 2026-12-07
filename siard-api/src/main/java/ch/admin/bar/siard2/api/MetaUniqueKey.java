@@ -47,7 +47,9 @@ public interface MetaUniqueKey
      * get number of columns in the unique key.
      *
      * @return number of columns in the unique key.
+     * @deprecated use {@link #getColumnList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getColumns();
 
     /**
@@ -55,7 +57,9 @@ public interface MetaUniqueKey
      *
      * @param iColumn column index.
      * @return unique key column.
+     * @deprecated use {@link #getColumnList()} instead.
      */
+    @Deprecated(forRemoval = true)
     String getColumn(int iColumn);
 
     /**

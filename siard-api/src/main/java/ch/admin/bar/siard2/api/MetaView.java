@@ -114,7 +114,9 @@ public interface MetaView
      * get number of column meta data entries.
      *
      * @return number of column meta data entries.
+     * @deprecated use {@link #getMetaColumnList()} instead.
      */
+    @Deprecated(forRemoval = true)
     int getMetaColumns();
 
     /**
@@ -122,7 +124,9 @@ public interface MetaView
      *
      * @param iColumn index of column meta data.
      * @return column meta data.
+     * @deprecated use {@link #getMetaColumnList()} instead.
      */
+    @Deprecated(forRemoval = true)
     MetaColumn getMetaColumn(int iColumn);
 
     /**
