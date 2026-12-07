@@ -161,8 +161,12 @@ public class MetaFieldImpl
             mtParent = mcParent.getMetaType();
         else // else it comes from the parent attribute
             mtParent = mfParent.getMetaType();
-        if (mtParent != null)
-            ma = mtParent.getMetaAttributes().get(getPosition() - 1);
+        if (mtParent != null) {
+            // a DISTINCT element type has no attributes: the field is an array element
+            List<MetaAttribute> attributes = mtParent.getMetaAttributes();
+            if (getPosition() <= attributes.size())
+                ma = attributes.get(getPosition() - 1);
+        }
         return ma;
     }
 
@@ -626,9 +630,6 @@ public class MetaFieldImpl
         return new IndexedList<>(this::countMetaFields, this::getMetaField);
     }
 
-    /**
-     * {@inheritDoc}
-     */
     private int countMetaFields()
             throws IOException {
         return getMetaFieldsMap().size();

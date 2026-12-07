@@ -174,6 +174,18 @@ public class MetaFieldTester {
     }
 
     @Test
+    void arrayElementOfDistinctTypeHasNoAttribute() throws IOException {
+        MetaColumn column = _mcArray.getParentMetaTable().createMetaColumn("TESTDISTINCTARRAYCOLUMN");
+        column.setTypeName(_sTEST_DISTINCT_TYPE);
+        column.setCardinality(3);
+
+        MetaField element = column.getMetaField(0);
+
+        assertNull(element.getMetaAttribute());
+        assertEquals(_sTEST_DISTINCT_TYPE, element.getMetaType().getName());
+    }
+
+    @Test
     public void testLobFolder() {
         try {
             MetaField mf = _mcRow.getMetaField(1);
