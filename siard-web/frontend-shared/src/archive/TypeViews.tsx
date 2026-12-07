@@ -6,8 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
-import { SchemaFields } from "./SchemaFields";
-import { useSchema } from "./SchemaView";
+import { GroupOverview } from "./SchemaView";
 
 const TYPE_FIELDS = [
   "name",
@@ -37,22 +36,16 @@ const ATTRIBUTE_FIELDS = [
 /** The schema's user-defined types, as the desktop's types table. */
 export function TypesView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const schema = useSchema(archiveId);
-  const title = t("archive.types.title");
   return (
-    <>
-      <PaneTitle>{title}</PaneTitle>
-      <SchemaFields schema={schema.data} />
-      <MetadataGrid
-        columns={OVERVIEW_COLUMNS.map((field) => ({
-          field,
-          headerName: t(`archive.types.column.${field}`),
-        }))}
-        entries={displayed(schema.data?.types, t)}
-        loading={schema.isLoading}
-        label={title}
-      />
-    </>
+    <GroupOverview
+      archiveId={archiveId}
+      kind="types"
+      title={t("archive.types.title")}
+      columns={OVERVIEW_COLUMNS.map((field) => ({
+        field,
+        headerName: t(`archive.types.column.${field}`),
+      }))}
+    />
   );
 }
 

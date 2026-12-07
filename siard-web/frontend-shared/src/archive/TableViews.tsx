@@ -10,11 +10,9 @@ import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
 import { gridLocaleText } from "./gridLocale";
 import { PaneTitle } from "./PaneTitle";
-import { MetadataGrid } from "./MetadataGrid";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
-import { displayed, displayValue } from "./metadataValue";
-import { SchemaFields } from "./SchemaFields";
-import { useSchema } from "./SchemaView";
+import { displayValue } from "./metadataValue";
+import { GroupOverview } from "./SchemaView";
 import { type Match, TableSearch } from "./TableSearch";
 
 type CellDto = components["schemas"]["CellDto"];
@@ -29,29 +27,16 @@ const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
 /** The schema's tables, as the desktop's schema overview with its row number. */
 export function TablesView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const schema = useSchema(archiveId);
-  const title = t("tableContainer.title.tables");
   return (
-    <>
-      <PaneTitle>{title}</PaneTitle>
-      <SchemaFields schema={schema.data} />
-      <MetadataGrid
-        columns={OVERVIEW_COLUMNS.map((field) => ({
-          field,
-          headerName: t(`archive.tables.column.${field}`),
-        }))}
-        // a row count the archive does not state is null and shown empty
-        entries={displayed(
-          schema.data?.tables.map((entry, index) => ({
-            row: index + 1,
-            ...entry,
-          })),
-          t,
-        )}
-        loading={schema.isLoading}
-        label={title}
-      />
-    </>
+    <GroupOverview
+      archiveId={archiveId}
+      kind="tables"
+      title={t("tableContainer.title.tables")}
+      columns={OVERVIEW_COLUMNS.map((field) => ({
+        field,
+        headerName: t(`archive.tables.column.${field}`),
+      }))}
+    />
   );
 }
 

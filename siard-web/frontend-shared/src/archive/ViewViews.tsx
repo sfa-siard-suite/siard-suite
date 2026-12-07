@@ -6,37 +6,23 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
-import { SchemaFields } from "./SchemaFields";
-import { useSchema } from "./SchemaView";
+import { GroupOverview } from "./SchemaView";
 
 const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
 
 /** The schema's views, as the desktop's views overview with its row number. */
 export function ViewsView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const schema = useSchema(archiveId);
-  const title = t("tableContainer.title.views");
   return (
-    <>
-      <PaneTitle>{title}</PaneTitle>
-      <SchemaFields schema={schema.data} />
-      <MetadataGrid
-        columns={OVERVIEW_COLUMNS.map((field) => ({
-          field,
-          headerName: t(`archive.views.column.${field}`),
-        }))}
-        // a row count the archive does not state is null and shown empty
-        entries={displayed(
-          schema.data?.views.map((entry, index) => ({
-            row: index + 1,
-            ...entry,
-          })),
-          t,
-        )}
-        loading={schema.isLoading}
-        label={title}
-      />
-    </>
+    <GroupOverview
+      archiveId={archiveId}
+      kind="views"
+      title={t("tableContainer.title.views")}
+      columns={OVERVIEW_COLUMNS.map((field) => ({
+        field,
+        headerName: t(`archive.views.column.${field}`),
+      }))}
+    />
   );
 }
 

@@ -6,8 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
-import { SchemaFields } from "./SchemaFields";
-import { useSchema } from "./SchemaView";
+import { GroupOverview } from "./SchemaView";
 
 const OVERVIEW_COLUMNS = [
   "row",
@@ -46,28 +45,16 @@ const PARAMETER_FIELDS = [
 /** The schema's routines, as the desktop's routines table with its row number. */
 export function RoutinesView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const schema = useSchema(archiveId);
-  const title = t("archive.routines.title");
   return (
-    <>
-      <PaneTitle>{title}</PaneTitle>
-      <SchemaFields schema={schema.data} />
-      <MetadataGrid
-        columns={OVERVIEW_COLUMNS.map((field) => ({
-          field,
-          headerName: t(`archive.routines.column.${field}`),
-        }))}
-        entries={displayed(
-          schema.data?.routines.map((routine, index) => ({
-            row: index + 1,
-            ...routine,
-          })),
-          t,
-        )}
-        loading={schema.isLoading}
-        label={title}
-      />
-    </>
+    <GroupOverview
+      archiveId={archiveId}
+      kind="routines"
+      title={t("archive.routines.title")}
+      columns={OVERVIEW_COLUMNS.map((field) => ({
+        field,
+        headerName: t(`archive.routines.column.${field}`),
+      }))}
+    />
   );
 }
 

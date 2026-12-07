@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useParams } from "react-router";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
+import { type MetadataColumn, MetadataGrid } from "./MetadataGrid";
+import { displayed } from "./metadataValue";
 import { PaneTitle } from "./PaneTitle";
 import { SchemaFields } from "./SchemaFields";
 import { GROUPS } from "./StructureTree";
@@ -19,6 +21,43 @@ export function useSchema(archiveId: string) {
   );
   useReportError(schema.error);
   return schema;
+}
+
+/**
+ * The overview of one of the schema's groups: the schema's fields and a grid of the group's
+ * entries from the schema response, with a 1-based row number (desktop "Row") for the columns
+ * that show it. A value the archive does not state is null and shown empty.
+ */
+export function GroupOverview({
+  archiveId,
+  kind,
+  title,
+  columns,
+}: {
+  archiveId: string;
+  kind: (typeof GROUPS)[number];
+  title: string;
+  /** Translated by the caller, whose i18n keys are checked. */
+  columns: MetadataColumn[];
+}) {
+  const { t } = useTranslation();
+  const schema = useSchema(archiveId);
+  const entries: object[] | undefined = schema.data?.[kind];
+  return (
+    <>
+      <PaneTitle>{title}</PaneTitle>
+      <SchemaFields schema={schema.data} />
+      <MetadataGrid
+        columns={columns}
+        entries={displayed(
+          entries?.map((entry, index) => ({ row: index + 1, ...entry })),
+          t,
+        )}
+        loading={schema.isLoading}
+        label={title}
+      />
+    </>
+  );
 }
 
 /**
