@@ -27,7 +27,7 @@ const archiveRoutes: Routes = {
     {
       index: 0,
       name: "SampleSchema",
-      tables: [{ index: 0, name: "TSIMPLE", rows: 4 }],
+      tables: [{ index: 0, name: "TSIMPLE", rows: 4, columnCount: 25 }],
       views: [],
       types: [],
       routines: [],

@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
@@ -9,6 +10,9 @@ import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
 import { gridLocaleText } from "./gridLocale";
 import { PaneTitle } from "./PaneTitle";
+import { MetadataField, MetadataFieldGroup } from "./MetadataField";
+import { displayValue } from "./metadataValue";
+import { GroupOverview } from "./SchemaView";
 import { type Match, TableSearch } from "./TableSearch";
 
 type CellDto = components["schemas"]["CellDto"];
@@ -17,6 +21,24 @@ type CellDto = components["schemas"]["CellDto"];
 const PAGE_SIZE = 100;
 
 type GridRow = { id: number } & Record<string, CellDto | number>;
+
+const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
+
+/** The schema's tables, as the desktop's schema overview with its row number. */
+export function TablesView({ archiveId }: { archiveId: string }) {
+  const { t } = useTranslation();
+  return (
+    <GroupOverview
+      archiveId={archiveId}
+      kind="tables"
+      title={t("tableContainer.title.tables")}
+      columns={OVERVIEW_COLUMNS.map((field) => ({
+        field,
+        headerName: t(`archive.tables.column.${field}`),
+      }))}
+    />
+  );
+}
 
 /** A table's columns and rows, paged on the server; the 1-based page lives in `?page=`. */
 export function TableView({ archiveId }: { archiveId: string }) {
@@ -117,7 +139,17 @@ function TableContent({
 
   return (
     <>
-      <PaneTitle>{table.data?.name}</PaneTitle>
+      <PaneTitle kind={t("archive.kind.table")}>{table.data?.name}</PaneTitle>
+      {table.data && (
+        <Box sx={{ mb: 2 }}>
+          <MetadataFieldGroup>
+            <MetadataField
+              label={t("archive.table.field.description")}
+              value={displayValue(table.data.description, t)}
+            />
+          </MetadataFieldGroup>
+        </Box>
+      )}
       <Typography variant="body2" sx={{ mb: 1 }}>
         {t("tableContainer.labelNumberOfRows")}:{" "}
         <span data-testid="row-count">{table.data?.rows}</span>

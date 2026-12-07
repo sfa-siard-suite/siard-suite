@@ -109,7 +109,8 @@
         "instantiable": "Instanzierbar",
         "final": "Final",
         "base": "Basistyp",
-        "description": "Beschreibung"
+        "description": "Beschreibung",
+        "attributeCount": "Attribute"
       }
     },
     "type": {
@@ -194,6 +195,51 @@
         "name": "Name des Schemas",
         "description": "Beschreibung des Schemas"
       }
+    },
+    "kind": {
+      "schema": "Schema",
+      "table": "Tabelle",
+      "view": "View",
+      "type": "Typ",
+      "attribute": "Attribut",
+      "routine": "Routine",
+      "parameter": "Parameter"
+    },
+    "tables": {
+      "column": {
+        "row": "Zeile",
+        "name": "Tabellenname",
+        "columnCount": "Spalten",
+        "rows": "Datensätze"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Zeile",
+        "name": "Viewname",
+        "columnCount": "Spalten",
+        "rows": "Datensätze"
+      }
+    },
+    "view": {
+      "field": {
+        "name": "Name der View",
+        "queryOriginal": "Originale Abfrage",
+        "query": "Standard-SQL-Abfrage",
+        "rows": "Anzahl Datensätze",
+        "description": "Beschreibung der View"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Spaltenname",
+        "type": "Spaltentyp",
+        "cardinality": "Kardinalität"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Beschreibung der Tabelle"
+      }
     }
   },
   "archiveWizard": {
@@ -240,13 +286,7 @@
       "views": "Views",
       "columns": "Spalten"
     },
-    "labelNumberOfRows": "Datensätze",
-    "table": {
-      "header": {
-        "columnName": "Spaltenname",
-        "columnType": "Spaltentyp"
-      }
-    }
+    "labelNumberOfRows": "Datensätze"
   },
   "search": {
     "table": {

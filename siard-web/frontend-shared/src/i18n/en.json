@@ -109,7 +109,8 @@
         "instantiable": "Instantiable",
         "final": "Final",
         "base": "Base type",
-        "description": "Description"
+        "description": "Description",
+        "attributeCount": "Attributes"
       }
     },
     "type": {
@@ -194,6 +195,51 @@
         "name": "Name of the schema",
         "description": "Description of the schema"
       }
+    },
+    "kind": {
+      "schema": "Schema",
+      "table": "Table",
+      "view": "View",
+      "type": "Type",
+      "attribute": "Attribute",
+      "routine": "Routine",
+      "parameter": "Parameter"
+    },
+    "tables": {
+      "column": {
+        "row": "Row",
+        "name": "Table name",
+        "columnCount": "Columns",
+        "rows": "Records"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Row",
+        "name": "View name",
+        "columnCount": "Columns",
+        "rows": "Records"
+      }
+    },
+    "view": {
+      "field": {
+        "name": "View name",
+        "queryOriginal": "Original query",
+        "query": "Standard SQL query",
+        "rows": "Number of data records",
+        "description": "View description"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Column name",
+        "type": "Column type",
+        "cardinality": "Cardinality"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Description of the table"
+      }
     }
   },
   "archiveWizard": {
@@ -240,13 +286,7 @@
       "views": "Views",
       "columns": "Columns"
     },
-    "labelNumberOfRows": "Records",
-    "table": {
-      "header": {
-        "columnName": "Column name",
-        "columnType": "Column type"
-      }
-    }
+    "labelNumberOfRows": "Records"
   },
   "search": {
     "table": {

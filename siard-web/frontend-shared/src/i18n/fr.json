@@ -109,7 +109,8 @@
         "instantiable": "Instanciable",
         "final": "Final",
         "base": "Type de base",
-        "description": "Description"
+        "description": "Description",
+        "attributeCount": "Attributs"
       }
     },
     "type": {
@@ -194,6 +195,51 @@
         "name": "Nom du schéma",
         "description": "Description du schéma"
       }
+    },
+    "kind": {
+      "schema": "Schéma",
+      "table": "Tableau",
+      "view": "Vue",
+      "type": "Type",
+      "attribute": "Attribut",
+      "routine": "Routine",
+      "parameter": "Paramètre"
+    },
+    "tables": {
+      "column": {
+        "row": "Ligne",
+        "name": "Nom de table",
+        "columnCount": "Colonnes",
+        "rows": "Jeux de données"
+      }
+    },
+    "views": {
+      "column": {
+        "row": "Ligne",
+        "name": "Nom de la vue",
+        "columnCount": "Colonnes",
+        "rows": "Jeux de données"
+      }
+    },
+    "view": {
+      "field": {
+        "name": "Nom de la vue",
+        "queryOriginal": "Requête originale",
+        "query": "Requête SQL standard",
+        "rows": "Nombre d'enregistrements",
+        "description": "Description de la vue"
+      },
+      "column": {
+        "position": "Position",
+        "name": "Nom de colonne",
+        "type": "Type de colonne",
+        "cardinality": "Cardinalité"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Description du tableau"
+      }
     }
   },
   "archiveWizard": {
@@ -237,16 +283,10 @@
     "title": {
       "schemas": "Schémas",
       "tables": "Tableaux",
-      "views": "Views",
+      "views": "Vues",
       "columns": "Colonnes"
     },
-    "labelNumberOfRows": "Jeux de données",
-    "table": {
-      "header": {
-        "columnName": "Nom de colonne",
-        "columnType": "Type de colonne"
-      }
-    }
+    "labelNumberOfRows": "Jeux de données"
   },
   "search": {
     "table": {

@@ -479,6 +479,8 @@ components:
           items:
             $ref: "#/components/schemas/RoutineRef"
       required:
+      - tables
+      - views
       - types
       - routines
     SchemaRef:
@@ -548,6 +550,9 @@ components:
         rows:
           type: integer
           format: int64
+        columnCount:
+          type: integer
+          format: int32
     TextCell:
       type: object
       properties:
@@ -607,6 +612,19 @@ components:
           type: string
         description:
           type: string
+    ViewColumnDto:
+      type: object
+      properties:
+        position:
+          type: integer
+          format: int32
+        name:
+          type: string
+        type:
+          type: string
+        cardinality:
+          type: integer
+          format: int32
     ViewDto:
       type: object
       properties:
@@ -619,10 +637,17 @@ components:
           type: string
         query:
           type: string
+        queryOriginal:
+          type: string
+        rows:
+          type: integer
+          format: int64
         columns:
           type: array
           items:
-            $ref: "#/components/schemas/ColumnDto"
+            $ref: "#/components/schemas/ViewColumnDto"
+      required:
+      - columns
     ViewRef:
       type: object
       properties:
@@ -631,6 +656,12 @@ components:
           format: int32
         name:
           type: string
+        columnCount:
+          type: integer
+          format: int32
+        rows:
+          type: integer
+          format: int64
 paths:
   /api/archive-files:
     post:
