@@ -2,7 +2,6 @@ package ch.admin.bar.siardsuite.webcore.archive;
 
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.MetaColumn;
-import ch.admin.bar.siard2.api.facade.MetaTableFacade;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 import ch.admin.bar.siardsuite.webcore.error.ProblemDetail;
 import io.quarkus.test.junit.QuarkusTest;
@@ -167,7 +166,7 @@ class StructureTest {
         Archive reference = ArchiveImpl.newInstance();
         reference.openReadOnly(fixture("sample.siard").toFile());
         try {
-            for (MetaColumn column : new MetaTableFacade(reference.getSchema(0).getTable(0).getMetaTable()).getMetaColums()) {
+            for (MetaColumn column : reference.getSchema(0).getTable(0).getMetaTable().getMetaColumnList()) {
                 expected.add(column.getName());
             }
         } finally {

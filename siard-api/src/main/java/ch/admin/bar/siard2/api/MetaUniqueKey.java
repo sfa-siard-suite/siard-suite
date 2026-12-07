@@ -10,6 +10,8 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -55,6 +57,15 @@ public interface MetaUniqueKey
      * @return unique key column.
      */
     String getColumn(int iColumn);
+
+    /**
+     * get all column names of the unique key as an unmodifiable list in index order.
+     *
+     * @return column names of the unique key, empty if there are none.
+     */
+    default List<String> getColumnList() {
+        return IntStream.range(0, getColumns()).mapToObj(this::getColumn).toList();
+    }
 
     /**
      * add column to unique key.

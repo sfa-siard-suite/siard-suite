@@ -9,6 +9,8 @@ Created    : 29.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -198,6 +200,15 @@ public interface MetaRoutine
      * @return parameter meta data.
      */
     MetaParameter getMetaParameter(int iParameter);
+
+    /**
+     * get all parameter meta data entries as an unmodifiable list in index order.
+     *
+     * @return parameter meta data entries, empty if there are none.
+     */
+    default List<MetaParameter> getMetaParameterList() {
+        return IntStream.range(0, getMetaParameters()).mapToObj(this::getMetaParameter).toList();
+    }
 
     /**
      * get the parameter meta data with the given name.

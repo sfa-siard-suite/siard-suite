@@ -9,6 +9,8 @@ Created    : 29.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -122,6 +124,15 @@ public interface MetaView
      * @return column meta data.
      */
     MetaColumn getMetaColumn(int iColumn);
+
+    /**
+     * get all column meta data entries as an unmodifiable list in index order.
+     *
+     * @return column meta data entries, empty if there are none.
+     */
+    default List<MetaColumn> getMetaColumnList() {
+        return IntStream.range(0, getMetaColumns()).mapToObj(this::getMetaColumn).toList();
+    }
 
     /**
      * get the column meta data with the given name.

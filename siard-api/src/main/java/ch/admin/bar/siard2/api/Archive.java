@@ -12,6 +12,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -232,6 +234,15 @@ public interface Archive {
      * @return schema open for reading.
      */
     Schema getSchema(int iSchema);
+
+    /**
+     * get all schemas as an unmodifiable list in index order.
+     *
+     * @return schemas, empty if there are none.
+     */
+    default List<Schema> getSchemaList() {
+        return IntStream.range(0, getSchemas()).mapToObj(this::getSchema).toList();
+    }
 
     /**
      * gets a schema for reading primary data.

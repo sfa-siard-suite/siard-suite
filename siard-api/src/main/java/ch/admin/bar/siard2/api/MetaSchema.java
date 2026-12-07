@@ -9,6 +9,8 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -85,6 +87,15 @@ public interface MetaSchema
     MetaTable getMetaTable(int iTable);
 
     /**
+     * get all table meta data entries as an unmodifiable list in index order.
+     *
+     * @return table meta data entries, empty if there are none.
+     */
+    default List<MetaTable> getMetaTableList() {
+        return IntStream.range(0, getMetaTables()).mapToObj(this::getMetaTable).toList();
+    }
+
+    /**
      * get the table meta data with the given name.
      *
      * @param sName name of table.
@@ -106,6 +117,15 @@ public interface MetaSchema
      * @return view meta data.
      */
     MetaView getMetaView(int iView);
+
+    /**
+     * get all view meta data entries as an unmodifiable list in index order.
+     *
+     * @return view meta data entries, empty if there are none.
+     */
+    default List<MetaView> getMetaViewList() {
+        return IntStream.range(0, getMetaViews()).mapToObj(this::getMetaView).toList();
+    }
 
     /**
      * get the view meta data with the given name.
@@ -155,6 +175,15 @@ public interface MetaSchema
     MetaRoutine getMetaRoutine(int iRoutine);
 
     /**
+     * get all routine meta data entries as an unmodifiable list in index order.
+     *
+     * @return routine meta data entries, empty if there are none.
+     */
+    default List<MetaRoutine> getMetaRoutineList() {
+        return IntStream.range(0, getMetaRoutines()).mapToObj(this::getMetaRoutine).toList();
+    }
+
+    /**
      * get the routine meta data with the given specific name.
      *
      * @param sSpecificName name of routine.
@@ -188,6 +217,15 @@ public interface MetaSchema
      * @return type meta data.
      */
     MetaType getMetaType(int iType);
+
+    /**
+     * get all type meta data entries as an unmodifiable list in index order.
+     *
+     * @return type meta data entries, empty if there are none.
+     */
+    default List<MetaType> getMetaTypeList() {
+        return IntStream.range(0, getMetaTypes()).mapToObj(this::getMetaType).toList();
+    }
 
     /**
      * get the type meta data with the given name.

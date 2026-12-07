@@ -9,6 +9,8 @@ Created    : 21.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -60,6 +62,15 @@ public interface Schema {
      * @return table entry.
      */
     Table getTable(int iTable);
+
+    /**
+     * get all tables as an unmodifiable list in index order.
+     *
+     * @return tables, empty if there are none.
+     */
+    default List<Table> getTableList() {
+        return IntStream.range(0, getTables()).mapToObj(this::getTable).toList();
+    }
 
     /**
      * get the table entry with the given name.

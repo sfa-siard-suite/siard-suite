@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.Calendar;
 import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -308,6 +309,15 @@ public interface MetaData
     MetaSchema getMetaSchema(int iSchema);
 
     /**
+     * get all schema meta data entries as an unmodifiable list in index order.
+     *
+     * @return schema meta data entries, empty if there are none.
+     */
+    default List<MetaSchema> getMetaSchemaList() {
+        return IntStream.range(0, getMetaSchemas()).mapToObj(this::getMetaSchema).toList();
+    }
+
+    /**
      * get the schema meta data with the given name.
      *
      * @param sName name of schema meta data.
@@ -329,6 +339,15 @@ public interface MetaData
      * @return user meta data.
      */
     MetaUser getMetaUser(int iUser);
+
+    /**
+     * get all user meta data entries as an unmodifiable list in index order.
+     *
+     * @return user meta data entries, empty if there are none.
+     */
+    default List<MetaUser> getMetaUserList() {
+        return IntStream.range(0, getMetaUsers()).mapToObj(this::getMetaUser).toList();
+    }
 
     /**
      * get the user meta data with the given user name.
@@ -366,6 +385,15 @@ public interface MetaData
     MetaRole getMetaRole(int iRole);
 
     /**
+     * get all role meta data entries as an unmodifiable list in index order.
+     *
+     * @return role meta data entries, empty if there are none.
+     */
+    default List<MetaRole> getMetaRoleList() {
+        return IntStream.range(0, getMetaRoles()).mapToObj(this::getMetaRole).toList();
+    }
+
+    /**
      * get the role meta data with the given role name.
      *
      * @param sName role name.
@@ -400,6 +428,15 @@ public interface MetaData
      * @return privilege meta data.
      */
     MetaPrivilege getMetaPrivilege(int iPrivilege);
+
+    /**
+     * get all privilege meta data entries as an unmodifiable list in index order.
+     *
+     * @return privilege meta data entries, empty if there are none.
+     */
+    default List<MetaPrivilege> getMetaPrivilegeList() {
+        return IntStream.range(0, getMetaPrivileges()).mapToObj(this::getMetaPrivilege).toList();
+    }
 
     /**
      * get the privilege meta data with the given content.

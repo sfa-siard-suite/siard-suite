@@ -10,6 +10,8 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -93,12 +95,30 @@ public interface MetaForeignKey
     String getColumn(int iReference);
 
     /**
+     * get all columns of the foreign key references as an unmodifiable list in index order.
+     *
+     * @return columns of the foreign key references, empty if there are none.
+     */
+    default List<String> getColumnList() {
+        return IntStream.range(0, getReferences()).mapToObj(this::getColumn).toList();
+    }
+
+    /**
      * get the referenced column of the foreign key reference with the given index.
      *
      * @param iReference index of the foreign key reference.
      * @return referenced column of the reference.
      */
     String getReferenced(int iReference);
+
+    /**
+     * get all referenced columns of the foreign key references as an unmodifiable list in index order.
+     *
+     * @return referenced columns of the foreign key references, empty if there are none.
+     */
+    default List<String> getReferencedList() {
+        return IntStream.range(0, getReferences()).mapToObj(this::getReferenced).toList();
+    }
 
     /**
      * add a reference to the foreign key.

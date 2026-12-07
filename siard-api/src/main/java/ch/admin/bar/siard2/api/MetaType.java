@@ -11,6 +11,8 @@ package ch.admin.bar.siard2.api;
 import ch.admin.bar.siard2.api.generated.CategoryType;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -267,6 +269,15 @@ public interface MetaType
      * @return attribute meta data of the structured type with the given index.
      */
     MetaAttribute getMetaAttribute(int iAttribute);
+
+    /**
+     * get all attribute meta data entries as an unmodifiable list in index order.
+     *
+     * @return attribute meta data entries, empty if there are none.
+     */
+    default List<MetaAttribute> getMetaAttributeList() {
+        return IntStream.range(0, getMetaAttributes()).mapToObj(this::getMetaAttribute).toList();
+    }
 
     /**
      * get attribute meta data of the structured type with the given name.

@@ -12,6 +12,8 @@ package ch.admin.bar.siard2.api;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.Collections;
 
 
 /**
@@ -237,6 +239,20 @@ public interface MetaValue extends MetaSearch {
      */
     MetaField getMetaField(int iField)
             throws IOException;
+
+    /**
+     * get all field meta data entries as an unmodifiable list in index order.
+     *
+     * @return field meta data entries, empty if there are none.
+     * @throws IOException if default field meta data could not be created.
+     */
+    default List<MetaField> getMetaFieldList() throws IOException {
+        List<MetaField> fields = new ArrayList<>();
+        for (int i = 0; i < getMetaFields(); i++) {
+            fields.add(getMetaField(i));
+        }
+        return Collections.unmodifiableList(fields);
+    }
 
     /**
      * get meta data of array element of this array value or the field

@@ -10,6 +10,7 @@ package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.stream.IntStream;
 
 
 /**
@@ -90,7 +91,7 @@ public interface MetaTable
 
     /**
      * get number of column meta data entries.
-     * @deprecated use MetaTableFacade.getMetaColums() instead
+     * @deprecated use {@link #getMetaColumnList()} instead
      * @return number of column meta data entries.
      *
      */
@@ -100,7 +101,7 @@ public interface MetaTable
     /**
      * get the column meta data with the given index.
      *
-     * @deprecated use MetaTableFacade.getMetaColums() instead
+     * @deprecated use {@link #getMetaColumnList()} instead
      * @param iColumn index of column meta data.
      * @return column meta data.
      */
@@ -108,13 +109,20 @@ public interface MetaTable
     MetaColumn getMetaColumn(int iColumn);
 
     /**
+     * get all column meta data entries as an unmodifiable list in index order.
+     *
+     * @return column meta data entries, empty if there are none.
+     */
+    default List<MetaColumn> getMetaColumnList() {
+        return IntStream.range(0, getMetaColumns()).mapToObj(this::getMetaColumn).toList();
+    }
+
+    /**
      * get the column meta data with the given name.
      *
-     * @deprecated use MetaTableFacade.getMetaColums() instead
      * @param sName name of column.
      * @return column meta data.
      */
-    @Deprecated
     MetaColumn getMetaColumn(String sName);
 
     /**
@@ -164,6 +172,15 @@ public interface MetaTable
     MetaForeignKey getMetaForeignKey(int iForeignKey);
 
     /**
+     * get all foreign key meta data entries as an unmodifiable list in index order.
+     *
+     * @return foreign key meta data entries, empty if there are none.
+     */
+    default List<MetaForeignKey> getMetaForeignKeyList() {
+        return IntStream.range(0, getMetaForeignKeys()).mapToObj(this::getMetaForeignKey).toList();
+    }
+
+    /**
      * get the foreign key meta data with the given name.
      *
      * @param sName name of foreign key.
@@ -197,6 +214,15 @@ public interface MetaTable
      * @return candidate key meta data.
      */
     MetaUniqueKey getMetaCandidateKey(int iCandidateKey);
+
+    /**
+     * get all candidate key meta data entries as an unmodifiable list in index order.
+     *
+     * @return candidate key meta data entries, empty if there are none.
+     */
+    default List<MetaUniqueKey> getMetaCandidateKeyList() {
+        return IntStream.range(0, getMetaCandidateKeys()).mapToObj(this::getMetaCandidateKey).toList();
+    }
 
     /**
      * get the candidate key meta data with the given name.
@@ -234,6 +260,15 @@ public interface MetaTable
     MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint);
 
     /**
+     * get all check constraint meta data entries as an unmodifiable list in index order.
+     *
+     * @return check constraint meta data entries, empty if there are none.
+     */
+    default List<MetaCheckConstraint> getMetaCheckConstraintList() {
+        return IntStream.range(0, getMetaCheckConstraints()).mapToObj(this::getMetaCheckConstraint).toList();
+    }
+
+    /**
      * get the check constraint meta data with the given name.
      *
      * @param sName name of check constraint.
@@ -267,6 +302,15 @@ public interface MetaTable
      * @return trigger meta data.
      */
     MetaTrigger getMetaTrigger(int iTrigger);
+
+    /**
+     * get all trigger meta data entries as an unmodifiable list in index order.
+     *
+     * @return trigger meta data entries, empty if there are none.
+     */
+    default List<MetaTrigger> getMetaTriggerList() {
+        return IntStream.range(0, getMetaTriggers()).mapToObj(this::getMetaTrigger).toList();
+    }
 
     /**
      * get the trigger meta data with the given name.
