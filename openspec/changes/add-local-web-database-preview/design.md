@@ -25,7 +25,7 @@ See proposal.md - Why. Current state that shapes the approach:
 ## Decisions
 
 ### D1 Preview job in the local backend
-A `DatabasePreviews` bean (local backend, package `localwebapp.preview`) holds at most one `Preview`: id, state (`loading` with percent, `ready` with archiveId, `failed` with problem, `cancelled`), the `Connection`, the temp file and the job's `Future`. The job runs on a dedicated single worker thread (not the Vert.x event loop): `DriverManager.getConnection(url, user, password)`, `ArchiveImpl.create(tmp)`, `MetaDataFromDb.newInstance(conn.getMetaData(), archive.getMetaData()).download(false, false, progress)`, set `dbName`, `archive.close()`, then `registry.register(scope, tmp, release)`. The password is a `char[]`/local only passed to `getConnection` and then cleared; it is not kept in `Preview`.
+A `DatabasePreviews` bean (local backend, package `localwebapp.preview`) holds at most one `Preview`: id, state (`loading` with percent, `ready` with archiveId, `failed` with problem, `cancelled`), the `Connection`, the temp file and the job's `Future`. Each job runs on its own virtual thread (not the Vert.x event loop), so a cancelled job that is still finishing does not delay the next preview: `DriverManager.getConnection(url, user, password)`, `ArchiveImpl.create(tmp)`, `MetaDataFromDb.newInstance(conn.getMetaData(), archive.getMetaData()).download(false, false, progress)`, set `dbName`, `archive.close()`, then `registry.register(scope, tmp, release)`. The password arrives as a JSON string, is passed only to `getConnection` and is not kept in `Preview`.
 Why local backend: backend-core must not depend on JDBC drivers or `siard-cmd` (module boundaries). Alternative "a generic job framework" rejected: one job type only.
 
 ### D2 Temp archive closed and re-registered read-only
@@ -38,7 +38,7 @@ The job closes the written archive and registers the file, so browsing goes thro
 `GET /api/database-previews/{id}/events` (`SseEventSink`), separate from `/api/events`, so `Presence` and the broadcast are untouched. On subscribe the resource sends the current state, registers the sink with the preview, and ends the stream after a final event. Progress events are throttled to whole-percent changes. Closing the sink only unregisters it. Alternatives: polling (user chose a stream); broadcasting on `/api/events` (couples progress to presence and every window). Event payload: one event name `state`, JSON `{"state":"loading","percent":40}`, `{"state":"ready","archiveId":"…"}`, `{"state":"failed","problem":"wrong-credentials"}`, `{"state":"cancelled"}`; described in OpenAPI as a schema so `openapi-typescript` types it.
 
 ### D5 Cancel
-`DELETE` while loading sets state `cancelled`, calls `Connection.abort(executor)` (falls back to `close()`) so a running metadata query stops, interrupts the job and deletes the temp file in the job's `finally`. When ready it calls `registry.close(scope, archiveId)`, whose release does the rest. `MetaDataFromDb.download` has no cancel hook; closing the connection makes its next JDBC call fail, which the job treats as cancelled because the state already says so.
+`DELETE` while loading sets state `cancelled`, calls `Connection.abort(executor)` (falls back to `close()`) so a running metadata query stops, interrupts the job and deletes the temp file in the job's `finally`. When ready it calls `registry.close(scope, archiveId)`, whose release does the rest. `Preview` implements siard-utilities' `Progress`, so `MetaDataFromDb.download` sees `cancelRequested()`; closing the connection also stops a query that is running. A failure after a cancel is not reported, because the state already says cancelled.
 
 ### D6 Error classification
 On a failed connect or load, walk the cause chain: `UnknownHostException` → `unknown-host`; `ConnectException`/`NoRouteToHostException`/`SocketTimeoutException` or SQLState class `08` → `unreachable`; SQLState `28000`/`28P01` (PostgreSQL), MySQL error 1045 and MS SQL error 18456 → `wrong-credentials`; else `other`. Logged at WARN with the exception class and SQLState only; the message is not logged because drivers may echo connection properties. Oracle and DB2 are covered by the general rules; their specific codes (ORA-01017, SQLCODE -30082) are added if their driver tests show otherwise.
@@ -73,6 +73,14 @@ Coverage-equivalence matrix for existing tests whose assertions change (search o
 
 No test is removed; the label-only changes and route expectations are edited in place.
 
+### D11 Testcontainers version
+The local backend pins Testcontainers to the catalog version (1.x, as `siard-cmd`) with `strictly`, like its JDBC drivers, because the Quarkus BOM would align it to 2.x; one Testcontainers version in the repo.
+
+### Structural choices made during apply
+- `ConnectionFields` (local backend, `database`) holds the form's field checks; `ConnectionsResource` and `PreviewRequest` both use it, so saving and previewing answer the same 400 for the same input.
+- The local backend depends on `siard-utilities` directly, because the preview implements its `Progress` interface; it came only at runtime through `siard-cmd` before.
+- `PreviewLoader` separates the JDBC and `MetaDataFromDb` part (`JdbcPreviewLoader`) from the preview's lifecycle (`DatabasePreviews`), so the lifecycle is tested with a fake loader and without Docker.
+
 ## Risks / Trade-offs
 
 - [A closed metadata-only archive may not reopen with `openReadOnly`] → task 1.1 is a backend test that creates, closes and registers one before anything else is built; fallback is a registry overload taking an open `Archive` (backend-core change, ask first).
@@ -80,7 +88,7 @@ No test is removed; the label-only changes and route expectations are edited in 
 - [An open DB connection held up to 30 min idle] → accepted with decision (a); released on Back, Cancel, a new preview, idle and shutdown.
 - [Driver-specific error codes] → D6 general rules plus PostgreSQL tested; other DBMS noted as follow-up if misclassified.
 - [`SseEventSink` closed by the server mid-handshake] → tested by "Late subscriber gets the final state".
-- [Testcontainers in the local backend needs Docker] → the PostgreSQL tests run in a separate Gradle task, like `siard-cmd`'s integration tests, not in `:siard-web:check`.
+- [Testcontainers in the local backend needs Docker] → the PostgreSQL tests run in the separate Gradle task `databaseTest` (tag `database`), like `siard-cmd`'s integration tests, not in `:siard-web:check`.
 - Platforms: temp file via `Files.createTempFile` (platform temp dir), no OS-specific code; Windows cannot delete a file still open, so `release` closes the archive (registry does) before deleting.
 
 ## Open Questions

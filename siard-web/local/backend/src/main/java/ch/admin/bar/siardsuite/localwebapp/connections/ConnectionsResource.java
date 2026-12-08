@@ -1,8 +1,6 @@
 package ch.admin.bar.siardsuite.localwebapp.connections;
 
-import ch.admin.bar.siardsuite.localwebapp.database.Dbms;
-import ch.admin.bar.siardsuite.localwebapp.database.DbmsRegistry;
-import ch.admin.bar.siardsuite.localwebapp.database.ServerBasedDbms;
+import ch.admin.bar.siardsuite.localwebapp.database.ConnectionFields;
 import ch.admin.bar.siardsuite.webcore.error.ProblemDetail;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -35,8 +33,6 @@ public class ConnectionsResource {
 
     private static final String DUPLICATE_NAME = "A connection with this name already exists";
     private static final String UNKNOWN_CONNECTION = "Unknown connection";
-    private static final int MIN_PORT = 1;
-    private static final int MAX_PORT = 65535;
 
     @Inject
     ConnectionStore store;
@@ -133,23 +129,12 @@ public class ConnectionsResource {
         if (name == null) {
             return Validated.invalid("name is required");
         }
-        Optional<Dbms<?>> dbms = DbmsRegistry.findById(request.dbmsId());
-        if (dbms.isEmpty() || !(dbms.get() instanceof ServerBasedDbms)) {
-            return Validated.invalid("unknown dbmsId");
-        }
-        if (trimmed(request.host()) == null) {
-            return Validated.invalid("host is required");
+        Optional<String> problem = ConnectionFields.problem(
+                request.dbmsId(), request.host(), request.port(), request.dbName(), request.user());
+        if (problem.isPresent()) {
+            return Validated.invalid(problem.get());
         }
         String port = trimmed(request.port());
-        if (!isValidPort(port)) {
-            return Validated.invalid("port must be a number between 1 and 65535");
-        }
-        if (trimmed(request.dbName()) == null) {
-            return Validated.invalid("dbName is required");
-        }
-        if (trimmed(request.user()) == null) {
-            return Validated.invalid("user is required");
-        }
         return new Validated(new NewConnection(
                 name,
                 request.dbmsId(),
@@ -159,15 +144,6 @@ public class ConnectionsResource {
                 request.user().trim(),
                 trimmed(request.options()),
                 null), null);
-    }
-
-    private static boolean isValidPort(String port) {
-        // at most five digits, so parsing cannot overflow
-        if (port == null || !port.matches("\\d{1,5}")) {
-            return false;
-        }
-        int value = Integer.parseInt(port);
-        return value >= MIN_PORT && value <= MAX_PORT;
     }
 
     private static OptionalLong parseId(String id) {
@@ -186,10 +162,6 @@ public class ConnectionsResource {
     }
 
     private static String trimmed(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
+        return ConnectionFields.trimmed(value);
     }
 }
