@@ -19,7 +19,7 @@
 
 ## 4. Documentation
 
-- [ ] 4.1 In `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing: add "Schemas (n) opens a schemas overview" (desktop: the archive metadata again) and "No Columns (0) or Records (0) node", and extend "Types and routines list their attributes and parameters the same way" if its wording about nodes at count 0 needs it. Verify: each entry has web app, desktop, reason, change and applies to.
+- [x] 4.1 In `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing: add "Schemas (n) opens a schemas overview" (desktop: the archive metadata again) and "No Columns (0) or Records (0) node", and extend "Types and routines list their attributes and parameters the same way" if its wording about nodes at count 0 needs it. Verify: each entry has web app, desktop, reason, change and applies to.
 
 ## 5. Manual check
 

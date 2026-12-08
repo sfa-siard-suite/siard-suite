@@ -4,13 +4,59 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 
 **Applies to:** *all web apps* when it is part of the shared browse views (`siard-web/frontend-shared`), *local app* when only the local app does it.
 
+An entry with a **Suggested follow-up** line is a gap the web apps could close later, not a final decision.
+
 ## Archive Browsing
+
+### Table rows come in pages of 100
+
+- **Web app:** a table shows 100 rows per page with paging controls; the server reads only the requested page.
+- **Desktop:** one list that loads 100 rows at a time while scrolling and keeps every loaded row.
+- **Reason:** the rows stay on the server and only the shown page travels to the browser; 100 is the most the free MUI X data grid allows per page.
+- **Change:** `add-archive-browsing-core`
+- **Applies to:** all web apps
+
 ### Searching table rows covers the whole table
 
 - **Web app:** the search runs on the server over all rows and jumps to the next match; it compares the first 4096 characters of each cell.
 - **Desktop:** filters only the rows loaded so far by scrolling, so a match further down is not found; it compares the full text, including long texts (CLOB).
 - **Reason:** the web app's rows are not all in the browser, so it searches on the server. Whether matches beyond 4096 characters matter is open, to be confirmed with the users.
+- **Suggested follow-up:** if users need it, search whole long texts, read as a stream with a character budget next to the row and time budgets (no API change).
 - **Change:** `add-archive-browsing-core`
+- **Applies to:** all web apps
+
+### Long texts are shortened
+
+- **Web app:** a cell shows at most 4096 characters, followed by "…"; the search looks only at these first 4096 characters.
+- **Desktop:** shows the cell's full text, and the search looks at the full text.
+- **Reason:** a page of 100 rows must stay small enough for the browser, also with long texts (CLOB).
+- **Suggested follow-up:** link a shortened cell to its full text, which the content endpoint already serves.
+- **Change:** `add-archive-browsing-core`
+- **Applies to:** all web apps
+
+### Large objects are downloaded, not opened
+
+- **Web app:** a large-object cell shows its size and a download link; the file is saved, never shown in the browser, and named `t{table}-r{row}-c{column}.bin` whatever its type.
+- **Desktop:** clicking a binary large-object cell writes it to a temporary file with an extension matching its detected type and opens it with the system's default program.
+- **Reason:** archive content is arbitrary and comes from the app's own address, so the browser must never interpret it (security). A browser cannot start a local program either.
+- **Suggested follow-up:** name the file with an extension from its detected type (Tika or the column's MIME type), still as a download.
+- **Change:** `add-archive-browsing-core`
+- **Applies to:** all web apps
+
+### Content outside the archive is never opened
+
+- **Web app:** a cell that points outside the archive by URL (`dlurlpathonly`) is shown empty; its URL is never opened, also not for a download or a search.
+- **Desktop:** follows such a URL and reads its content.
+- **Reason:** an archive could make the app open `file://server/share/…` (on Windows this can send the user's credentials to that server) or send requests to hosts it chooses (security).
+- **Change:** `add-local-file-chooser`
+- **Applies to:** all web apps
+
+### The LOB folder is shown as stored
+
+- **Web app:** the archive metadata page and the column page show the LOB folder exactly as the archive stores it, e.g. with `file://` and the server name.
+- **Desktop:** the archive metadata page shows only the path part, which drops the scheme and server of an absolute location; the column page shows the full value.
+- **Reason:** the full value shows where the large objects actually are, and both pages show it the same way.
+- **Change:** `archive-database-metadata`
 - **Applies to:** all web apps
 
 ### Roles are listed
@@ -23,18 +69,26 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 
 ### Filtering lists of metadata matches every word
 
-- **Web app:** in the lists of users, roles, privileges, types, attributes, routines, parameters, tables, views and a view's columns, the filter splits the input at spaces and keeps a row when every word appears in one of its columns, ignoring case (`pm references` keeps the one `REFERENCES` privilege granted to `PM`).
+- **Web app:** in the lists of users, roles, privileges, types, attributes, routines, parameters, schemas, tables, views and the columns of a table or view, the filter splits the input at spaces and keeps a row when every word appears in one of its columns, ignoring case (`pm references` keeps the one `REFERENCES` privilege granted to `PM`).
 - **Desktop:** keeps a row when one column contains the whole input, ignoring case (`pm references` finds nothing). For a single word both behave alike.
 - **Reason:** the web app uses the data grid's built-in quick filter, which narrows results better and needs no custom code.
-- **Change:** `archive-users-roles-privileges`, extended to types and routines by `archive-routines-types` and to tables and views by `archive-schema-overviews`
+- **Change:** `archive-users-roles-privileges`, extended to types and routines by `archive-routines-types`, to tables and views by `archive-schema-overviews` and to schemas and table columns by `archive-tree-like-desktop`
 - **Applies to:** all web apps
 
 ### Types and routines list their attributes and parameters the same way
 
-- **Web app:** in the structure tree, a type lists its attributes under an "Attributes (n)" node and a routine its parameters under a "Parameters (n)" node; each node opens its type's or routine's page. A type without attributes or a routine without parameters has no such node and cannot be expanded.
-- **Desktop:** lists a type's attributes directly under the type, but a routine's parameters under a "Parameters (n)" node, which it shows even as "Parameters (0)".
-- **Reason:** types and routines look the same in the tree, the number of attributes is visible without opening the type, and an empty node leads nowhere (the page already shows the empty table).
+- **Web app:** in the structure tree, a type lists its attributes under an "Attributes (n)" node and a routine its parameters under a "Parameters (n)" node; each node opens its type's or routine's page.
+- **Desktop:** lists a type's attributes directly under the type, but a routine's parameters under a "Parameters (n)" node.
+- **Reason:** types and routines look the same in the tree, and the number of attributes is visible without opening the type.
 - **Change:** `archive-routines-types`
+- **Applies to:** all web apps
+
+### Empty nodes are not shown
+
+- **Web app:** the structure tree leaves out "Attributes (n)", "Parameters (n)", "Columns (n)" and "Records (n)" when n is 0; a type, routine, table or view without any such node cannot be expanded.
+- **Desktop:** shows "Parameters (0)", "Columns (0)" and "Records (0)"; it has no "Attributes (n)" node, as a type lists its attributes directly.
+- **Reason:** an empty node leads nowhere; the object's page already shows the empty table.
+- **Change:** `archive-routines-types` (attributes and parameters), extended to columns and records by `archive-tree-like-desktop`
 - **Applies to:** all web apps
 
 ### A routine's source and body and a view's queries are shown on several lines
@@ -53,6 +107,14 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 - **Change:** `archive-schema-overviews`
 - **Applies to:** all web apps
 
+### "Schemas (n)" opens a schemas overview
+
+- **Web app:** selecting "Schemas (n)" in the structure tree opens a list of the schemas with their description and their numbers of types, tables, routines and views.
+- **Desktop:** selecting "Schemas (n)" opens the archive metadata again, as the database node does.
+- **Reason:** like every other "… (n)" node, it then lists what it contains, and two nodes do not open the same page.
+- **Change:** `archive-tree-like-desktop`
+- **Applies to:** all web apps
+
 ### The types overview shows the number of attributes
 
 - **Web app:** the types overview has a last column "Attributes" with each type's number of attributes.
@@ -63,11 +125,30 @@ The web apps (`siard-web`) take the desktop app (`siard-suite-app`) as the refer
 
 ### A detail page's heading names its kind and the object
 
-- **Web app:** the heading of a schema, table, view, type, attribute, routine or parameter page shows the kind as a small caption above the object's name ("Table" above "TSIMPLE").
+- **Web app:** the heading of a schema, table, view, column, type, attribute, routine or parameter page shows the kind as a small caption above the object's name ("Table" above "TSIMPLE").
 - **Desktop:** the pane title shows only the kind ("Table"); the name appears in the form's first field.
 - **Reason:** the heading alone tells which object is shown, without reading the fields, and a screen reader reads kind and name as one heading ("Table TSIMPLE").
 - **Change:** `archive-schema-overviews` (the name as heading since the first archive pages)
 - **Applies to:** all web apps
+
+## Local App
+
+### The start page adapts to the window and the keyboard
+
+- **Web app:** the start page rearranges for narrow windows, shows its hover feedback also for keyboard focus, and has no animation when the system asks for reduced motion.
+- **Desktop:** a fixed layout, with feedback for the mouse only.
+- **Reason:** a fixed layout would hide controls in small windows; keyboard and reduced-motion support improve accessibility.
+- **Change:** `add-local-web-start-page`
+- **Applies to:** local app
+
+### Connections are saved by name, separately from the desktop's
+
+- **Web app:** keeps any number of saved connections in its own store, each under a name the user gives when saving; a saved connection can be changed and saved again, or deleted. Passwords are not stored.
+- **Desktop:** automatically keeps the last 3 connections used as recent connections, in Java Preferences. Passwords are not stored.
+- **Reason:** named connections can be found again and managed, which a history of 3 cannot. The stores are separate because the web backend cannot use the desktop's JavaFX module, and the desktop app is retired once the web app reaches parity.
+- **Change:** `connection-profile-management`
+- **Applies to:** local app
+
 ## Bug Fixes
 
 Desktop behaviour the web apps do not copy because it is a bug, not a decision.
