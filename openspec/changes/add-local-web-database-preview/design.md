@@ -1,0 +1,88 @@
+# Design
+
+## Context
+
+See proposal.md - Why. Current state that shapes the approach:
+
+- Desktop reference: `ArchiveLoadingPreviewPresenter` runs `DatabaseLoadService` with `loadOnlyMetadata(true)`: JDBC connection (cached by `DatabaseConnectionFactory`), a temporary `.siard` (`ArchiveHandler.createTempFile`), `MetaDataFromDb.download(viewsAsTables=false, false, schema, progress)`. `PreviewArchiveBrowser` shows it with `new SiardArchive("", archive, true)`, which hides the rows node (`TreeBuilder.java:413`). The download step (`DOWNLOAD_DB`) receives `UserDefinedMetadata` and the connection data, not the preview archive: the desktop loads the metadata again for the real archive.
+- `ArchiveRegistry.register(scope, Path, onRelease)` (backend-core) opens a file read-only and calls `onRelease` exactly once on `DELETE /api/archives/{id}`, idle eviction (30 min) and shutdown.
+- The local backend already depends on `siard-cmd` and the PostgreSQL, MySQL and MS SQL drivers, and derives JDBC URLs with `DbmsConnectionData` / `Dbms.jdbcConnectionStringEncoder()`.
+- `/api/events` (`EventStreams`) is a broadcast presence channel; `Presence` starts the agent's exit timer when no such stream is open.
+- Requests are authenticated by the session cookie and `Sec-Fetch-Site` (`RequestFilters`); `EventSource` sends both on same-origin requests.
+- The details form's primary action is "Save" and returns to `/archive` (`ConnectionDetailsView.tsx`); the password never leaves the page.
+- The shared table page (`TableViews.tsx`) shows columns only as headers of the rows grid.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One backend job per preview that owns the JDBC connection and the temporary file and frees both on every exit path.
+- Reuse the archive registry and the shared browse views unchanged except for a structure-only flag.
+
+**Non-Goals:**
+- Reusing the preview archive for the download step (the desktop does not either).
+- Several concurrent previews per agent, schema filter, "views as tables", file-based DBMS.
+
+## Decisions
+
+### D1 Preview job in the local backend
+A `DatabasePreviews` bean (local backend, package `localwebapp.preview`) holds at most one `Preview`: id, state (`loading` with percent, `ready` with archiveId, `failed` with problem, `cancelled`), the `Connection`, the temp file and the job's `Future`. The job runs on a dedicated single worker thread (not the Vert.x event loop): `DriverManager.getConnection(url, user, password)`, `ArchiveImpl.create(tmp)`, `MetaDataFromDb.newInstance(conn.getMetaData(), archive.getMetaData()).download(false, false, progress)`, set `dbName`, `archive.close()`, then `registry.register(scope, tmp, release)`. The password is a `char[]`/local only passed to `getConnection` and then cleared; it is not kept in `Preview`.
+Why local backend: backend-core must not depend on JDBC drivers or `siard-cmd` (module boundaries). Alternative "a generic job framework" rejected: one job type only.
+
+### D2 Temp archive closed and re-registered read-only
+The job closes the written archive and registers the file, so browsing goes through the unchanged registry and `ArchiveResource`. `release` closes the connection and deletes the temp file; it runs on `DELETE /api/archives/{id}`, idle eviction and shutdown. Alternative: register the open in-memory `Archive` — needs a new registry API in backend-core; rejected. Risk: a closed metadata-only archive may not reopen; first task is a test that proves it (see Risks).
+
+### D3 One preview per agent
+`POST` closes an earlier preview (as `DELETE`) before starting. The wizard has one preview, Back always deletes, and this keeps the per-scope limit of 5 open archives from filling with abandoned previews. Trade-off: a second browser window starting a preview closes the first window's preview; that window shows "preview no longer available" (spec "Closed preview").
+
+### D4 Own SSE stream per preview
+`GET /api/database-previews/{id}/events` (`SseEventSink`), separate from `/api/events`, so `Presence` and the broadcast are untouched. On subscribe the resource sends the current state, registers the sink with the preview, and ends the stream after a final event. Progress events are throttled to whole-percent changes. Closing the sink only unregisters it. Alternatives: polling (user chose a stream); broadcasting on `/api/events` (couples progress to presence and every window). Event payload: one event name `state`, JSON `{"state":"loading","percent":40}`, `{"state":"ready","archiveId":"…"}`, `{"state":"failed","problem":"wrong-credentials"}`, `{"state":"cancelled"}`; described in OpenAPI as a schema so `openapi-typescript` types it.
+
+### D5 Cancel
+`DELETE` while loading sets state `cancelled`, calls `Connection.abort(executor)` (falls back to `close()`) so a running metadata query stops, interrupts the job and deletes the temp file in the job's `finally`. When ready it calls `registry.close(scope, archiveId)`, whose release does the rest. `MetaDataFromDb.download` has no cancel hook; closing the connection makes its next JDBC call fail, which the job treats as cancelled because the state already says so.
+
+### D6 Error classification
+On a failed connect or load, walk the cause chain: `UnknownHostException` → `unknown-host`; `ConnectException`/`NoRouteToHostException`/`SocketTimeoutException` or SQLState class `08` → `unreachable`; SQLState `28000`/`28P01` (PostgreSQL), MySQL error 1045 and MS SQL error 18456 → `wrong-credentials`; else `other`. Logged at WARN with the exception class and SQLState only; the message is not logged because drivers may echo connection properties. Oracle and DB2 are covered by the general rules; their specific codes (ORA-01017, SQLCODE -30082) are added if their driver tests show otherwise.
+
+### D7 Password transport
+The password is sent once in the `POST` body over the loopback connection, which carries the session cookie already. It is excluded from `toString` of the request record, never put in `Preview`, never in problem details. The frontend keeps it only in the form state; the values carried back to the form via router state exclude it.
+
+### D8 Routes and form round trip
+One route `/archive/preview/:previewId` shows the loading page until `ready`, then the shared `ArchiveBrowser` with `structureOnly` mounted at that route (archiveId from the `ready` event; after a reload the first event repeats it). Connect navigates there with router state `{dbmsId, connectionId?, values-without-password, name}`; Back sends `DELETE` and navigates to `/archive/connection?…` with that state, which the form uses as initial values. Alternative separate `/archive/loading` route: rejected, an extra step with no own title in the desktop either.
+
+### D9 Structure-only mode in frontend-shared
+`ArchiveBrowser` takes `structureOnly?: boolean`. The tables overview drops the `rows` column; `TableView` renders description plus a `MetadataGrid` of `table.columns` (position = index + 1, name, type, nullable, description), like the view page's columns grid, and does not query rows. No API change: `TableDto.columns` already has these fields.
+
+### D10 Action bar
+The details form's `usePrimaryAction` label becomes "Connect" (new text `connections.connect` in de/fr/it/en). The preview route sets no primary action; Back and Cancel come from `ArchiveWizardLayout` as on the other steps, Cancel's confirm also sends `DELETE`.
+
+### Changed test assertions
+Coverage-equivalence matrix for existing tests whose assertions change (search of `src/**/*.test.tsx`, `e2e/`, backend tests for the Save label, return to `/archive` and the password rule):
+
+| Existing assertion | Replacement |
+|---|---|
+| `ConnectionDetailsView.test.tsx` "the details action bar shows Back, Cancel and Save and no Next" — button `connections.save` | same test, button `connections.connect` |
+| "save sends the fields without the password and returns to /archive" — body without password, route `/archive` | "connect saves the fields without the password and opens the preview" — save body without password, then preview POST with password, route `/archive/preview/{id}` |
+| "submit without a name does not save and returns to /archive" | "connect without a name does not save and opens the preview" — no `POST /api/connections`, route `/archive/preview/{id}` |
+| "Save is disabled while pending and clears when returning to the picker" | "Connect is disabled while pending" — disabled during save and preview start |
+| "the form submit path still validates and saves without the visible button" | unchanged assertions, then expects the preview request |
+| "saving an opened saved connection updates it instead of creating a copy" — PUT, no POST, route `/archive` | same, route `/archive/preview/{id}` |
+| "validation blocks submit with inline messages and no request", "a taken name …", "a failed save …" — button `connections.save` | same assertions, button `connections.connect`; also no preview request |
+| `ArchiveWizardLayout.test.tsx` line 144 — no `connections.save` button outside the details step | same with `connections.connect` |
+| `e2e/archive-wizard.spec.ts` line 33 — `connections.save` visible in the action bar | `connections.connect` visible |
+| `archiveSteps.test.ts` — two steps | three steps, Preview resolves for `/archive/preview/x` |
+
+No test is removed; the label-only changes and route expectations are edited in place.
+
+## Risks / Trade-offs
+
+- [A closed metadata-only archive may not reopen with `openReadOnly`] → task 1.1 is a backend test that creates, closes and registers one before anything else is built; fallback is a registry overload taking an open `Archive` (backend-core change, ask first).
+- [`MetaDataFromDb` progress may come in few large steps] → the bar may jump; acceptable, the stream still ends with `ready`.
+- [An open DB connection held up to 30 min idle] → accepted with decision (a); released on Back, Cancel, a new preview, idle and shutdown.
+- [Driver-specific error codes] → D6 general rules plus PostgreSQL tested; other DBMS noted as follow-up if misclassified.
+- [`SseEventSink` closed by the server mid-handshake] → tested by "Late subscriber gets the final state".
+- [Testcontainers in the local backend needs Docker] → the PostgreSQL tests run in a separate Gradle task, like `siard-cmd`'s integration tests, not in `:siard-web:check`.
+- Platforms: temp file via `Files.createTempFile` (platform temp dir), no OS-specific code; Windows cannot delete a file still open, so `release` closes the archive (registry does) before deleting.
+
+## Open Questions
+
+- Should `unreachable` distinguish "connection refused" from "timed out"? Can be refined later without changing the API (same problem value).
