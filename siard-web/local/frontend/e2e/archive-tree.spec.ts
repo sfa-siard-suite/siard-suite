@@ -57,7 +57,7 @@ test("tree toggles on the left, depth by indentation", async ({ browser }) => {
     await page.getByRole("button", { name: toggleName("Schemas (1)") }).click();
     // the tree's frame keeps its size while nodes open (scenario "Tree frame of a fixed size")
     const tree = page.getByRole("navigation");
-    const content = tree.locator("xpath=following-sibling::div[1]");
+    const content = page.getByRole("region", { name: en.archive.content });
     const before = await tree.boundingBox();
     await page.getByRole("button", { name: toggleName("TSIMPLE") }).click();
     await expect(
@@ -107,8 +107,7 @@ test("a narrow window shares its width between tree and page", async ({
 
     const tree = (await page.getByRole("navigation").boundingBox())!;
     const content = (await page
-      .getByRole("navigation")
-      .locator("xpath=following-sibling::div[1]")
+      .getByRole("region", { name: en.archive.content })
       .boundingBox())!;
     // both shrink by their width without padding, so the padded page keeps a little more
     expect(content.width, "page width").toBeGreaterThanOrEqual(tree.width);

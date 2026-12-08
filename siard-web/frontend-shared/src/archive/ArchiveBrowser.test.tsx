@@ -523,6 +523,21 @@ describe("ArchiveBrowser", () => {
       expect(
         await screen.findByRole("link", { name: "TSIMPLE" }),
       ).toHaveAttribute("href", "/archives/a1/schemas/0/tables/0");
+      expect(await findToggle("TCOMPLEX")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      // the groups in the desktop's order, and the database with its icon
+      const groups = ["Types (3)", "Tables (2)", "Routines (2)", "Views (2)"];
+      const toggles = screen
+        .getAllByRole("button")
+        .filter((button) => groups.some((name) => button === queryToggle(name)));
+      expect(toggles).toEqual(groups.map(queryToggle));
+      expect(
+        within(screen.getByRole("link", { name: "Sample Database" })).getByTestId(
+          "StorageIcon",
+        ),
+      ).toBeInTheDocument();
     });
 
     // spec requirement "Schema groups in the structure tree", scenario "Group of the shown page
@@ -1223,7 +1238,20 @@ describe("ArchiveBrowser", () => {
       await openGroup("TSIMPLE");
       await openGroup("Columns (25)");
 
-      fireEvent.click(await screen.findByRole("link", { name: "CINTEGER" }));
+      // spec requirement "Table page", scenario "Columns node": the node lists the 25 columns
+      const cinteger = await screen.findByRole("link", { name: "CINTEGER" });
+      expect(
+        screen
+          .getAllByRole("link")
+          .filter((link) =>
+            /\/tables\/0\/columns\/\d+$/.test(link.getAttribute("href") ?? ""),
+          ),
+      ).toHaveLength(25);
+      expect(cinteger).toHaveAttribute(
+        "href",
+        "/archives/a1/schemas/0/tables/0/columns/13",
+      );
+      fireEvent.click(cinteger);
 
       expect(
         await screen.findByRole("heading", {

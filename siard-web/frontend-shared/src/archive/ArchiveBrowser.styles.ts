@@ -28,8 +28,8 @@ export const TreePane = styled("nav")(({ theme }) => ({
   border: `1px solid ${theme.palette.border.pane}`,
 }));
 
-/** The grey pane showing the selected metadata, table or view. */
-export const ContentPane = styled("div")(({ theme }) => ({
+/** The grey pane showing the selected metadata, table or view; a region named "Content". */
+export const ContentPane = styled("section")(({ theme }) => ({
   // starts at the tree's width, so a narrow window shrinks both evenly; it takes all extra width
   flex: "1 1 365px",
   minWidth: 0,

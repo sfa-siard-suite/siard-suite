@@ -92,6 +92,7 @@
         "option": "Option"
       }
     },
+    "content": "Contenu",
     "structure": {
       "types": "Types ({{count}})",
       "tables": "Tableaux ({{count}})",

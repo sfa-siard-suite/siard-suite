@@ -31,7 +31,7 @@ The local archive page shows the desktop's title and text of `OpenArchiveBrowser
 `useFolding` moves from `SchemaNode` to `StructureTree` and keys nodes by their address below the mount point (`schemas`, `schemas/0`, `schemas/0/tables`, ...). The initial set is the desktop's defaults plus the trail of the loaded page: the database (`""`), `schemas/{s}` and `schemas/{s}/tables` for every schema start expanded, `schemas` only when the page lies below it. A schema's node is then expanded once "Schemas (n)" is opened, as in the desktop. 
 
 ### Database node
-The database is a foldable node like the desktop's root (JavaFX shows the root's arrow; `TreeBuilder` only starts it expanded): toggle, then MUI `Storage` (stacked servers, the closest to the desktop's `icons/server.png`), then the name, linking to the metadata page. Its folding key is `""`, its page's address below the mount point; it starts expanded. "Schemas (n)", users, roles and privileges are its entries.
+The database is a foldable node like the desktop's root (JavaFX shows the root's arrow; `TreeBuilder` only starts it expanded): toggle, then MUI `Storage` (stacked servers, the closest to the desktop's `icons/server.png`), then the name, linking to the metadata page. Its folding key is `""`, its page's address below the mount point; it starts expanded. "Schemas (n)", users, roles and privileges are its entries. It shows `dbName`, as the web app did above the tree before, not the file name like the desktop (`OpenArchiveBrowser`): the database name stays the same when the file is renamed; an archive with a placeholder shows it (`sfdboe.siard`: "(...)"). Recorded in `docs/sad/web-app-differences-from-desktop.md`.
 
 ### Schemas overview
 `SchemasView` at `schemas` (in `SchemaView.tsx`, with the schema page): `useQueries` for each schema of the archive response, the same requests the tree makes, so they come from the cache when the tree is expanded. The grid has a row number, name, description and the lengths of `types`, `tables`, `routines` and `views`. While a schema's request is pending its row shows only name and row; a failing request is reported like the tree's. Alternative: counts in the archive response; rejected, it duplicates the schema response.
@@ -84,6 +84,14 @@ The new "Schemas (n)" level (collapsed at first), the expanded "Tables (n)" and 
 | Test (line) | Before | After |
 |---|---|---|
 | open through the open page (≈66), "the archive's path appears only in the body of the open request" (≈140) | clicks "Show or hide Tables (1)" | clicks "Show or hide Schemas (1)" (`Tables (1)` then starts expanded) |
+
+Added after verification (approved 2026-12-08), only new steps:
+
+| Test | Added |
+|---|---|
+| "groups a schema's entries, collapsed" | `TCOMPLEX` collapsed; the group toggles in the order Types, Tables, Routines, Views; the `Storage` icon in the `Sample Database` link |
+| "shows a column of a table" | after expanding "Columns (25)": 25 column links, `CINTEGER` linking to `.../columns/13` |
+| `e2e/archive-tree.spec.ts` | finds the content pane as the region "Content" (`archive.content`) instead of the element after the tree |
 
 ## Risks / Trade-offs
 

@@ -87,6 +87,7 @@ function useMountPath() {
 }
 
 function Browser({ archiveId }: { archiveId: string }) {
+  const { t } = useTranslation();
   const mountPath = useMountPath();
   const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
     params: { path: { archiveId } },
@@ -101,7 +102,7 @@ function Browser({ archiveId }: { archiveId: string }) {
           archive={archive.data}
         />
       </TreePane>
-      <ContentPane>
+      <ContentPane aria-label={t("archive.content")}>
         <Routes>
           <Route
             index

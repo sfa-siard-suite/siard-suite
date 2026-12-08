@@ -115,6 +115,14 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `archive-schema-overviews`
 - **Applies to:** all web apps
 
+### The tree's top node shows the database name
+
+- **Web app:** the top node of the structure tree shows the database name from the archive's metadata, e.g. "Sample Database".
+- **Desktop:** shows the archive's file name, e.g. `sample.siard`.
+- **Reason:** the node stands for the archived database and opens its metadata; the database name stays the same when the file is renamed. An archive whose metadata holds a placeholder shows that placeholder (`sfdboe.siard`: "(...)").
+- **Change:** `archive-tree-like-desktop` (the database name above the tree since the first archive pages)
+- **Applies to:** all web apps
+
 ### "Schemas (n)" opens a schemas overview
 
 - **Web app:** selecting "Schemas (n)" in the structure tree opens a list of the schemas with their description and their numbers of types, tables, routines and views.
