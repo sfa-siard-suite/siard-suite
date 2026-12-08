@@ -41,6 +41,8 @@ dependencies {
     implementation(project(":siard-cmd")) {
         exclude(group = "ch.qos.logback")
     }
+    // MetaDataFromDb reports progress and asks for cancel through its Progress interface
+    implementation(project(":siard-utilities"))
     // shared backend core (design R2); brings siard-api and its JAXB/activation pins as api
     implementation(project(":siard-web:backend-core"))
     // the built frontend, served from META-INF/resources
@@ -68,11 +70,19 @@ dependencies {
     testImplementation("io.rest-assured:rest-assured")
     // reads both OpenAPI descriptions in SharedApiDescriptionTest
     testImplementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml")
+    // database previews against a real PostgreSQL, only in databaseTest
+    // pinned like the drivers: the Quarkus BOM would move it to Testcontainers 2, siard-cmd uses 1.x
+    testImplementation(libs.testcontainers.postgresql) { version { strictly(libs.versions.testcontainers.get()) } }
+    testImplementation(libs.testcontainers.junit) { version { strictly(libs.versions.testcontainers.get()) } }
+    testImplementation(libs.testcontainers) { version { strictly(libs.versions.testcontainers.get()) } }
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        // need Docker; run by databaseTest
+        excludeTags("database")
+    }
     jvmArgs(siardJvmArgs)
     // the archive fixtures are read in place, never copied
     systemProperty("siard.testfiles", project(":siard-api").file("src/test/resources/testfiles").absolutePath)
@@ -82,6 +92,18 @@ tasks.test {
     inputs.files(coreOpenApi, appOpenApi)
     systemProperty("siard.openapi.core", coreOpenApi.absolutePath)
     systemProperty("siard.openapi.app", appOpenApi.absolutePath)
+}
+
+// tests tagged "database" start a database with Testcontainers and need Docker, so they are not part
+// of test or check; run them as their own command
+tasks.register<Test>("databaseTest") {
+    description = "Runs the tests tagged 'database' (Testcontainers, needs Docker)."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("database") }
+    jvmArgs(siardJvmArgs)
+    shouldRunAfter(tasks.test)
 }
 
 // every test JVM of the backend writes its temp files (JUnit @TempDir, Quarkus' build steps) below
