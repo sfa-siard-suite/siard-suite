@@ -141,10 +141,10 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### A detail page's heading names its kind and the object
 
-- **Web app:** the heading of a schema, table, view, column, type, attribute, routine or parameter page shows the kind as a small caption above the object's name ("Table" above "TSIMPLE").
-- **Desktop:** the pane title shows only the kind ("Table"); the name appears in the form's first field.
-- **Reason:** the heading alone tells which object is shown, without reading the fields, and a screen reader reads kind and name as one heading ("Table TSIMPLE").
-- **Change:** `archive-schema-overviews` (the name as heading since the first archive pages)
+- **Web app:** the heading of a schema, table, view, column, type, attribute, routine or parameter page shows the kind as a small caption above the object's name ("Table" above "TSIMPLE"); the records page shows "Records" above its table's name. The fields below do not repeat the name.
+- **Desktop:** the pane title shows only the kind ("Table", "Records"); the name appears in the form's first field.
+- **Reason:** the heading alone tells which object is shown, without reading the fields, and a screen reader reads kind and name as one heading ("Table TSIMPLE"). A name field as well would only repeat the heading.
+- **Change:** `archive-schema-overviews` (the name as heading since the first archive pages; the name field left out by a fix to `archive-tree-like-desktop`)
 - **Applies to:** all web apps
 
 ## Local App

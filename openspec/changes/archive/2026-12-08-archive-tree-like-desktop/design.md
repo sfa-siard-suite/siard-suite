@@ -93,6 +93,16 @@ Added after verification (approved 2026-12-08), only new steps:
 | "shows a column of a table" | after expanding "Columns (25)": 25 column links, `CINTEGER` linking to `.../columns/13` |
 | `e2e/archive-tree.spec.ts` | finds the content pane as the region "Content" (`archive.content`) instead of the element after the tree |
 
+Fix after archiving (approved 2026-12-08): the detail pages no longer repeat their heading's name as a field (schema, table, view, column, type, attribute, routine, parameter), and the records page shows "Records" above its table's name instead of a table name field.
+
+| Test | Before | After |
+|---|---|---|
+| "shows the schema with links to its groups" | `expectSchemaFields()`: name field `SampleSchema` and empty description | no name field; empty description |
+| "shows a table's fields and columns" | name field `TSIMPLE` | no name field |
+| "names the kind of each detail page in its heading" | the heading of each page | also: no field labelled with the page's name label (scenario "Name only in the heading") |
+| "shows a table's records on their own page" | heading `Records`; name field `TSIMPLE` | heading `Records TSIMPLE`; no name field |
+| "shows its labels in German" | heading `Datensätze` | heading `Datensätze TSIMPLE` |
+
 ## Risks / Trade-offs
 
 - [Bookmarks of a table's records (`.../tables/{t}?page=`) now open the table page] → the records are one click away under "Records (n)"; recorded as BREAKING in the proposal.

@@ -30,13 +30,18 @@ Lets the user of the local web app open a SIARD archive on their computer by its
 
 ### Requirement: Inspect workflow
 
-Choosing a `.siard` file in the chooser started from the `/open` page, or selecting one of its recent files, SHALL open it and navigate to `/archives/{archiveId}`, which shows the archive with the shared archive browse views. A Close action SHALL close the archive and return to `/`.
+Choosing a `.siard` file in the chooser started from the `/open` page, or selecting one of its recent files, SHALL open it and navigate to `/archives/{archiveId}`, which shows the archive with the shared archive browse views below the desktop's title "Data" and its hint to the tree on the left. A Close action SHALL close the archive and return to `/`.
 
 #### Scenario: Inspect an archive
 - **GIVEN** a valid local session and the chooser opened from the `/open` page
 - **WHEN** the user chooses a valid `.siard` file
 - **THEN** the route becomes `/archives/{archiveId}` and the archive's schemas are shown
 - **AND** activating Close sends `DELETE /api/archives/{archiveId}` and the route becomes `/`
+
+#### Scenario: Title and hint
+- **GIVEN** a valid local session and an open archive
+- **WHEN** the user visits `/archives/{archiveId}`
+- **THEN** the page shows the level-1 heading "Data" and the text "You can access the contents of the archive file via the tree on the left." in the interface language, above the browse views
 
 #### Scenario: Archive cannot be opened or is gone
 - **GIVEN** a valid local session

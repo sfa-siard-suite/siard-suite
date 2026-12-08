@@ -6,9 +6,8 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { displayValue } from "./metadataValue";
 import { PaneTitle } from "./PaneTitle";
 
-/** The column's fields in the desktop column form's order. */
+/** The column's fields in the desktop column form's order, without its name: the heading shows it. */
 const COLUMN_FIELDS = [
-  "name",
   "position",
   "lobFolder",
   "mimeType",

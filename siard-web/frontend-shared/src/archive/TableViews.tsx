@@ -1,4 +1,3 @@
-import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
@@ -41,14 +40,14 @@ export function TablesView({ archiveId }: { archiveId: string }) {
   );
 }
 
-/** The table's fields in the desktop table form's order. */
-const TABLE_FIELDS = ["name", "rows", "description"] as const;
+/** The table's fields in the desktop table form's order, without its name: the heading shows it. */
+const TABLE_FIELDS = ["rows", "description"] as const;
 
 const COLUMN_FIELDS = ["position", "name", "type"] as const;
 
 /**
- * A table, as the desktop's table form: its name, number of records and description and a grid of
- * its columns. Also the page of its "Columns (n)" node; its records have their own page.
+ * A table, as the desktop's table form: its name as the heading, its number of records and
+ * description and a grid of its columns. Also the page of its "Columns (n)" node; its records have their own page.
  */
 export function TableView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
@@ -64,7 +63,6 @@ export function TableView({ archiveId }: { archiveId: string }) {
     return null;
   }
   const labels = {
-    name: t("archive.table.field.name"),
     rows: t("tableContainer.labelNumberOfRows"),
     description: t("archive.table.field.description"),
   };
@@ -96,8 +94,9 @@ export function TableView({ archiveId }: { archiveId: string }) {
 }
 
 /**
- * A table's records, as the desktop's records form: the table's name and number of records, the
- * search and the records paged on the server; the 1-based page lives in `?page=`.
+ * A table's records, as the desktop's records form: the heading "Records" above the table's name,
+ * its number of records, the search and the records paged on the server; the 1-based page lives in
+ * `?page=`.
  */
 export function RecordsView({ archiveId }: { archiveId: string }) {
   const { s: schemaIndex, t: tableIndex } = useParams();
@@ -198,17 +197,10 @@ function RecordsContent({
 
   return (
     <>
-      <PaneTitle>{t("archive.records.title")}</PaneTitle>
-      {table.data && (
-        <Box sx={{ mb: 2 }}>
-          <MetadataFieldGroup>
-            <MetadataField
-              label={t("archive.table.field.name")}
-              value={displayValue(table.data.name, t)}
-            />
-          </MetadataFieldGroup>
-        </Box>
-      )}
+      {/* "Records" above the table's name, as "Table" above it on the table page */}
+      <PaneTitle kind={t("archive.records.title")}>
+        {table.data?.name}
+      </PaneTitle>
       <Typography variant="body2" sx={{ mb: 1 }}>
         {t("tableContainer.labelNumberOfRows")}:{" "}
         <span data-testid="row-count">{table.data?.rows}</span>

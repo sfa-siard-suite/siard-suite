@@ -72,7 +72,7 @@ export function SchemaView({ archiveId }: { archiveId: string }) {
   return (
     <>
       <PaneTitle kind={t("archive.kind.schema")}>{data?.name}</PaneTitle>
-      <SchemaFields schema={data} />
+      <SchemaFields schema={data} withName={false} />
       {data && (
         <List dense disablePadding>
           {GROUPS.filter((kind) => data[kind].length > 0).map((kind) => (

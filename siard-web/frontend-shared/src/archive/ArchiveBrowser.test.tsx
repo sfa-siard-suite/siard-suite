@@ -264,7 +264,7 @@ describe("ArchiveBrowser", () => {
     await screen.findAllByText("r3");
 
     expect(
-      screen.getByRole("heading", { level: 2, name: "Datensätze" }),
+      screen.getByRole("heading", { level: 2, name: "Datensätze TSIMPLE" }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Suche")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Weiter" })).toBeInTheDocument();
@@ -531,12 +531,14 @@ describe("ArchiveBrowser", () => {
       const groups = ["Types (3)", "Tables (2)", "Routines (2)", "Views (2)"];
       const toggles = screen
         .getAllByRole("button")
-        .filter((button) => groups.some((name) => button === queryToggle(name)));
+        .filter((button) =>
+          groups.some((name) => button === queryToggle(name)),
+        );
       expect(toggles).toEqual(groups.map(queryToggle));
       expect(
-        within(screen.getByRole("link", { name: "Sample Database" })).getByTestId(
-          "StorageIcon",
-        ),
+        within(
+          screen.getByRole("link", { name: "Sample Database" }),
+        ).getByTestId("StorageIcon"),
       ).toBeInTheDocument();
     });
 
@@ -693,7 +695,13 @@ describe("ArchiveBrowser", () => {
           name: "Schema SampleSchema",
         }),
       ).toBeInTheDocument();
-      expectSchemaFields();
+      // the name is the heading, not a field as well
+      expect(
+        screen.queryByText(en.archive.schema.field.name, { selector: "dt" }),
+      ).toBeNull();
+      expect(valueOf(document.body, en.archive.schema.field.description)).toBe(
+        "",
+      );
       await waitFor(() => expect(pageLinks()).toHaveLength(4));
       expect(pageLinks().map((link) => link.textContent)).toEqual(GROUPS);
       expect(pageLinks().map((link) => link.getAttribute("href"))).toEqual(
@@ -1045,9 +1053,10 @@ describe("ArchiveBrowser", () => {
       expect(
         await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" }),
       ).toBeInTheDocument();
-      expect(valueOf(document.body, en.archive.table.field.name)).toBe(
-        "TSIMPLE",
-      );
+      // the name is the heading, not a field as well
+      expect(
+        screen.queryByText(en.archive.table.field.name, { selector: "dt" }),
+      ).toBeNull();
       expect(valueOf(document.body, en.tableContainer.labelNumberOfRows)).toBe(
         "4",
       );
@@ -1097,7 +1106,7 @@ describe("ArchiveBrowser", () => {
     });
 
     // spec requirement "Records page", scenario "Records page", and spec requirement "Kind of a
-    // detail page", scenario "Overview without a kind" (the records page's title is just "Records")
+    // detail page": "Records" above the table's name, which no field repeats
     it("shows a table's records on their own page", async () => {
       mockApi(sample());
       renderBrowser();
@@ -1112,13 +1121,16 @@ describe("ArchiveBrowser", () => {
       fireEvent.click(records);
 
       expect(
-        await screen.findByRole("heading", { level: 2, name: "Records" }),
+        await screen.findByRole("heading", {
+          level: 2,
+          name: "Records TSIMPLE",
+        }),
       ).toBeInTheDocument();
       await screen.findAllByText("r3");
       expect(dataRows()).toHaveLength(4);
-      expect(valueOf(document.body, en.archive.table.field.name)).toBe(
-        "TSIMPLE",
-      );
+      expect(
+        screen.queryByText(en.archive.table.field.name, { selector: "dt" }),
+      ).toBeNull();
       expect(screen.getByTestId("row-count")).toHaveTextContent("4");
     });
 
@@ -1182,24 +1194,41 @@ describe("ArchiveBrowser", () => {
     });
 
     // spec requirement "Kind of a detail page", scenario "Kind in the heading"
+    // and scenario "Name only in the heading"
     it("names the kind of each detail page in its heading", async () => {
+      const { archive } = en;
       const pages = [
-        ["/schemas/0", "Schema SampleSchema"],
-        ["/schemas/0/tables/0", "Table TSIMPLE"],
-        ["/schemas/0/tables/0/columns/13", "Column CINTEGER"],
-        ["/schemas/0/views/1", "View VIEW2"],
-        ["/schemas/0/types/1", "Type TUDTS"],
-        ["/schemas/0/types/1/attributes/2", "Attribute SOUND"],
-        ["/schemas/0/routines/1", "Routine compare"],
-        ["/schemas/0/routines/1/parameters/0", "Parameter s1"],
-      ];
-      for (const [path, heading] of pages) {
+        ["/schemas/0", "Schema SampleSchema", archive.schema],
+        ["/schemas/0/tables/0", "Table TSIMPLE", archive.table],
+        ["/schemas/0/tables/0/columns/13", "Column CINTEGER", archive.column],
+        ["/schemas/0/views/1", "View VIEW2", archive.view],
+        ["/schemas/0/types/1", "Type TUDTS", archive.type],
+        [
+          "/schemas/0/types/1/attributes/2",
+          "Attribute SOUND",
+          archive.attribute,
+        ],
+        ["/schemas/0/routines/1", "Routine compare", archive.routine],
+        [
+          "/schemas/0/routines/1/parameters/0",
+          "Parameter s1",
+          archive.parameter,
+        ],
+      ] as const;
+      for (const [path, heading, texts] of pages) {
         mockApi(sample());
         const { unmount } = renderBrowser(path);
 
         expect(
           await screen.findByRole("heading", { level: 2, name: heading }),
         ).toBeInTheDocument();
+        // the fields have loaded, and none repeats the name of the heading
+        await waitFor(() =>
+          expect(document.querySelectorAll("dt").length).toBeGreaterThan(0),
+        );
+        expect(
+          screen.queryByText(texts.field.name, { selector: "dt" }),
+        ).toBeNull();
         unmount();
       }
     });

@@ -4,12 +4,15 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 
 /**
  * The schema's name and description above a schema's overview (types, routines), as the desktop's
- * overview forms show them.
+ * overview forms show them. The schema's own page leaves out the name (`withName={false}`), which
+ * its heading shows.
  */
 export function SchemaFields({
   schema,
+  withName = true,
 }: {
   schema: { name?: string; description?: string | null } | undefined;
+  withName?: boolean;
 }) {
   const { t } = useTranslation();
   if (!schema) {
@@ -18,10 +21,12 @@ export function SchemaFields({
   return (
     <Box sx={{ mb: 3 }}>
       <MetadataFieldGroup>
-        <MetadataField
-          label={t("archive.schema.field.name")}
-          value={schema.name ?? ""}
-        />
+        {withName && (
+          <MetadataField
+            label={t("archive.schema.field.name")}
+            value={schema.name ?? ""}
+          />
+        )}
         <MetadataField
           label={t("archive.schema.field.description")}
           value={schema.description ?? ""}
