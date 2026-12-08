@@ -123,12 +123,12 @@ The shared frontend package SHALL provide archive browse views that, given an `a
 
 ### Requirement: Schema groups in the structure tree
 
-The tree SHALL nest like the desktop's: the database, "Schemas (n)", each schema, its non-empty groups "Types (n)", "Tables (n)", "Routines (n)", "Views (n)", their entries, and "Columns (n)" and "Records (n)" below a table, "Columns (n)" below a view. Toggles sit left, depth is indented. At first "Schemas (n)", groups but "Tables (n)", tables and views are collapsed; selecting never expands; nodes above a directly loaded page start expanded.
+The tree SHALL nest like the desktop's: the database, "Schemas (n)", each schema, its non-empty groups "Types (n)", "Tables (n)", "Routines (n)", "Views (n)", their entries, and "Columns (n)" and "Records (n)" below a table, "Columns (n)" below a view. Toggles sit left, depth is indented. At first the database is expanded, "Schemas (n)", groups but "Tables (n)", tables and views collapsed; selecting never expands; nodes above a directly loaded page start expanded.
 
 #### Scenario: Groups of a schema
 - **GIVEN** an app mounts the browse views at `/archives/a1` with a mocked API of `sample.siard`'s data
 - **WHEN** the tree is shown
-- **THEN** it shows `Sample Database` with the database icon, below it `Schemas (1)` collapsed, and no schema
+- **THEN** it shows `Sample Database` with the database icon, expanded and foldable, below it `Schemas (1)` collapsed, and no schema
 - **AND** when the user expands `Schemas (1)`, it shows `SampleSchema` expanded with `Types (3)`, `Tables (2)`, `Routines (2)` and `Views (2)` in this order, `Tables (2)` expanded with the links `TSIMPLE` (to `/archives/a1/schemas/0/tables/0`) and `TCOMPLEX` collapsed, and the other groups collapsed
 
 #### Scenario: Toggles on the left, depth by indentation

@@ -99,7 +99,10 @@
       "views": "Viste ({{count}})",
       "attributes": "Attributi ({{count}})",
       "parameters": "Parametri ({{count}})",
-      "toggle": "Mostra o nascondi {{name}}"
+      "toggle": "Mostra o nascondi {{name}}",
+      "schemas": "Schemi ({{count}})",
+      "columns": "Colonne ({{count}})",
+      "records": "Record ({{count}})"
     },
     "types": {
       "title": "Tipi",
@@ -203,7 +206,8 @@
       "type": "Tipo",
       "attribute": "Attributo",
       "routine": "Routine",
-      "parameter": "Parametro"
+      "parameter": "Parametro",
+      "column": "Colonna"
     },
     "tables": {
       "column": {
@@ -240,6 +244,36 @@
       "field": {
         "description": "Descrizione della tabella"
       }
+    },
+    "column": {
+      "field": {
+        "name": "Nome della colonna",
+        "position": "Posizione della colonna",
+        "lobFolder": "Cartella per la colonna LOB esterna",
+        "mimeType": "Tipo MIME degli oggetti nella colonna",
+        "type": "Tipo di dati SQL della colonna",
+        "typeSchema": "Schema del tipo di colonna UDT",
+        "typeName": "Nome del tipo di colonna UDT",
+        "typeOriginal": "Tipo di dati originale della colonna",
+        "nullable": "Valore non definito consentito per la colonna",
+        "defaultValue": "Valore predefinito per la colonna",
+        "cardinality": "Cardinalità della colonna ARRAY",
+        "description": "Descrizione della colonna"
+      }
+    },
+    "schemas": {
+      "column": {
+        "row": "Riga",
+        "name": "Nome dello schema",
+        "description": "Descrizione",
+        "typeCount": "Tipi",
+        "tableCount": "Tabelle",
+        "routineCount": "Routine",
+        "viewCount": "Viste"
+      }
+    },
+    "records": {
+      "title": "Record"
     }
   },
   "archiveWizard": {

@@ -99,7 +99,10 @@
       "views": "Views ({{count}})",
       "attributes": "Attributes ({{count}})",
       "parameters": "Parameters ({{count}})",
-      "toggle": "Show or hide {{name}}"
+      "toggle": "Show or hide {{name}}",
+      "schemas": "Schemas ({{count}})",
+      "columns": "Columns ({{count}})",
+      "records": "Records ({{count}})"
     },
     "types": {
       "title": "Types",
@@ -203,7 +206,8 @@
       "type": "Type",
       "attribute": "Attribute",
       "routine": "Routine",
-      "parameter": "Parameter"
+      "parameter": "Parameter",
+      "column": "Column"
     },
     "tables": {
       "column": {
@@ -240,6 +244,36 @@
       "field": {
         "description": "Description of the table"
       }
+    },
+    "column": {
+      "field": {
+        "name": "Column name",
+        "position": "Column position",
+        "lobFolder": "Folder for external LOB column",
+        "mimeType": "MIME type of the objects in the column",
+        "type": "SQL data type of the column",
+        "typeSchema": "Schema of the UDT column type",
+        "typeName": "Name of the UDT column type",
+        "typeOriginal": "Original data type of the column",
+        "nullable": "Undefined value allowed for column",
+        "defaultValue": "Default value for column",
+        "cardinality": "ARRAY column cardinality",
+        "description": "Column description"
+      }
+    },
+    "schemas": {
+      "column": {
+        "row": "Row",
+        "name": "Schema name",
+        "description": "Description",
+        "typeCount": "Types",
+        "tableCount": "Tables",
+        "routineCount": "Routines",
+        "viewCount": "Views"
+      }
+    },
+    "records": {
+      "title": "Records"
     }
   },
   "archiveWizard": {

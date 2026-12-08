@@ -99,7 +99,10 @@
       "views": "Views ({{count}})",
       "attributes": "Attribute ({{count}})",
       "parameters": "Parameter ({{count}})",
-      "toggle": "{{name}} ein- oder ausblenden"
+      "toggle": "{{name}} ein- oder ausblenden",
+      "schemas": "Schemas ({{count}})",
+      "columns": "Spalten ({{count}})",
+      "records": "Datensätze ({{count}})"
     },
     "types": {
       "title": "Typen",
@@ -203,7 +206,8 @@
       "type": "Typ",
       "attribute": "Attribut",
       "routine": "Routine",
-      "parameter": "Parameter"
+      "parameter": "Parameter",
+      "column": "Spalte"
     },
     "tables": {
       "column": {
@@ -240,6 +244,36 @@
       "field": {
         "description": "Beschreibung der Tabelle"
       }
+    },
+    "column": {
+      "field": {
+        "name": "Name der Spalte",
+        "position": "Position der Spalte",
+        "lobFolder": "Verzeichnis für externe LOB-Spalte",
+        "mimeType": "MIME-Typ der Objekte in der Spalte",
+        "type": "SQL-Datentyp der Spalte",
+        "typeSchema": "Schema des UDT-Spaltentyps",
+        "typeName": "Name des UDT-Spaltentyps",
+        "typeOriginal": "Originaler Datentyp der Spalte",
+        "nullable": "Undefinierter Wert für Spalte zulässig",
+        "defaultValue": "Standardwert für Spalte",
+        "cardinality": "Kardinalität der ARRAY-Spalte",
+        "description": "Beschreibung der Spalte"
+      }
+    },
+    "schemas": {
+      "column": {
+        "row": "Zeile",
+        "name": "Schemaname",
+        "description": "Beschreibung",
+        "typeCount": "Typen",
+        "tableCount": "Tabellen",
+        "routineCount": "Routinen",
+        "viewCount": "Views"
+      }
+    },
+    "records": {
+      "title": "Datensätze"
     }
   },
   "archiveWizard": {

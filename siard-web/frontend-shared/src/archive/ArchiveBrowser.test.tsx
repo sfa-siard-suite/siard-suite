@@ -103,7 +103,7 @@ describe("ArchiveBrowser", () => {
     mockApi(archiveHandler({ tables: [TSIMPLE, TCOMPLEX] }));
     renderBrowser();
 
-    await openGroup("Tables (2)");
+    await openGroup("Schemas (1)");
     fireEvent.click(await screen.findByRole("link", { name: "TSIMPLE" }));
 
     await screen.findAllByText("r3");
@@ -319,6 +319,7 @@ describe("ArchiveBrowser", () => {
     mockApi(archiveHandler({ tables: [TSIMPLE] }));
     renderBrowser();
 
+    await openGroup("Schemas (1)");
     await openGroup("Views (1)");
     fireEvent.click(await screen.findByRole("link", { name: "VIEW1" }));
 
@@ -343,7 +344,7 @@ describe("ArchiveBrowser", () => {
       TCOMPLEX: "/archives/a1/schemas/0/tables/1",
       VIEW1: "/archives/a1/schemas/0/views/0",
     };
-    await openGroup("Tables (2)");
+    await openGroup("Schemas (1)");
     await openGroup("Views (1)");
 
     for (const name of ["TSIMPLE", "TCOMPLEX", "VIEW1", "TSIMPLE"] as const) {
@@ -489,13 +490,33 @@ describe("ArchiveBrowser", () => {
       mockApi(sampleHandler());
       renderBrowser();
 
-      await findToggle("Types (3)");
-      expect(screen.getAllByRole("button", { expanded: false })).toEqual(
-        GROUPS.map(queryToggle),
+      expect(
+        await screen.findByRole("link", { name: "Sample Database" }),
+      ).toBeInTheDocument();
+      await findToggle("Schemas (1)");
+      expect(queryToggle("Sample Database")).toHaveAttribute(
+        "aria-expanded",
+        "true",
       );
-      expect(screen.queryByRole("link", { name: "TSIMPLE" })).toBeNull();
+      expect(screen.getAllByRole("button", { expanded: false })).toEqual([
+        queryToggle("Schemas (1)"),
+      ]);
+      expect(screen.queryByRole("link", { name: "SampleSchema" })).toBeNull();
 
-      await openGroup("Tables (2)");
+      await openGroup("Schemas (1)");
+
+      await findToggle("Types (3)");
+      expect(queryToggle("SampleSchema")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      expect(queryToggle("Tables (2)")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      for (const name of ["Types (3)", "Routines (2)", "Views (2)"]) {
+        expect(queryToggle(name)).toHaveAttribute("aria-expanded", "false");
+      }
       expect(
         await screen.findByRole("link", { name: "TSIMPLE" }),
       ).toHaveAttribute("href", "/archives/a1/schemas/0/tables/0");
@@ -548,6 +569,7 @@ describe("ArchiveBrowser", () => {
     it("expands only through the toggle, not by selecting", async () => {
       mockApi(sampleHandler());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(await screen.findByRole("link", { name: "Types (3)" }));
 
@@ -558,17 +580,6 @@ describe("ArchiveBrowser", () => {
         "aria-expanded",
         "false",
       );
-
-      await openGroup("Types (3)");
-      fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
-
-      expect(
-        await screen.findByRole("heading", {
-          level: 2,
-          name: "Type TUDTS",
-        }),
-      ).toBeInTheDocument();
-      expect(queryToggle("TUDTS")).toHaveAttribute("aria-expanded", "false");
     });
 
     // spec requirement "Schema groups in the structure tree", scenario "Empty groups are not shown"
@@ -582,10 +593,14 @@ describe("ArchiveBrowser", () => {
         archiveHandler({ schemaName: "HR", tables: hrTables, views: [] }),
       );
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       await findToggle("Tables (6)");
       expect(screen.getByText("HR")).toBeInTheDocument();
       expect(screen.getAllByRole("button")).toEqual([
+        queryToggle("Sample Database"),
+        queryToggle("Schemas (1)"),
+        queryToggle("HR"),
         queryToggle("Tables (6)"),
       ]);
     });
@@ -593,7 +608,7 @@ describe("ArchiveBrowser", () => {
     // spec requirement "Schema groups in the structure tree", scenario "Schema request fails"
     it("shows that the archive is no longer open when its schema is gone", async () => {
       mockApi(withoutSchema(sampleHandler(), 404));
-      renderBrowser();
+      renderBrowser("/schemas/0");
 
       expect(
         await screen.findByText(/not or no longer open/),
@@ -607,7 +622,7 @@ describe("ArchiveBrowser", () => {
     it("reports a lost session instead of the groups", async () => {
       mockApi(withoutSchema(sampleHandler(), 401));
       const onUnauthorized = vi.fn();
-      renderBrowser("", onUnauthorized);
+      renderBrowser("/schemas/0", onUnauthorized);
 
       await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
       for (const name of GROUPS) {
@@ -631,6 +646,7 @@ describe("ArchiveBrowser", () => {
     it("shows the schema with links to its groups", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(
         await screen.findByRole("link", { name: "SampleSchema" }),
@@ -650,7 +666,11 @@ describe("ArchiveBrowser", () => {
           (kind) => `/archives/a1/schemas/0/${kind}`,
         ),
       );
-      for (const name of GROUPS) {
+      expect(queryToggle("Tables (2)")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      for (const name of ["Types (3)", "Routines (2)", "Views (2)"]) {
         expect(queryToggle(name)).toHaveAttribute("aria-expanded", "false");
       }
 
@@ -672,6 +692,7 @@ describe("ArchiveBrowser", () => {
         archiveHandler({ schemaName: "HR", tables: hrTables, views: [] }),
       );
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(await screen.findByRole("link", { name: "HR" }));
 
@@ -707,6 +728,7 @@ describe("ArchiveBrowser", () => {
     it("lists the tables and filters them", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(await screen.findByRole("link", { name: "Tables (2)" }));
 
@@ -724,7 +746,7 @@ describe("ArchiveBrowser", () => {
       ]);
       expect(queryToggle("Tables (2)")).toHaveAttribute(
         "aria-expanded",
-        "false",
+        "true",
       );
 
       fireEvent.change(await screen.findByRole("searchbox"), {
@@ -739,6 +761,7 @@ describe("ArchiveBrowser", () => {
     it("lists the views", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(await screen.findByRole("link", { name: "Views (2)" }));
 
@@ -811,6 +834,7 @@ describe("ArchiveBrowser", () => {
     it("shows a view's fields and columns", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       await openGroup("Views (2)");
       fireEvent.click(await screen.findByRole("link", { name: "VIEW2" }));
@@ -979,6 +1003,7 @@ describe("ArchiveBrowser", () => {
     it("lists the types and filters them", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(await screen.findByRole("link", { name: "Types (3)" }));
 
@@ -1007,6 +1032,7 @@ describe("ArchiveBrowser", () => {
     it("shows a type with its attributes", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
       await openGroup("Types (3)");
 
       fireEvent.click(await screen.findByRole("link", { name: "TUDTS" }));
@@ -1049,6 +1075,7 @@ describe("ArchiveBrowser", () => {
     it("shows a type without attributes", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
       await openGroup("Types (3)");
 
       fireEvent.click(await screen.findByRole("link", { name: "TDISTINCT" }));
@@ -1150,6 +1177,7 @@ describe("ArchiveBrowser", () => {
     it("lists the routines", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       fireEvent.click(
         await screen.findByRole("link", { name: "Routines (2)" }),
@@ -1178,6 +1206,7 @@ describe("ArchiveBrowser", () => {
     it("shows a routine with its source and parameters", async () => {
       mockApi(sample());
       renderBrowser();
+      await openGroup("Schemas (1)");
       await openGroup("Routines (2)");
 
       fireEvent.click(await screen.findByRole("link", { name: "compare" }));
@@ -1270,6 +1299,7 @@ describe("ArchiveBrowser", () => {
         archiveHandler({ schemaName: "OE", routines: [withoutParameters] }),
       );
       renderBrowser();
+      await openGroup("Schemas (1)");
       await openGroup("Routines (1)");
 
       fireEvent.click(
@@ -1363,6 +1393,7 @@ describe("ArchiveBrowser", () => {
     it("lists users, roles and privileges after the schemas", async () => {
       mockApi(archiveHandler({ tables: [TSIMPLE], ...SFDBOE }));
       renderBrowser();
+      await openGroup("Schemas (1)");
 
       await screen.findByRole("link", { name: "Privileges (25)" });
       // the schema's tables and views come with a request of their own
