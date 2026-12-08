@@ -76,7 +76,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
       <MetadataGrid
         columns={COLUMN_FIELDS.map((field) => ({
           field,
-          headerName: t(`archive.view.column.${field}`),
+          headerName: t(`archive.column.header.${field}`),
         }))}
         entries={displayed(data.columns, t)}
         loading={false}

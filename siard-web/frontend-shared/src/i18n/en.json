@@ -232,17 +232,12 @@
         "query": "Standard SQL query",
         "rows": "Number of data records",
         "description": "View description"
-      },
-      "column": {
-        "position": "Position",
-        "name": "Column name",
-        "type": "Column type",
-        "cardinality": "Cardinality"
       }
     },
     "table": {
       "field": {
-        "description": "Description of the table"
+        "description": "Description of the table",
+        "name": "Name of the table"
       }
     },
     "column": {
@@ -259,6 +254,12 @@
         "defaultValue": "Default value for column",
         "cardinality": "ARRAY column cardinality",
         "description": "Column description"
+      },
+      "header": {
+        "position": "Position",
+        "name": "Column name",
+        "type": "Column type",
+        "cardinality": "Cardinality"
       }
     },
     "schemas": {

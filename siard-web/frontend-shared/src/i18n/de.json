@@ -232,17 +232,12 @@
         "query": "Standard-SQL-Abfrage",
         "rows": "Anzahl Datensätze",
         "description": "Beschreibung der View"
-      },
-      "column": {
-        "position": "Position",
-        "name": "Spaltenname",
-        "type": "Spaltentyp",
-        "cardinality": "Kardinalität"
       }
     },
     "table": {
       "field": {
-        "description": "Beschreibung der Tabelle"
+        "description": "Beschreibung der Tabelle",
+        "name": "Name der Tabelle"
       }
     },
     "column": {
@@ -259,6 +254,12 @@
         "defaultValue": "Standardwert für Spalte",
         "cardinality": "Kardinalität der ARRAY-Spalte",
         "description": "Beschreibung der Spalte"
+      },
+      "header": {
+        "position": "Position",
+        "name": "Spaltenname",
+        "type": "Spaltentyp",
+        "cardinality": "Kardinalität"
       }
     },
     "schemas": {

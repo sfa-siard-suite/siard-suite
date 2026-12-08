@@ -39,6 +39,9 @@ The database is a foldable node like the desktop's root (JavaFX shows the root's
 ### One column DTO
 `ColumnDto(position, name, type, typeSchema, typeName, typeOriginal, nullable, defaultValue, cardinality, lobFolder, mimeType, description, lob)` for tables and views; `ViewColumnDto` goes. `index` goes too: siard-api numbers columns as list place + 1, so `position` is always `index + 1`; like attributes and parameters, the frontend takes the 0-based number (addresses, the records grid's cell index) from the list order. Missing values are `null`, cardinality -1 → `null`. `lob` keeps its meaning (binary large object) for the records grid. The table page's grid, the view page's grid and the records grid's headers read from it. Alternative: a separate column request; rejected, the parent response already has the columns.
 
+### Where the new pieces live
+`SchemasView` sits in `SchemaView.tsx` with the schema page; `RecordsView` in `TableViews.tsx` with the tables overview and the table page (the table's family). In the tree, one `ColumnsNode` serves tables and views; `TableNode` and `ViewNode` load their table's or view's response once expanded, like `TypeNode`, so a collapsed tree makes no column requests. The table and view column grids share the header texts `archive.column.header.*` (moved from `archive.view.column.*`).
+
 ### Nodes with count 0
 "Columns (0)" and "Records (0)" are not shown; a table without columns and records is a leaf. Same rule as attributes and parameters; the desktop shows them.
 
@@ -66,6 +69,7 @@ The new "Schemas (n)" level (collapsed at first), the expanded "Tables (n)" and 
 | "shows the schema with links to its groups" (632) | selects `SampleSchema` from the start; all groups collapsed | expands "Schemas (1)" first; `Tables (2)` expanded, the others collapsed |
 | "lists the tables and filters them" (708) | `Tables (2)` still collapsed after selecting it | expands "Schemas (1)" first; `Tables (2)` still expanded |
 | "links only the groups the schema has" (666), "lists the views" (740), "shows a view's query and columns" (319), "switches between tables and views from any page" (339), "shows a view's fields and columns" (812), "lists the types and filters them" (980), "shows a type with its attributes" (1008), "shows a type without attributes" (1050), "lists the routines" (1151), "shows a routine with its source and parameters" (1179), "shows a routine without parameters" (1258), "lists users, roles and privileges after the schemas" (1364) | first tree step below a schema from the start | expands "Schemas (1)" first; "switches between tables and views" no longer expands the already expanded `Tables (2)` |
+| "shows its labels in German" (260, approved 2026-12-08) | `getByText(/Datensätze/)` | `getByRole("heading", { level: 2, name: "Datensätze" })`: on the records page the word is also in the count label and the tree node |
 | "shows the table's description above its rows" (878) | description above the record count and the records grid | replaced by "shows a table's fields and columns" (scenario "Table page"): description, number of records `4` and the columns grid, no records grid |
 | "shows that the archive is no longer open instead of the table" (914), "reports a lost session instead of the table" (927) | no description shown | no description and no column shown |
 

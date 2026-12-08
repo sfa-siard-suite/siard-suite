@@ -48,10 +48,13 @@ test("tree toggles on the left, depth by indentation", async ({ browser }) => {
     await dialog.getByRole("button", { name: en.fileChooser.open }).click();
 
     await page.getByRole("button", { name: toggleName("Schemas (1)") }).click();
-    await expect(page.getByRole("link", { name: "TSIMPLE" })).toBeVisible();
+    await page.getByRole("button", { name: toggleName("TSIMPLE") }).click();
+    await expect(
+      page.getByRole("link", { name: "Columns (25)" }),
+    ).toBeVisible();
 
     // the foldable rows, from the top down: each toggle is left of its name
-    const foldable = ["Schemas (1)", "SampleSchema", "Tables (2)"];
+    const foldable = ["Schemas (1)", "SampleSchema", "Tables (2)", "TSIMPLE"];
     for (const name of foldable) {
       expect(
         await leftOf(page, "button", toggleName(name)),
@@ -59,7 +62,7 @@ test("tree toggles on the left, depth by indentation", async ({ browser }) => {
       ).toBeLessThan(await leftOf(page, "link", name));
     }
     // and each name starts further right than the one of the row above
-    const names = [...foldable, "TSIMPLE"];
+    const names = [...foldable, "Columns (25)"];
     for (let row = 1; row < names.length; row++) {
       expect(
         await leftOf(page, "link", names[row]),

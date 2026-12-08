@@ -232,17 +232,12 @@
         "query": "Richiesta standard SQL",
         "rows": "Numero di record",
         "description": "Descrizione della vista"
-      },
-      "column": {
-        "position": "Posizione",
-        "name": "Nome della colonna",
-        "type": "Tipo di colonna",
-        "cardinality": "Cardinalità"
       }
     },
     "table": {
       "field": {
-        "description": "Descrizione della tabella"
+        "description": "Descrizione della tabella",
+        "name": "Nome della tabella"
       }
     },
     "column": {
@@ -259,6 +254,12 @@
         "defaultValue": "Valore predefinito per la colonna",
         "cardinality": "Cardinalità della colonna ARRAY",
         "description": "Descrizione della colonna"
+      },
+      "header": {
+        "position": "Posizione",
+        "name": "Nome della colonna",
+        "type": "Tipo di colonna",
+        "cardinality": "Cardinalità"
       }
     },
     "schemas": {

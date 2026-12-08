@@ -12,8 +12,10 @@
 
 ## 3. Frontend: pages
 
-- [ ] 3.1 Add the schemas overview at `schemas` (row, name, description, numbers of types, tables, routines, views, filter field). Verify: tests for "Schemas overview", "Filter", "Schema request fails" and "Session lost" (schemas overview).
-- [ ] 3.4 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
+- [x] 3.1 Add the schemas overview at `schemas` (row, name, description, numbers of types, tables, routines, views, filter field). Verify: tests for "Schemas overview", "Filter", "Schema request fails" and "Session lost" (schemas overview).
+- [x] 3.2 Split the table page: `TableView` shows name, number of records, description and the columns grid; `RecordsView` at `tables/:t/records` takes over the search and the paged records grid; add "Columns (n)" and "Records (n)" below each table (no node at count 0). Update the records tests of the matrix; add to "expands only through the toggle, not by selecting" selecting `TSIMPLE` and that it stays collapsed, and to `e2e/archive-tree.spec.ts` the toggle of `TSIMPLE` and the row `Columns (25)` (both need table nodes). Verify: tests for "Table page", "Columns node", "Table without a description", "Table request fails", "Session lost" (table), "Records page", "Records request fails", "Session lost" (records), "Browse a table" and the other "Shared browse views" scenarios at the records address.
+- [x] 3.3 Add the column page (`ColumnViews.tsx`) for table and view columns, "Columns (n)" below each view and the column leaves in the tree, and the kind `Column`. Verify: tests for "Column of a table", "Column with a LOB folder", "Column of a view", "Column request fails", "Session lost" (column), "Kind in the heading" (with `Column CINTEGER`), "Overview without a kind" (with `Records`) and "Group of the shown page starts expanded" (at the column's address).
+- [x] 3.4 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
 
 ## 4. Documentation
 

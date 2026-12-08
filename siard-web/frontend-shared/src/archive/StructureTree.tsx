@@ -14,6 +14,8 @@ type ArchiveDto = components["schemas"]["ArchiveDto"];
 type SchemaRef = components["schemas"]["SchemaRef"];
 type TypeRef = components["schemas"]["TypeRef"];
 type RoutineRef = components["schemas"]["RoutineRef"];
+type TableRef = components["schemas"]["TableRef"];
+type ViewRef = components["schemas"]["ViewRef"];
 
 /**
  * The tree as the desktop builds it: the database and below it "Schemas (n)" with each schema and its groups of
@@ -258,14 +260,29 @@ function SchemaGroups({
                   folding={folding}
                 />
               ))
-            : entries.map((entry) => (
-                <TreeLink
-                  key={entry.index}
-                  to={`${mountPath}${groupNode}/${entry.index}`}
-                  depth={4}
-                  name={entry.name}
-                />
-              ))}
+            : kind === "tables"
+              ? schemaDetail.data?.tables.map((table) => (
+                  <TableNode
+                    key={table.index}
+                    archiveId={archiveId}
+                    schemaIndex={schemaIndex}
+                    mountPath={mountPath}
+                    tableNode={`${groupNode}/${table.index}`}
+                    table={table}
+                    folding={folding}
+                  />
+                ))
+              : schemaDetail.data?.views.map((view) => (
+                  <ViewNode
+                    key={view.index}
+                    archiveId={archiveId}
+                    schemaIndex={schemaIndex}
+                    mountPath={mountPath}
+                    viewNode={`${groupNode}/${view.index}`}
+                    view={view}
+                    folding={folding}
+                  />
+                ))}
       </TreeGroup>
     );
   });
@@ -443,5 +460,168 @@ function RoutineNode({
       )}
       folding={folding}
     />
+  );
+}
+
+/**
+ * "Columns (n)" below a table or view, as in the desktop: its page is the table's or view's, and it
+ * lists the columns, each opening its column page. The names come with the table's or view's own
+ * request, which the caller makes once the table or view is expanded.
+ */
+function ColumnsNode({
+  mountPath,
+  parentNode,
+  parentName,
+  columnCount,
+  columnNames,
+  folding,
+}: {
+  mountPath: string;
+  /** The table's or view's address below the mount point, e.g. `schemas/0/tables/1`. */
+  parentNode: string;
+  parentName: string | undefined;
+  columnCount: number;
+  /** The columns' names; undefined until the request is answered. */
+  columnNames: (string | undefined)[] | undefined;
+  folding: Folding;
+}) {
+  const { t } = useTranslation();
+  const columnsNode = `${parentNode}/columns`;
+  return (
+    <TreeGroup
+      label={t("archive.structure.columns", { count: columnCount })}
+      to={`${mountPath}${columnsNode}`}
+      depth={5}
+      expanded={folding.isExpanded(columnsNode)}
+      onToggle={() => folding.toggle(columnsNode)}
+      listLabel={`${parentName}: ${t("tableContainer.title.columns")}`}
+    >
+      {columnNames?.map((name, index) => (
+        <TreeLink
+          key={index}
+          to={`${mountPath}${columnsNode}/${index}`}
+          depth={6}
+          name={name}
+        />
+      ))}
+    </TreeGroup>
+  );
+}
+
+/**
+ * A table and, below it, as in the desktop, "Columns (n)" and "Records (n)" (the records page); a
+ * node with count 0 is left out, and a table without both is a leaf.
+ */
+function TableNode({
+  archiveId,
+  schemaIndex,
+  mountPath,
+  tableNode,
+  table,
+  folding,
+}: {
+  archiveId: string;
+  schemaIndex: number;
+  mountPath: string;
+  /** The table's address below the mount point, e.g. `schemas/0/tables/1`. */
+  tableNode: string;
+  table: TableRef;
+  folding: Folding;
+}) {
+  const { t } = useTranslation();
+  const columnCount = table.columnCount ?? 0;
+  const rows = table.rows ?? 0;
+  const tableExpanded = folding.isExpanded(tableNode);
+  const tableDetail = coreApi.useQuery(
+    "get",
+    "/api/archives/{archiveId}/schemas/{s}/tables/{t}",
+    { params: { path: { archiveId, s: schemaIndex, t: table.index ?? 0 } } },
+    { enabled: tableExpanded && columnCount > 0 },
+  );
+  useReportError(tableDetail.error);
+  if (columnCount === 0 && rows === 0) {
+    return (
+      <TreeLink to={`${mountPath}${tableNode}`} depth={4} name={table.name} />
+    );
+  }
+  return (
+    <TreeGroup
+      label={table.name ?? ""}
+      to={`${mountPath}${tableNode}`}
+      depth={4}
+      expanded={tableExpanded}
+      onToggle={() => folding.toggle(tableNode)}
+      listLabel={table.name ?? ""}
+    >
+      {columnCount > 0 && (
+        <ColumnsNode
+          mountPath={mountPath}
+          parentNode={tableNode}
+          parentName={table.name}
+          columnCount={columnCount}
+          columnNames={tableDetail.data?.columns.map((column) => column.name)}
+          folding={folding}
+        />
+      )}
+      {rows > 0 && (
+        <TreeLink
+          to={`${mountPath}${tableNode}/records`}
+          depth={5}
+          name={t("archive.structure.records", { count: rows })}
+        />
+      )}
+    </TreeGroup>
+  );
+}
+
+/** A view and, below it, as in the desktop, "Columns (n)"; a view without columns is a leaf. */
+function ViewNode({
+  archiveId,
+  schemaIndex,
+  mountPath,
+  viewNode,
+  view,
+  folding,
+}: {
+  archiveId: string;
+  schemaIndex: number;
+  mountPath: string;
+  /** The view's address below the mount point, e.g. `schemas/0/views/1`. */
+  viewNode: string;
+  view: ViewRef;
+  folding: Folding;
+}) {
+  const columnCount = view.columnCount ?? 0;
+  const viewExpanded = folding.isExpanded(viewNode);
+  const viewDetail = coreApi.useQuery(
+    "get",
+    "/api/archives/{archiveId}/schemas/{s}/views/{v}",
+    { params: { path: { archiveId, s: schemaIndex, v: view.index ?? 0 } } },
+    { enabled: viewExpanded && columnCount > 0 },
+  );
+  useReportError(viewDetail.error);
+  if (columnCount === 0) {
+    return (
+      <TreeLink to={`${mountPath}${viewNode}`} depth={4} name={view.name} />
+    );
+  }
+  return (
+    <TreeGroup
+      label={view.name ?? ""}
+      to={`${mountPath}${viewNode}`}
+      depth={4}
+      expanded={viewExpanded}
+      onToggle={() => folding.toggle(viewNode)}
+      listLabel={view.name ?? ""}
+    >
+      <ColumnsNode
+        mountPath={mountPath}
+        parentNode={viewNode}
+        parentName={view.name}
+        columnCount={columnCount}
+        columnNames={viewDetail.data?.columns.map((column) => column.name)}
+        folding={folding}
+      />
+    </TreeGroup>
   );
 }
