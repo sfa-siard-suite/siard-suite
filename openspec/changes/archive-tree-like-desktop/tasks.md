@@ -17,10 +17,14 @@
 - [x] 3.3 Add the column page (`ColumnViews.tsx`) for table and view columns, "Columns (n)" below each view and the column leaves in the tree, and the kind `Column`. Verify: tests for "Column of a table", "Column with a LOB folder", "Column of a view", "Column request fails", "Session lost" (column), "Kind in the heading" (with `Column CINTEGER`), "Overview without a kind" (with `Records`) and "Group of the shown page starts expanded" (at the column's address).
 - [x] 3.4 Run `npm run lint`, `npm run typecheck` and `npm test` in `siard-web`, and `./gradlew :siard-web:check`. Verify: all pass.
 
+- [x] 3.5 Give the tree's frame the desktop's fixed size: `TreePane` 365 pixels wide and as tall as the content pane; in narrow windows tree and page shrink evenly. Verify: `e2e/archive-tree.spec.ts` covers "Tree frame of a fixed size" and "Narrow window"; `./gradlew :siard-web:local:e2eTest` passes.
+
+- [x] 3.6 Show the desktop's title "Data" and its hint above the browse views in `ArchiveInspectView`, in one white card with the browser and a button section holding Close, as in the desktop (texts `inspect.title`, `inspect.text` in de/fr/it/en from the desktop). Verify: `ArchiveInspectView.test.tsx` covers "Title and hint"; `npm test` in `siard-web` passes.
+
 ## 4. Documentation
 
 - [x] 4.1 In `docs/sad/web-app-differences-from-desktop.md` under Archive Browsing: add "Schemas (n) opens a schemas overview" (desktop: the archive metadata again) and "No Columns (0) or Records (0) node", and extend "Types and routines list their attributes and parameters the same way" if its wording about nodes at count 0 needs it. Verify: each entry has web app, desktop, reason, change and applies to.
 
 ## 5. Manual check
 
-- [ ] 5.1 User step: start `just web-dev`, open `sample.siard`, `sfdboe.siard` and `sql2008_2_1.siard` (siard-api test resources), compare the tree's starting state, toggles, indentation and icon with the desktop, open a table, its columns, a column and its records, a view's columns, and the schemas overview, also at 360 px width. The agent does not mark this done without the user's report.
+- [x] 5.1 User step: start `just web-dev`, open `sample.siard`, `sfdboe.siard` and `sql2008_2_1.siard` (siard-api test resources), compare the tree's starting state, toggles, indentation and icon with the desktop, open a table, its columns, a column and its records, a view's columns, and the schemas overview, also at 360 px width. The agent does not mark this done without the user's report.

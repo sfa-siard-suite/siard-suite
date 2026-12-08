@@ -106,6 +106,16 @@ test.each([
   },
 );
 
+test("the archive page has the desktop's title and hint", async () => {
+  stubRoutes(archiveRoutes);
+  renderAt(`/archives/${ARCHIVE_ID}`);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: en.inspect.title }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(en.inspect.text)).toBeInTheDocument();
+});
+
 test("an archive that is no longer open shows a message with a link back", async () => {
   stubRoutes({});
 

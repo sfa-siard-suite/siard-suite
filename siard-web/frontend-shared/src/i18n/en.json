@@ -379,6 +379,8 @@
     }
   },
   "inspect": {
+    "title": "Data",
+    "text": "You can access the contents of the archive file via the tree on the left.",
     "close": "Close",
     "cannotOpen": "The file cannot be opened as a SIARD archive.",
     "tooMany": "Too many archives are open. Close one and try again.",

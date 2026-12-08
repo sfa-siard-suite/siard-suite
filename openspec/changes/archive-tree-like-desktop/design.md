@@ -21,6 +21,12 @@ See proposal.md for the motivation. Current state:
 ### Toggle on the left
 `TreeGroup` renders the toggle `IconButton` before the name (as the row's first element, not `secondaryAction`), with `ChevronRight` when collapsed and `ExpandMore` when expanded, the closest MUI icons to JavaFX's disclosure arrow. Leaves (`TreeLink`) get the same left space as a toggle, so names at one depth line up. Indentation stays `indent(depth)`, now counted from the database: "Schemas (n)" is depth 1, a schema 2, a group 3, a table 4, "Columns (n)" 5, a column 6. Alternative: MUI X `SimpleTreeView`; rejected, it would replace the tested folding and link handling for no visible gain.
 
+### Tree frame size
+Like the desktop's tree (`archive-browser.fxml`: `prefWidth="365"`, `VBox.vgrow="ALWAYS"`), `TreePane` is 365 pixels wide and as tall as the content pane, whatever is expanded; a longer tree scrolls inside it. In a window too narrow for both, tree and page shrink evenly, as the desktop's `HBox` shrinks its children down to their (small) minimum widths: both panes start at 365 pixels (`flex-basis`), the page takes all extra width. CSS shrinks each by its width without padding, so the padded page stays slightly wider (at 360 pixels: 144 against 112). Long names wrap inside the frame (MUI's list text), where the desktop's tree scrolls sideways.
+
+### Title above the browser
+The local archive page shows the desktop's title and text of `OpenArchiveBrowser` (`open.siard.archive.preview.title`/`.text`, as `inspect.title`/`inspect.text`) as a level-1 heading and a paragraph above the browse views, in `ArchiveInspectView`: the text belongs to the inspect workflow, not to the shared views, which a remote app may frame differently. As in the desktop, one white card holds the title and text (22 px bold, then 14 px in the secondary text colour), the browser, and a button section below a 2 px grey line (`root.css` `.btn-box`: padding 25/50, buttons 148 × 42 at least, 20 px apart). Its only button is Close; the desktop's Export, Upload and Home do not exist yet.
+
 ### Folding state
 `useFolding` moves from `SchemaNode` to `StructureTree` and keys nodes by their address below the mount point (`schemas`, `schemas/0`, `schemas/0/tables`, ...). The initial set is the desktop's defaults plus the trail of the loaded page: the database (`""`), `schemas/{s}` and `schemas/{s}/tables` for every schema start expanded, `schemas` only when the page lies below it. A schema's node is then expanded once "Schemas (n)" is opened, as in the desktop. 
 

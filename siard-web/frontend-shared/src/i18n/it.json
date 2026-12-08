@@ -379,6 +379,8 @@
     }
   },
   "inspect": {
+    "title": "Dati",
+    "text": "È possibile accedere al contenuto del file di archivio tramite la struttura ad albero a sinistra.",
     "close": "Chiudi",
     "cannotOpen": "Il file non può essere aperto come archivio SIARD.",
     "tooMany": "Ci sono troppi archivi aperti. Chiuderne uno e riprovare.",

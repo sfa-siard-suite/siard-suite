@@ -137,6 +137,18 @@ The tree SHALL nest like the desktop's: the database, "Schemas (n)", each schema
 - **THEN** each row's toggle is left of its name
 - **AND** each row's name starts further right than the name of the row above it
 
+#### Scenario: Tree frame of a fixed size
+- **GIVEN** the tree of `sample.siard` is shown at 1280 × 800 pixels with `Schemas (1)` expanded
+- **WHEN** `TSIMPLE` is expanded
+- **THEN** the tree's frame keeps its width of 365 pixels and its height
+- **AND** the frame is as tall as the content pane
+
+#### Scenario: Narrow window
+- **GIVEN** `sample.siard` is open in a window 360 pixels wide
+- **WHEN** the tree and the page are shown
+- **THEN** both are shown, and the page is at least as wide as the tree
+- **AND** the page ends within the window
+
 #### Scenario: Group of the shown page starts expanded
 - **GIVEN** an app mounts the browse views at `/archives/a1/schemas/0/tables/0/columns/13` with a mocked API of `sample.siard`'s data
 - **WHEN** the tree is shown

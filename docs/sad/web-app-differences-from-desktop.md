@@ -91,6 +91,14 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `archive-routines-types` (attributes and parameters), extended to columns and records by `archive-tree-like-desktop`
 - **Applies to:** all web apps
 
+### A table lists its columns before its records
+
+- **Web app:** below a table, the structure tree shows "Columns (n)" before "Records (n)".
+- **Desktop:** shows "Records (n)" before "Columns (n)".
+- **Reason:** the order of the table page, which shows the table's fields and columns; the records are one step further.
+- **Change:** `archive-tree-like-desktop`
+- **Applies to:** all web apps
+
 ### A routine's source and body and a view's queries are shown on several lines
 
 - **Web app:** shows a routine's source code and body and a view's original and standard SQL query in full, in a monospaced block that keeps the line breaks and scrolls when it is long or wide.

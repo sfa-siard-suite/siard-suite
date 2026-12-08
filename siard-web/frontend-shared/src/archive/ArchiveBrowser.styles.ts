@@ -15,18 +15,23 @@ export const BrowserCard = styled("div")(({ theme }) => ({
   padding: theme.spacing(3),
 }));
 
-/** The white structure tree, scrolling on its own when it is longer than the card. */
+/**
+ * The white structure tree. Like the desktop's (`prefWidth="365"`, `vgrow="ALWAYS"`), its frame keeps
+ * its width and is as tall as the content pane, whatever is expanded; a longer or wider tree scrolls
+ * inside it. In a window narrower than both panes' 365 pixels, the two shrink evenly, as the desktop's
+ * HBox shrinks its children.
+ */
 export const TreePane = styled("nav")(({ theme }) => ({
-  minWidth: 220,
-  alignSelf: "flex-start",
-  maxHeight: "100%",
+  flex: "0 1 365px",
+  minWidth: 0,
   overflow: "auto",
   border: `1px solid ${theme.palette.border.pane}`,
 }));
 
 /** The grey pane showing the selected metadata, table or view. */
 export const ContentPane = styled("div")(({ theme }) => ({
-  flexGrow: 1,
+  // starts at the tree's width, so a narrow window shrinks both evenly; it takes all extra width
+  flex: "1 1 365px",
   minWidth: 0,
   // like the desktop's content pane: content larger than the pane scrolls inside it
   overflow: "auto",

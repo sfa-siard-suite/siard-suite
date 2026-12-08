@@ -379,6 +379,8 @@
     }
   },
   "inspect": {
+    "title": "Données",
+    "text": "L'arborescence à gauche vous permet d'accéder au contenu du fichier d'archive.",
     "close": "Fermer",
     "cannotOpen": "Le fichier ne peut pas être ouvert comme archive SIARD.",
     "tooMany": "Trop d'archives sont ouvertes. Fermez-en une et réessayez.",

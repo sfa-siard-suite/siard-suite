@@ -25,6 +25,7 @@ Out of scope: keys and constraints; editing.
 ### Modified Capabilities
 
 - `archive-browsing`: the column fields of table and view responses; the tree's levels, look and starting state; the schemas overview; the table page, records page and column page; the kind of the column page.
+- `local-web-archive-inspection`: the desktop's title "Data" and its hint above the browse views.
 
 ## Impact
 
