@@ -5,6 +5,7 @@ import ch.admin.bar.siard2.api.MetaData;
 import ch.admin.bar.siard2.api.MetaSchema;
 import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.generated.*;
+import ch.admin.bar.siard2.api.meta.IndexedList;
 import ch.admin.bar.siard2.api.meta.MetaDataImpl;
 import ch.admin.bar.siard2.api.meta.MetaSchemaImpl;
 import ch.enterag.utils.BU;
@@ -22,7 +23,6 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.nio.file.FileAlreadyExistsException;
 import java.util.*;
-import ch.admin.bar.siard2.api.meta.IndexedList;
 
 public class ArchiveImpl
         implements Archive {

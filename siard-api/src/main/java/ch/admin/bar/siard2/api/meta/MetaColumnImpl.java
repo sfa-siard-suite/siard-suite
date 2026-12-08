@@ -741,9 +741,13 @@ public class MetaColumnImpl
             String sName = getName() + "[" + iPosition + "]";
             if (getCardinality() < 0) {
                 MetaType mt = getMetaType();
-                MetaAttribute ma = mt.getMetaAttributes().get(iPosition - 1);
-                if (ma != null)
-                    sName = ma.getName();
+                // a type without attributes (DISTINCT) keeps the positional name
+                List<MetaAttribute> attributes = mt.getMetaAttributes();
+                if (iPosition <= attributes.size()) {
+                    MetaAttribute ma = attributes.get(iPosition - 1);
+                    if (ma != null)
+                        sName = ma.getName();
+                }
             }
             ft.setName(XU.toXml(sName));
             mf = MetaFieldImpl.newInstance(this, ft, _sFolder, iPosition);

@@ -133,6 +133,16 @@ public class MetaColumnTest {
 
 
     @Test
+    void createMetaFieldOfDistinctTypeKeepsPositionalName() throws IOException {
+        MetaColumn column = _mcNew.getParentMetaView().createMetaColumn("CDISTINCTFIELD");
+        column.setTypeName(_sTEST_DISTINCT_TYPE);
+
+        MetaField field = column.createMetaField();
+
+        assertEquals("CDISTINCTFIELD[1]", field.getName());
+    }
+
+    @Test
     public void testName() {
         assertEquals(_sTEST_COLUMN_NAME, _mcNew.getName(), "Invalid new column name!");
         assertEquals("CCHARACTER_LARGE_OBJECT", _mcOld.getName(), "Invalid old column name!");

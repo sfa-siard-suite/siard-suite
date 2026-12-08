@@ -8,13 +8,12 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.primary;
 
-import ch.admin.bar.siard2.api.meta.IndexedList;
-import java.util.List;
 import ch.admin.bar.siard2.api.*;
 import ch.admin.bar.siard2.api.generated.SchemaType;
 import ch.admin.bar.siard2.api.generated.SchemasType;
 import ch.admin.bar.siard2.api.generated.TableType;
 import ch.admin.bar.siard2.api.generated.TablesType;
+import ch.admin.bar.siard2.api.meta.IndexedList;
 import ch.admin.bar.siard2.api.meta.MetaDataImpl;
 import ch.admin.bar.siard2.api.meta.MetaSchemaImpl;
 import ch.admin.bar.siard2.api.meta.MetaTableImpl;
@@ -22,6 +21,7 @@ import ch.admin.bar.siard2.api.meta.MetaTableImpl;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 
