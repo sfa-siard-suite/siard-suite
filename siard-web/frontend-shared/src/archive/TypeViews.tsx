@@ -8,8 +8,8 @@ import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { GroupOverview } from "./SchemaView";
 
+/** A type's fields; its page leaves out the name, which its heading shows. */
 const TYPE_FIELDS = [
-  "name",
   "category",
   "instantiable",
   "final",
@@ -18,10 +18,10 @@ const TYPE_FIELDS = [
 ] as const;
 
 /** The type's fields, then its number of attributes (design: not in the desktop's types table). */
-const OVERVIEW_COLUMNS = [...TYPE_FIELDS, "attributeCount"] as const;
+const OVERVIEW_COLUMNS = ["name", ...TYPE_FIELDS, "attributeCount"] as const;
 
+/** An attribute's fields, without its name: the heading shows it. */
 const ATTRIBUTE_FIELDS = [
-  "name",
   "position",
   "type",
   "typeSchema",

@@ -92,6 +92,7 @@
         "option": "Option"
       }
     },
+    "content": "Content",
     "structure": {
       "types": "Types ({{count}})",
       "tables": "Tables ({{count}})",
@@ -99,7 +100,10 @@
       "views": "Views ({{count}})",
       "attributes": "Attributes ({{count}})",
       "parameters": "Parameters ({{count}})",
-      "toggle": "Show or hide {{name}}"
+      "toggle": "Show or hide {{name}}",
+      "schemas": "Schemas ({{count}})",
+      "columns": "Columns ({{count}})",
+      "records": "Records ({{count}})"
     },
     "types": {
       "title": "Types",
@@ -203,7 +207,8 @@
       "type": "Type",
       "attribute": "Attribute",
       "routine": "Routine",
-      "parameter": "Parameter"
+      "parameter": "Parameter",
+      "column": "Column"
     },
     "tables": {
       "column": {
@@ -228,18 +233,49 @@
         "query": "Standard SQL query",
         "rows": "Number of data records",
         "description": "View description"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Description of the table",
+        "name": "Name of the table"
+      }
+    },
+    "column": {
+      "field": {
+        "name": "Column name",
+        "position": "Column position",
+        "lobFolder": "Folder for external LOB column",
+        "mimeType": "MIME type of the objects in the column",
+        "type": "SQL data type of the column",
+        "typeSchema": "Schema of the UDT column type",
+        "typeName": "Name of the UDT column type",
+        "typeOriginal": "Original data type of the column",
+        "nullable": "Undefined value allowed for column",
+        "defaultValue": "Default value for column",
+        "cardinality": "ARRAY column cardinality",
+        "description": "Column description"
       },
-      "column": {
+      "header": {
         "position": "Position",
         "name": "Column name",
         "type": "Column type",
         "cardinality": "Cardinality"
       }
     },
-    "table": {
-      "field": {
-        "description": "Description of the table"
+    "schemas": {
+      "column": {
+        "row": "Row",
+        "name": "Schema name",
+        "description": "Description",
+        "typeCount": "Types",
+        "tableCount": "Tables",
+        "routineCount": "Routines",
+        "viewCount": "Views"
       }
+    },
+    "records": {
+      "title": "Records"
     }
   },
   "archiveWizard": {
@@ -344,6 +380,8 @@
     }
   },
   "inspect": {
+    "title": "Data",
+    "text": "You can access the contents of the archive file via the tree on the left.",
     "close": "Close",
     "cannotOpen": "The file cannot be opened as a SIARD archive.",
     "tooMany": "Too many archives are open. Close one and try again.",

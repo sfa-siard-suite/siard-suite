@@ -11,11 +11,12 @@ import {
 } from "./errors";
 import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
 import { ArchiveMetadataView } from "./ArchiveMetadataView";
+import { ColumnView } from "./ColumnViews";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { ParameterView, RoutinesView, RoutineView } from "./RoutineViews";
-import { SchemaView } from "./SchemaView";
+import { SchemasView, SchemaView } from "./SchemaView";
 import { StructureTree } from "./StructureTree";
-import { TablesView, TableView } from "./TableViews";
+import { RecordsView, TablesView, TableView } from "./TableViews";
 import { AttributeView, TypesView, TypeView } from "./TypeViews";
 import { ViewsView, ViewView } from "./ViewViews";
 
@@ -86,6 +87,7 @@ function useMountPath() {
 }
 
 function Browser({ archiveId }: { archiveId: string }) {
+  const { t } = useTranslation();
   const mountPath = useMountPath();
   const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
     params: { path: { archiveId } },
@@ -100,11 +102,15 @@ function Browser({ archiveId }: { archiveId: string }) {
           archive={archive.data}
         />
       </TreePane>
-      <ContentPane>
+      <ContentPane aria-label={t("archive.content")}>
         <Routes>
           <Route
             index
             element={<ArchiveMetadataView archiveId={archiveId} />}
+          />
+          <Route
+            path="schemas"
+            element={<SchemasView archiveId={archiveId} />}
           />
           <Route
             path="schemas/:s"
@@ -118,14 +124,40 @@ function Browser({ archiveId }: { archiveId: string }) {
             path="schemas/:s/views"
             element={<ViewsView archiveId={archiveId} />}
           />
+          {/* the "Columns (n)" node shows its table's page, as in the desktop */}
+          {["schemas/:s/tables/:t", "schemas/:s/tables/:t/columns"].map(
+            (path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<TableView archiveId={archiveId} />}
+              />
+            ),
+          )}
           <Route
-            path="schemas/:s/tables/:t"
-            element={<TableView archiveId={archiveId} />}
+            path="schemas/:s/tables/:t/records"
+            element={<RecordsView archiveId={archiveId} />}
           />
-          <Route
-            path="schemas/:s/views/:v"
-            element={<ViewView archiveId={archiveId} />}
-          />
+          {/* the "Columns (n)" node shows its view's page, as in the desktop */}
+          {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
+            (path) => (
+              <Route
+                key={path}
+                path={path}
+                element={<ViewView archiveId={archiveId} />}
+              />
+            ),
+          )}
+          {[
+            "schemas/:s/tables/:t/columns/:c",
+            "schemas/:s/views/:v/columns/:c",
+          ].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={<ColumnView archiveId={archiveId} />}
+            />
+          ))}
           <Route
             path="schemas/:s/types"
             element={<TypesView archiveId={archiveId} />}

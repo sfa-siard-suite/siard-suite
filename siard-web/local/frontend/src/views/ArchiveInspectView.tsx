@@ -3,6 +3,7 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate, useParams } from "react-router";
 import { ArchiveBrowser } from "@siard-web/shared";
@@ -51,20 +52,47 @@ export default function ArchiveInspectView() {
   }
   return (
     // fills the page below the app bar (height 0 + grow: its content does not stretch the page), so the
-    // browser fits the window and scrolls inside, as in the desktop app; small windows scroll the page
+    // browser fits the window and scrolls inside, as in the desktop app; small windows scroll the page.
+    // One white card like the desktop's (archive-browser.fxml): title and text, the browser, and the
+    // button section below a grey line (root.css .btn-box)
     <Box
       sx={{
         display: "flex",
         flexDirection: "column",
-        gap: 2,
         flexGrow: 1,
         height: 0,
         minHeight: 400,
+        bgcolor: "background.paper",
       }}
     >
+      <Box sx={{ pt: 6, px: { xs: 3, sm: 6.25 } }}>
+        <Typography
+          component="h1"
+          sx={{ fontSize: 22, fontWeight: "bold", lineHeight: 1.3 }}
+        >
+          {t("inspect.title")}
+        </Typography>
+        <Typography sx={{ fontSize: 14, color: "text.secondary", mt: "15px" }}>
+          {t("inspect.text")}
+        </Typography>
+      </Box>
       <ArchiveBrowser archiveId={archiveId} onUnauthorized={onUnauthorized} />
-      <Box role="group" sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        <Button variant="outlined" onClick={() => void close()}>
+      <Box
+        role="group"
+        sx={(theme) => ({
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 2.5,
+          px: { xs: 3, sm: 6.25 },
+          py: "25px",
+          borderTop: `2px solid ${theme.palette.border.pane}`,
+        })}
+      >
+        <Button
+          variant="outlined"
+          onClick={() => void close()}
+          sx={{ minWidth: 148, minHeight: 42 }}
+        >
           {t("inspect.close")}
         </Button>
       </Box>

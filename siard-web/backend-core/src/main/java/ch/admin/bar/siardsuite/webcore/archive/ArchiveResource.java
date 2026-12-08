@@ -32,7 +32,6 @@ import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TableRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TypeDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.TypeRef;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.UserDto;
-import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewColumnDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewDto;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ViewRef;
 import ch.admin.bar.siardsuite.webcore.error.ProblemException;
@@ -57,6 +56,7 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -247,7 +247,7 @@ public class ArchiveResource {
             MetaTable mt = table(schema(lease, s), t).getMetaTable();
             List<ColumnDto> columns = new ArrayList<>();
             for (int c = 0; c < mt.getMetaColumns(); c++) {
-                columns.add(column(c, mt.getMetaColumn(c)));
+                columns.add(column(mt.getMetaColumn(c)));
             }
             return new TableDto(t, mt.getName(), mt.getDescription(), mt.getRows(), columns);
         }
@@ -262,11 +262,9 @@ public class ArchiveResource {
                 throw ArchiveRegistry.notFound();
             }
             MetaView mv = ms.getMetaView(v);
-            List<ViewColumnDto> columns = new ArrayList<>();
+            List<ColumnDto> columns = new ArrayList<>();
             for (int c = 0; c < mv.getMetaColumns(); c++) {
-                MetaColumn mc = mv.getMetaColumn(c);
-                columns.add(new ViewColumnDto(mc.getPosition(), mc.getName(), mc.getType(),
-                        cardinality(mc.getCardinality())));
+                columns.add(column(mv.getMetaColumn(c)));
             }
             return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), mv.getQueryOriginal(), rows(mv),
                     columns);
@@ -397,9 +395,12 @@ public class ArchiveResource {
         return schema.getTable(t);
     }
 
-    private static ColumnDto column(int index, MetaColumn mc) throws IOException {
-        return new ColumnDto(index, mc.getName(), mc.getType(), mc.isNullable(), mc.getDescription(),
-                CellRenderer.isBinaryType(mc.getPreType()));
+    private static ColumnDto column(MetaColumn mc) throws IOException {
+        URI lobFolder = mc.getLobFolder();
+        return new ColumnDto(mc.getPosition(), mc.getName(), mc.getType(), mc.getTypeSchema(),
+                mc.getTypeName(), mc.getTypeOriginal(), mc.isNullable(), mc.getDefaultValue(),
+                cardinality(mc.getCardinality()), lobFolder == null ? null : lobFolder.toString(), mc.getMimeType(),
+                mc.getDescription(), CellRenderer.isBinaryType(mc.getPreType()));
     }
 
     private static long parse(String value, long defaultValue, String name) {

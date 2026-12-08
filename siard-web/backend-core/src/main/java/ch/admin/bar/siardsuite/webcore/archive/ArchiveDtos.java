@@ -85,19 +85,23 @@ public final class ArchiveDtos {
                              @Schema(required = true) List<ParameterDto> parameters) {
     }
 
-    public record ColumnDto(int index, String name, String type, boolean nullable, String description, boolean lob) {
+    /**
+     * A column of a table or view with the desktop column form's fields, in the table's or view's order:
+     * {@code position} is 1-based; {@code lobFolder} is the folder as the archive stores it, never resolved;
+     * {@code lob} marks a large-object type; missing values are {@code null}.
+     */
+    public record ColumnDto(int position, String name, String type, String typeSchema, String typeName,
+                            String typeOriginal, boolean nullable, String defaultValue, Integer cardinality,
+                            String lobFolder, String mimeType, String description, boolean lob) {
     }
 
-    public record TableDto(int index, String name, String description, long rows, List<ColumnDto> columns) {
-    }
-
-    /** A view's column; {@code position} is 1-based, {@code cardinality} {@code null} when not an array. */
-    public record ViewColumnDto(int position, String name, String type, Integer cardinality) {
+    public record TableDto(int index, String name, String description, long rows,
+                           @Schema(required = true) List<ColumnDto> columns) {
     }
 
     /** {@code rows} is {@code null} when the archive states no number of records for the view. */
     public record ViewDto(int index, String name, String description, String query, String queryOriginal, Long rows,
-                          @Schema(required = true) List<ViewColumnDto> columns) {
+                          @Schema(required = true) List<ColumnDto> columns) {
     }
 
     /** A cell: SQL NULL, text or a large object (design D6). */

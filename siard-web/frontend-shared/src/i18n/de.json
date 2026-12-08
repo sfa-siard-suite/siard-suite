@@ -92,6 +92,7 @@
         "option": "Option"
       }
     },
+    "content": "Inhalt",
     "structure": {
       "types": "Typen ({{count}})",
       "tables": "Tabellen ({{count}})",
@@ -99,7 +100,10 @@
       "views": "Views ({{count}})",
       "attributes": "Attribute ({{count}})",
       "parameters": "Parameter ({{count}})",
-      "toggle": "{{name}} ein- oder ausblenden"
+      "toggle": "{{name}} ein- oder ausblenden",
+      "schemas": "Schemas ({{count}})",
+      "columns": "Spalten ({{count}})",
+      "records": "Datensätze ({{count}})"
     },
     "types": {
       "title": "Typen",
@@ -203,7 +207,8 @@
       "type": "Typ",
       "attribute": "Attribut",
       "routine": "Routine",
-      "parameter": "Parameter"
+      "parameter": "Parameter",
+      "column": "Spalte"
     },
     "tables": {
       "column": {
@@ -228,18 +233,49 @@
         "query": "Standard-SQL-Abfrage",
         "rows": "Anzahl Datensätze",
         "description": "Beschreibung der View"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Beschreibung der Tabelle",
+        "name": "Name der Tabelle"
+      }
+    },
+    "column": {
+      "field": {
+        "name": "Name der Spalte",
+        "position": "Position der Spalte",
+        "lobFolder": "Verzeichnis für externe LOB-Spalte",
+        "mimeType": "MIME-Typ der Objekte in der Spalte",
+        "type": "SQL-Datentyp der Spalte",
+        "typeSchema": "Schema des UDT-Spaltentyps",
+        "typeName": "Name des UDT-Spaltentyps",
+        "typeOriginal": "Originaler Datentyp der Spalte",
+        "nullable": "Undefinierter Wert für Spalte zulässig",
+        "defaultValue": "Standardwert für Spalte",
+        "cardinality": "Kardinalität der ARRAY-Spalte",
+        "description": "Beschreibung der Spalte"
       },
-      "column": {
+      "header": {
         "position": "Position",
         "name": "Spaltenname",
         "type": "Spaltentyp",
         "cardinality": "Kardinalität"
       }
     },
-    "table": {
-      "field": {
-        "description": "Beschreibung der Tabelle"
+    "schemas": {
+      "column": {
+        "row": "Zeile",
+        "name": "Schemaname",
+        "description": "Beschreibung",
+        "typeCount": "Typen",
+        "tableCount": "Tabellen",
+        "routineCount": "Routinen",
+        "viewCount": "Views"
       }
+    },
+    "records": {
+      "title": "Datensätze"
     }
   },
   "archiveWizard": {
@@ -344,6 +380,8 @@
     }
   },
   "inspect": {
+    "title": "Daten",
+    "text": "Über den Baum auf der linken Seite können Sie auf den Inhalt der Archiv-Datei zugreifen.",
     "close": "Schliessen",
     "cannotOpen": "Die Datei kann nicht als SIARD-Archiv geöffnet werden.",
     "tooMany": "Es sind zu viele Archive geöffnet. Schliessen Sie eines und versuchen Sie es erneut.",

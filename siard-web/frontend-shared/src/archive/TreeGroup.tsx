@@ -1,25 +1,30 @@
-import ExpandLess from "@mui/icons-material/ExpandLess";
+import ChevronRight from "@mui/icons-material/ChevronRight";
 import ExpandMore from "@mui/icons-material/ExpandMore";
 import Collapse from "@mui/material/Collapse";
 import IconButton from "@mui/material/IconButton";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemButton from "@mui/material/ListItemButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 
-/** The left padding of a tree row at the given depth below a schema. */
-export const indent = (depth: number) => 2 + depth * 2;
+/** The left padding of a tree row at the given depth below the database, as the desktop indents. */
+export const indent = (depth: number) => 1 + depth * 2;
+
+/** The width of the toggle's slot left of a name; leaves keep it empty so names line up. */
+export const TOGGLE_WIDTH = 3.5;
 
 /**
  * A foldable node of the structure tree, like the desktop's tree items: a row and, when expanded,
- * its entries. The row shows the node's name, a link when the node has a page (`to`), and a
- * toggle button.
+ * its entries. The row shows the toggle on the left, as the desktop's arrow, then the node's name,
+ * a link when the node has a page (`to`).
  */
 export function TreeGroup({
   label,
+  icon,
   to,
   depth,
   expanded,
@@ -28,6 +33,8 @@ export function TreeGroup({
   children,
 }: {
   label: string;
+  /** Shown between the toggle and the name, like the desktop's icon of the database. */
+  icon?: ReactNode;
   /** The node's own page, if it has one. */
   to?: string;
   depth: number;
@@ -38,39 +45,31 @@ export function TreeGroup({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const icon = expanded ? (
-    <ExpandLess fontSize="small" />
-  ) : (
-    <ExpandMore fontSize="small" />
-  );
   return (
     <li>
       {/* only the icon expands or collapses, as in the desktop; the name opens the node's page */}
-      <ListItem
-        component="div"
-        disablePadding
-        secondaryAction={
-          <IconButton
-            edge="end"
-            size="small"
-            aria-label={t("archive.structure.toggle", { name: label })}
-            aria-expanded={expanded}
-            onClick={onToggle}
-          >
-            {icon}
-          </IconButton>
-        }
-      >
+      <ListItem component="div" disablePadding sx={{ pl: indent(depth) }}>
+        <IconButton
+          size="small"
+          aria-label={t("archive.structure.toggle", { name: label })}
+          aria-expanded={expanded}
+          onClick={onToggle}
+          sx={{ width: (theme) => theme.spacing(TOGGLE_WIDTH), flexShrink: 0 }}
+        >
+          {expanded ? (
+            <ExpandMore fontSize="small" />
+          ) : (
+            <ChevronRight fontSize="small" />
+          )}
+        </IconButton>
         {to === undefined ? (
           // padded like a dense ListItemButton, so the names line up
-          <ListItemText primary={label} sx={{ pl: indent(depth), py: 0.5 }} />
+          <ListItemText primary={label} sx={{ pl: 0.5, py: 0.5 }} />
         ) : (
-          <ListItemButton
-            component={NavLink}
-            to={to}
-            end
-            sx={{ pl: indent(depth) }}
-          >
+          <ListItemButton component={NavLink} to={to} end sx={{ pl: 0.5 }}>
+            {icon && (
+              <ListItemIcon sx={{ minWidth: 0, mr: 1 }}>{icon}</ListItemIcon>
+            )}
             <ListItemText primary={label} />
           </ListItemButton>
         )}

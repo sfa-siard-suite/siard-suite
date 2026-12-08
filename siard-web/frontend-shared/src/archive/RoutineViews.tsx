@@ -17,9 +17,8 @@ const OVERVIEW_COLUMNS = [
   "parameterCount",
 ] as const;
 
-/** The routine's fields in the desktop's order; source and body are code. */
+/** The routine's fields in the desktop's order, without its name (the heading); source and body are code. */
 const ROUTINE_FIELDS = [
-  "name",
   "specificName",
   "source",
   "body",
@@ -30,8 +29,8 @@ const ROUTINE_FIELDS = [
 
 const CODE_FIELDS: readonly string[] = ["source", "body"];
 
+/** A parameter's fields, without its name: the heading shows it. */
 const PARAMETER_FIELDS = [
-  "name",
   "position",
   "mode",
   "type",

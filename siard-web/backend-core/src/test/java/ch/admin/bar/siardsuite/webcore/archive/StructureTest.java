@@ -19,6 +19,7 @@ import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.fixture;
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.get;
@@ -35,6 +36,7 @@ import static org.hamcrest.Matchers.startsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * Spec requirements "Archive metadata" and "Schema, table and view structure", on {@code sample.siard}.
@@ -197,6 +199,48 @@ class StructureTest {
                 .body("columns.position", contains(1, 2))
                 .body("columns.type", contains("INTEGER", "VARCHAR(256)"))
                 .body("columns.cardinality", contains(nullValue(), nullValue()));
+    }
+
+    @Test
+    void fieldsOfAColumn() throws IOException {
+        String archive = open(fixture("sample.siard"));
+
+        Response tsimple = get(scope, archive + "/schemas/0/tables/0");
+        tsimple.then().statusCode(200);
+        Map<String, Object> cinteger = column(tsimple, "CINTEGER");
+        assertEquals(14, cinteger.get("position"));
+        assertEquals("INTEGER", cinteger.get("type"));
+        assertEquals(false, cinteger.get("nullable"));
+        assertNull(cinteger.get("cardinality"));
+        assertEquals(Set.of("position", "name", "type", "typeSchema", "typeName", "typeOriginal",
+                "nullable", "defaultValue", "cardinality", "lobFolder", "mimeType", "description", "lob"),
+                cinteger.keySet());
+
+        Response tcomplex = get(scope, archive + "/schemas/0/tables/1");
+        tcomplex.then().statusCode(200);
+        Map<String, Object> carray = column(tcomplex, "CARRAY");
+        assertEquals(4, carray.get("position"));
+        assertEquals("VARCHAR(256)", carray.get("type"));
+        assertEquals(4, carray.get("cardinality"));
+    }
+
+    @Test
+    void lobFolderOfAColumn() throws IOException {
+        String archive = open(fixture("sql2008_2_1.siard"));
+
+        Response table = get(scope, archive + "/schemas/0/tables/0");
+        table.then().statusCode(200).body("name", equalTo("TESTSIMPLETABLE"));
+        for (Map<String, Object> column : table.jsonPath().<Map<String, Object>>getList("columns")) {
+            Object expected = "CCLOB".equals(column.get("name")) ? "../lobs/" : null;
+            assertEquals(expected, column.get("lobFolder"), column.toString());
+        }
+    }
+
+    private static Map<String, Object> column(Response table, String name) {
+        return table.jsonPath().<Map<String, Object>>getList("columns").stream()
+                .filter(column -> name.equals(column.get("name")))
+                .findFirst()
+                .orElseThrow();
     }
 
     /**

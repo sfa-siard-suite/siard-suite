@@ -1,4 +1,3 @@
-import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { DataGrid, type GridColDef } from "@mui/x-data-grid";
@@ -9,9 +8,10 @@ import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
 import { gridLocaleText } from "./gridLocale";
-import { PaneTitle } from "./PaneTitle";
+import { PaneTitle, SectionTitle } from "./PaneTitle";
+import { MetadataGrid } from "./MetadataGrid";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
-import { displayValue } from "./metadataValue";
+import { displayed, displayValue } from "./metadataValue";
 import { GroupOverview } from "./SchemaView";
 import { type Match, TableSearch } from "./TableSearch";
 
@@ -40,12 +40,69 @@ export function TablesView({ archiveId }: { archiveId: string }) {
   );
 }
 
-/** A table's columns and rows, paged on the server; the 1-based page lives in `?page=`. */
+/** The table's fields in the desktop table form's order, without its name: the heading shows it. */
+const TABLE_FIELDS = ["rows", "description"] as const;
+
+const COLUMN_FIELDS = ["position", "name", "type"] as const;
+
+/**
+ * A table, as the desktop's table form: its name as the heading, its number of records and
+ * description and a grid of its columns. Also the page of its "Columns (n)" node; its records have their own page.
+ */
 export function TableView({ archiveId }: { archiveId: string }) {
+  const { t } = useTranslation();
+  const { s, t: tableIndex } = useParams();
+  const table = coreApi.useQuery(
+    "get",
+    "/api/archives/{archiveId}/schemas/{s}/tables/{t}",
+    { params: { path: { archiveId, s: Number(s), t: Number(tableIndex) } } },
+  );
+  useReportError(table.error);
+  const data = table.data;
+  if (!data) {
+    return null;
+  }
+  const labels = {
+    rows: t("tableContainer.labelNumberOfRows"),
+    description: t("archive.table.field.description"),
+  };
+  const columnsTitle = t("tableContainer.title.columns");
+  return (
+    <>
+      <PaneTitle kind={t("archive.kind.table")}>{data.name}</PaneTitle>
+      <MetadataFieldGroup>
+        {TABLE_FIELDS.map((field) => (
+          <MetadataField
+            key={field}
+            label={labels[field]}
+            value={displayValue(data[field], t)}
+          />
+        ))}
+      </MetadataFieldGroup>
+      <SectionTitle>{columnsTitle}</SectionTitle>
+      <MetadataGrid
+        columns={COLUMN_FIELDS.map((field) => ({
+          field,
+          headerName: t(`archive.column.header.${field}`),
+        }))}
+        entries={displayed(data.columns, t)}
+        loading={false}
+        label={columnsTitle}
+      />
+    </>
+  );
+}
+
+/**
+ * A table's records, as the desktop's records form: the heading "Records" above the table's name,
+ * its number of records, the search and the records paged on the server; the 1-based page lives in
+ * `?page=`.
+ */
+export function RecordsView({ archiveId }: { archiveId: string }) {
   const { s: schemaIndex, t: tableIndex } = useParams();
   // a new table starts without a search match
   return (
-    <TableContent
+    <RecordsContent
       key={`${schemaIndex}/${tableIndex}`}
       archiveId={archiveId}
       schemaIndex={Number(schemaIndex)}
@@ -54,7 +111,7 @@ export function TableView({ archiveId }: { archiveId: string }) {
   );
 }
 
-function TableContent({
+function RecordsContent({
   archiveId,
   schemaIndex,
   tableIndex,
@@ -95,8 +152,9 @@ function TableContent({
   // stable grid inputs: the grid reprocesses all columns or rows when it gets new arrays
   const columns = useMemo<GridColDef<GridRow>[]>(
     () =>
-      (table.data?.columns ?? []).map((column) => ({
-        field: `c${column.index}`,
+      // the cells of a row are in the columns' order, so a column's list index is its cell index
+      (table.data?.columns ?? []).map((column, c) => ({
+        field: `c${c}`,
         headerName: column.name,
         description: column.type,
         minWidth: 120,
@@ -106,7 +164,7 @@ function TableContent({
         renderCell: ({ value, row }) => (
           <Cell
             cell={value as CellDto | undefined}
-            contentUrl={`/api/archives/${encodeURIComponent(archiveId)}/schemas/${schemaIndex}/tables/${tableIndex}/rows/${row.id}/columns/${column.index}/content`}
+            contentUrl={`/api/archives/${encodeURIComponent(archiveId)}/schemas/${schemaIndex}/tables/${tableIndex}/rows/${row.id}/columns/${c}/content`}
           />
         ),
       })),
@@ -139,17 +197,10 @@ function TableContent({
 
   return (
     <>
-      <PaneTitle kind={t("archive.kind.table")}>{table.data?.name}</PaneTitle>
-      {table.data && (
-        <Box sx={{ mb: 2 }}>
-          <MetadataFieldGroup>
-            <MetadataField
-              label={t("archive.table.field.description")}
-              value={displayValue(table.data.description, t)}
-            />
-          </MetadataFieldGroup>
-        </Box>
-      )}
+      {/* "Records" above the table's name, as "Table" above it on the table page */}
+      <PaneTitle kind={t("archive.records.title")}>
+        {table.data?.name}
+      </PaneTitle>
       <Typography variant="body2" sx={{ mb: 1 }}>
         {t("tableContainer.labelNumberOfRows")}:{" "}
         <span data-testid="row-count">{table.data?.rows}</span>

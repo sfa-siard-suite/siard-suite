@@ -92,6 +92,7 @@
         "option": "Option"
       }
     },
+    "content": "Contenu",
     "structure": {
       "types": "Types ({{count}})",
       "tables": "Tableaux ({{count}})",
@@ -99,7 +100,10 @@
       "views": "Vues ({{count}})",
       "attributes": "Attributs ({{count}})",
       "parameters": "Paramètres ({{count}})",
-      "toggle": "Afficher ou masquer {{name}}"
+      "toggle": "Afficher ou masquer {{name}}",
+      "schemas": "Schémas ({{count}})",
+      "columns": "Colonnes ({{count}})",
+      "records": "Enregistrements ({{count}})"
     },
     "types": {
       "title": "Types",
@@ -203,7 +207,8 @@
       "type": "Type",
       "attribute": "Attribut",
       "routine": "Routine",
-      "parameter": "Paramètre"
+      "parameter": "Paramètre",
+      "column": "Colonne"
     },
     "tables": {
       "column": {
@@ -228,18 +233,49 @@
         "query": "Requête SQL standard",
         "rows": "Nombre d'enregistrements",
         "description": "Description de la vue"
+      }
+    },
+    "table": {
+      "field": {
+        "description": "Description du tableau",
+        "name": "Nom du tableau"
+      }
+    },
+    "column": {
+      "field": {
+        "name": "Nom de la colonne",
+        "position": "Position de la colonne",
+        "lobFolder": "Dossier pour la colonne LOB externe",
+        "mimeType": "Type MIME des objets de la colonne",
+        "type": "Type de données SQL de la colonne",
+        "typeSchema": "Schéma du type de colonne UDT",
+        "typeName": "Nom du type de colonne UDT",
+        "typeOriginal": "Type de données d'origine de la colonne",
+        "nullable": "Valeur indéfinie autorisée pour la colonne",
+        "defaultValue": "Valeur par défaut pour la colonne",
+        "cardinality": "Cardinalité de la colonne ARRAY",
+        "description": "Description de la colonne"
       },
-      "column": {
+      "header": {
         "position": "Position",
         "name": "Nom de colonne",
         "type": "Type de colonne",
         "cardinality": "Cardinalité"
       }
     },
-    "table": {
-      "field": {
-        "description": "Description du tableau"
+    "schemas": {
+      "column": {
+        "row": "Ligne",
+        "name": "Nom du schéma",
+        "description": "Description",
+        "typeCount": "Types",
+        "tableCount": "Tableaux",
+        "routineCount": "Routines",
+        "viewCount": "Vues"
       }
+    },
+    "records": {
+      "title": "Enregistrements"
     }
   },
   "archiveWizard": {
@@ -344,6 +380,8 @@
     }
   },
   "inspect": {
+    "title": "Données",
+    "text": "L'arborescence à gauche vous permet d'accéder au contenu du fichier d'archive.",
     "close": "Fermer",
     "cannotOpen": "Le fichier ne peut pas être ouvert comme archive SIARD.",
     "tooMany": "Trop d'archives sont ouvertes. Fermez-en une et réessayez.",

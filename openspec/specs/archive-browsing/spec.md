@@ -42,7 +42,7 @@ Lets a user of either web app browse an already opened SIARD archive read-only: 
 
 ### Requirement: Schema, table and view structure
 
-The API SHALL expose by zero-based `index`: a schema with its tables (`name`, `rows`, `columnCount`), views (`name`, `columnCount`, `rows`), types and routines with their overview fields; a table with its description, row count and columns (`index`, `name`, `type`, `nullable`, `description`, `lob`); and a view with its description, `query`, `queryOriginal`, `rows` and columns (also `position`, `cardinality`). A row count or cardinality the archive does not set is `null`.
+The API SHALL expose by zero-based `index`: a schema with its tables (`name`, `rows`, `columnCount`), views (`name`, `columnCount`, `rows`), types and routines with their overview fields; a table with its description, row count and columns; and a view with its description, `query`, `queryOriginal`, `rows` and columns. Table and view columns carry the column-form fields. A count, cardinality or other value the archive does not set is `null`.
 
 #### Scenario: Tables of a schema
 - **GIVEN** `sample.siard` is open
@@ -72,6 +72,19 @@ The API SHALL expose by zero-based `index`: a schema with its tables (`name`, `r
 - **WHEN** `GET /api/archives/{archiveId}/schemas/0/views/1` is requested
 - **THEN** the response is `VIEW2` with `queryOriginal` `SELECT COL1, COL2 FROM SOMETABLE`, `query` `null`, `rows` 0 and description `Projection of SOMETABLE`
 - **AND** `columns` are `ID` (`position` 1, `type` `INTEGER`) and `NAME` (`position` 2, `type` `VARCHAR(256)`), each with `cardinality` `null`
+
+#### Scenario: Fields of a column
+- **GIVEN** `sample.siard` is open
+- **WHEN** `GET /api/archives/{archiveId}/schemas/0/tables/0` and `.../schemas/0/tables/1` are requested
+- **THEN** the column `CINTEGER` of `TSIMPLE` has `position` 14, `type` `INTEGER`, `nullable` false and `cardinality` `null`
+- **AND** the column `CARRAY` of `TCOMPLEX` has `position` 4, `type` `VARCHAR(256)` and `cardinality` 4
+- **AND** every column has the fields `position`, `name`, `type`, `typeSchema`, `typeName`, `typeOriginal`, `nullable`, `defaultValue`, `cardinality`, `lobFolder`, `mimeType`, `description` and `lob`
+
+#### Scenario: LOB folder of a column
+- **GIVEN** `sql2008_2_1.siard` is open, whose column `CCLOB` of `TESTSCHEMA.TESTSIMPLETABLE` stores the LOB folder `../lobs/`
+- **WHEN** `GET /api/archives/{archiveId}/schemas/0/tables/0` is requested
+- **THEN** that column has `lobFolder` `../lobs/` and every other column of the table has `lobFolder` `null`
+- **AND** no file or folder outside the archive is read
 
 #### Scenario: View without a row count
 - **GIVEN** a crafted variant of `sample.siard` whose `VIEW2` has no `rows` element is open
@@ -241,39 +254,39 @@ The archive endpoints SHALL be described by a committed OpenAPI description of t
 
 ### Requirement: Shared browse views
 
-The shared frontend package SHALL provide archive browse views that, given an `archiveId`, show the archive's structure as a tree of schemas, tables and views, a table's columns and its rows in a grid paged on the server (100 rows per page), a search field that jumps to the next match, and a download action for large-object cells. All texts SHALL exist in German, French, Italian and English.
+The shared frontend package SHALL provide archive browse views that, given an `archiveId`, show the archive's structure as a tree of schemas, tables and views, a table's records in a grid paged on the server (100 rows per page), a search field that jumps to the next match, and a download action for large-object cells. All texts SHALL exist in German, French, Italian and English.
 
 #### Scenario: Browse a table
 - **GIVEN** an app mounts the browse views for `sample.siard` with a mocked API of its fixture data
-- **WHEN** the user selects the table `TSIMPLE`
+- **WHEN** the user expands `TSIMPLE` in the tree and selects its `Records (4)`
 - **THEN** the grid shows 4 rows and the column headers of `TSIMPLE`
-- **AND** the row count `4` is shown
+- **AND** the number of records `4` is shown
 
 #### Scenario: Paging requests only the needed page
-- **GIVEN** a table of 16049 rows is shown
+- **GIVEN** the records of a table of 16049 rows are shown
 - **WHEN** the user goes to the third page
 - **THEN** exactly one rows request with `offset=200&limit=100` is made
 - **AND** the grid shows rows 200 to 299
 
 #### Scenario: Search jumps to the match
-- **GIVEN** a table is shown and the API reports a match in row 750
+- **GIVEN** a table's records are shown and the API reports a match in row 750
 - **WHEN** the user searches and chooses "next"
 - **THEN** the page containing row 750 is shown and row 750 is marked
 - **AND** when the API answers `found: false, complete: false` the view continues the search from `nextRow` until it is complete
 
 #### Scenario: Archive no longer open
-- **GIVEN** a table is shown
+- **GIVEN** a table's records are shown
 - **WHEN** a request is answered 404
 - **THEN** the views show a message that the archive is not or no longer open and must be opened again
 - **AND** no stale rows remain visible
 
 #### Scenario: Session lost
-- **GIVEN** a table is shown
+- **GIVEN** a table's records are shown
 - **WHEN** a request is answered 401
 - **THEN** the views report it to the host app through a callback and show no row data
 
 #### Scenario: LOB cell offers a download
-- **GIVEN** a table is shown whose row 0 has a large-object cell of 2048 bytes in column 1
+- **GIVEN** the records of a table are shown whose row 0 has a large-object cell of 2048 bytes in column 1
 - **WHEN** the grid shows that cell
 - **THEN** the cell shows the size and a download link to `/api/archives/{archiveId}/schemas/0/tables/0/rows/0/columns/1/content`
 
@@ -481,25 +494,43 @@ Below the schemas, the structure tree of the shared browse views SHALL list "Use
 
 ### Requirement: Schema groups in the structure tree
 
-The structure tree of the shared browse views SHALL show each schema's entries in groups, in this order: "Types (n)", "Tables (n)", "Routines (n)", "Views (n)", labelled with their count and each shown only when the schema has at least one. Each group SHALL start collapsed and expand or collapse only through its toggle, never by selecting an entry; when the tree first loads on an address, the nodes above that page start expanded. The links of tables and views SHALL stay unchanged.
+The tree SHALL nest like the desktop's: the database, "Schemas (n)", each schema, its non-empty groups "Types (n)", "Tables (n)", "Routines (n)", "Views (n)", their entries, and "Columns (n)" and "Records (n)" below a table, "Columns (n)" below a view. Toggles sit left, depth is indented. At first the database is expanded, "Schemas (n)", groups but "Tables (n)", tables and views collapsed; selecting never expands; nodes above a directly loaded page start expanded.
 
 #### Scenario: Groups of a schema
 - **GIVEN** an app mounts the browse views at `/archives/a1` with a mocked API of `sample.siard`'s data
 - **WHEN** the tree is shown
-- **THEN** below `SampleSchema` it shows `Types (3)`, `Tables (2)`, `Routines (2)` and `Views (2)` in this order, each collapsed, and no table link is shown
-- **AND** when the user expands `Tables (2)`, the link `TSIMPLE` points to `/archives/a1/schemas/0/tables/0`
+- **THEN** it shows `Sample Database` with the database icon, expanded and foldable, below it `Schemas (1)` collapsed, and no schema
+- **AND** when the user expands `Schemas (1)`, it shows `SampleSchema` expanded with `Types (3)`, `Tables (2)`, `Routines (2)` and `Views (2)` in this order, `Tables (2)` expanded with the links `TSIMPLE` (to `/archives/a1/schemas/0/tables/0`) and `TCOMPLEX` collapsed, and the other groups collapsed
+
+#### Scenario: Toggles on the left, depth by indentation
+- **GIVEN** the tree of `sample.siard` is shown with `Schemas (1)` and `TSIMPLE` expanded
+- **WHEN** the rows of `Schemas (1)`, `SampleSchema`, `Tables (2)`, `TSIMPLE` and `Columns (25)` are compared
+- **THEN** each row's toggle is left of its name
+- **AND** each row's name starts further right than the name of the row above it
+
+#### Scenario: Tree frame of a fixed size
+- **GIVEN** the tree of `sample.siard` is shown at 1280 × 800 pixels with `Schemas (1)` expanded
+- **WHEN** `TSIMPLE` is expanded
+- **THEN** the tree's frame keeps its width of 365 pixels and its height
+- **AND** the frame is as tall as the content pane
+
+#### Scenario: Narrow window
+- **GIVEN** `sample.siard` is open in a window 360 pixels wide
+- **WHEN** the tree and the page are shown
+- **THEN** both are shown, and the page is at least as wide as the tree
+- **AND** the page ends within the window
 
 #### Scenario: Group of the shown page starts expanded
-- **GIVEN** an app mounts the browse views at `/archives/a1/schemas/0/tables/0` with a mocked API of `sample.siard`'s data
+- **GIVEN** an app mounts the browse views at `/archives/a1/schemas/0/tables/0/columns/13` with a mocked API of `sample.siard`'s data
 - **WHEN** the tree is shown
-- **THEN** `Tables (2)` is expanded and `TSIMPLE` is marked as the current page
-- **AND** `Types (3)`, `Routines (2)` and `Views (2)` are collapsed
+- **THEN** `Schemas (1)`, `SampleSchema`, `Tables (2)`, `TSIMPLE` and its `Columns (25)` are expanded and `CINTEGER` is marked as the current page
+- **AND** `Types (3)`, `Routines (2)`, `Views (2)` and `TCOMPLEX` are collapsed
 
 #### Scenario: Selecting does not expand
-- **GIVEN** the tree of `sample.siard` is shown with all groups collapsed
-- **WHEN** the user selects `Types (3)`, then expands `Types (3)` with its toggle and selects `TUDTS`
-- **THEN** the types overview and then the page of `TUDTS` are shown
-- **AND** after the first selection `Types (3)` is still collapsed, and after the second `TUDTS` is still collapsed
+- **GIVEN** the tree of `sample.siard` is shown with `Schemas (1)` expanded
+- **WHEN** the user selects `Types (3)`, then `TSIMPLE`
+- **THEN** the types overview and then the page of `TSIMPLE` are shown
+- **AND** `Types (3)` and `TSIMPLE` are still collapsed
 
 #### Scenario: Collapse and expand
 - **GIVEN** the tree of `sample.siard` is shown with `Tables (2)` expanded
@@ -508,17 +539,17 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 - **AND** when the user expands it again, both links are shown
 
 #### Scenario: Empty groups are not shown
-- **GIVEN** the mocked schema `HR` of `sfdboe.siard` has 6 tables but no types, routines or views
-- **WHEN** the tree is shown
-- **THEN** below `HR` it shows only the group `Tables (6)`
+- **GIVEN** the mocked schema `HR` of `sfdboe.siard` has 6 tables without columns or records, and no types, routines or views
+- **WHEN** the user expands `Schemas (1)`
+- **THEN** below `HR` it shows only the group `Tables (6)`, and its tables have neither a toggle nor a `Columns` or `Records` entry
 
 #### Scenario: Schema request fails
-- **GIVEN** the browse views are mounted at `/archives/a1`
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas/0`
 - **WHEN** the request for schema 0 is answered 404
 - **THEN** the views show the message that the archive is not or no longer open and no group of that schema is shown
 
 #### Scenario: Session lost
-- **GIVEN** the browse views are mounted with a host callback for a lost session
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas/0` with a host callback for a lost session
 - **WHEN** the request for schema 0 is answered 401
 - **THEN** the callback is called once and no group of that schema is shown
 
@@ -536,7 +567,7 @@ The structure tree of the shared browse views SHALL show each schema's entries i
 #### Scenario: Type page and its attributes
 - **GIVEN** the tree of `sample.siard` is shown with `Types (3)` expanded
 - **WHEN** the user selects `TUDTS`
-- **THEN** the page shows its name, category `udt` and a table of 3 attributes, `SOUND` with type `BLOB`
+- **THEN** the heading is `Type TUDTS` and the page shows category `udt` and a table of 3 attributes, `SOUND` with type `BLOB`
 - **AND** when the user expands `TUDTS` and its `Attributes (3)`, the tree shows `Attributes (3)` linking to the same page, with the attributes `TABLEID`, `TRANSCRIPTION` and `SOUND` below it
 - **AND** when the user enters `sound` in the attributes grid's filter field, only the row `SOUND` remains
 
@@ -619,7 +650,7 @@ Selecting a schema's name in the structure tree SHALL open the schema page witho
 #### Scenario: Schema page
 - **GIVEN** an app mounts the browse views at `/archives/a1` with a mocked API of `sample.siard`'s data
 - **WHEN** the user selects `SampleSchema` in the tree
-- **THEN** the page shows the name `SampleSchema`, an empty description, and the links `Types (3)`, `Tables (2)`, `Routines (2)` and `Views (2)` in this order, pointing to `/archives/a1/schemas/0/types`, `.../tables`, `.../routines` and `.../views`
+- **THEN** the heading is `Schema SampleSchema` and the page shows an empty description, and the links `Types (3)`, `Tables (2)`, `Routines (2)` and `Views (2)` in this order, pointing to `/archives/a1/schemas/0/types`, `.../tables`, `.../routines` and `.../views`
 - **AND** all groups in the tree are still collapsed
 - **AND** when the user selects the link `Views (2)`, the views overview is shown
 
@@ -671,7 +702,7 @@ Selecting a schema's name in the structure tree SHALL open the schema page witho
 
 ### Requirement: View page
 
-A view's page SHALL show its fields name, original query, standard query, number of records and description, and a read-only grid of its columns (position, name, type, cardinality) with the quick filter of the other metadata grids. Both queries SHALL be shown in full as multi-line blocks, like a routine's source. Missing values SHALL be shown empty.
+A view's page SHALL show its fields original query, standard query, number of records and description, and a read-only grid of its columns (position, name, type, cardinality) with the quick filter of the other metadata grids. Both queries SHALL be shown in full as multi-line blocks, like a routine's source. Missing values SHALL be shown empty.
 
 #### Scenario: View page
 - **GIVEN** the browse views with a mocked API of `sample.siard`'s data and `Views (2)` expanded
@@ -695,38 +726,19 @@ A view's page SHALL show its fields name, original query, standard query, number
 - **WHEN** the view request is answered 401
 - **THEN** the callback is called once and neither the query nor a column is shown
 
-### Requirement: Table description
-
-A table's page SHALL show the table's description in a field above its row count and data grid; a table without a description SHALL show the field empty.
-
-#### Scenario: Table with a description
-- **GIVEN** the browse views with a mocked API of `sample.siard`'s data
-- **WHEN** the user opens `TSIMPLE`
-- **THEN** the description `Sample table with all predefined SQL data types` is shown above the row count `4` and the grid
-
-#### Scenario: Table without a description
-- **GIVEN** the mocked API answers `TSIMPLE` without a description
-- **WHEN** the user opens `TSIMPLE`
-- **THEN** the description field is empty and no text `null` appears on the page
-
-#### Scenario: Table request fails
-- **GIVEN** the browse views are mounted at the address of `TSIMPLE`
-- **WHEN** the table request is answered 404
-- **THEN** the views show the message that the archive is not or no longer open and no description is shown
-
-#### Scenario: Session lost
-- **GIVEN** the browse views are mounted at the address of `TSIMPLE` with a host callback for a lost session
-- **WHEN** the table request is answered 401
-- **THEN** the callback is called once and no description is shown
-
 ### Requirement: Kind of a detail page
 
-The page of a schema, table, view, type, attribute, routine or parameter SHALL name its kind in its heading: a caption with the kind above the name, read together as one heading (for example `Table TSIMPLE`), in the interface language. Overview pages SHALL keep their title without a caption.
+The page of a schema, table, view, column, type, attribute, routine or parameter SHALL name its kind in its heading: a caption with the kind above the name, read together as one heading (for example `Table TSIMPLE`), in the interface language. The name SHALL not be repeated as a field. The records page SHALL show "Records" above its table's name. Overview pages SHALL keep their title without a kind caption.
 
 #### Scenario: Kind in the heading
 - **GIVEN** the browse views with a mocked API of `sample.siard`'s data
-- **WHEN** the user opens, one after the other, `SampleSchema`, `TSIMPLE`, `VIEW2`, `TUDTS`, its attribute `SOUND`, `compare` and its parameter `s1`
-- **THEN** the level-2 heading is, in turn, `Schema SampleSchema`, `Table TSIMPLE`, `View VIEW2`, `Type TUDTS`, `Attribute SOUND`, `Routine compare` and `Parameter s1`
+- **WHEN** the user opens, one after the other, `SampleSchema`, `TSIMPLE`, its column `CINTEGER`, `VIEW2`, `TUDTS`, its attribute `SOUND`, `compare` and its parameter `s1`
+- **THEN** the level-2 heading is, in turn, `Schema SampleSchema`, `Table TSIMPLE`, `Column CINTEGER`, `View VIEW2`, `Type TUDTS`, `Attribute SOUND`, `Routine compare` and `Parameter s1`
+
+#### Scenario: Name only in the heading
+- **GIVEN** the browse views with a mocked API of `sample.siard`'s data
+- **WHEN** the user opens, one after the other, the pages of the scenario "Kind in the heading"
+- **THEN** no page shows a field labelled with the object's name (`Name of the schema`, `Name of the table`, `Column name`, `View name`, `Type name`, `Attribute name`, `Routine name`, `Parameter name`)
 
 #### Scenario: Overview without a kind
 - **GIVEN** the browse views with a mocked API of `sample.siard`'s data
@@ -747,3 +759,108 @@ The page of a schema, table, view, type, attribute, routine or parameter SHALL n
 - **GIVEN** the browse views are mounted at the address of `TSIMPLE` with a host callback for a lost session
 - **WHEN** the table request is answered 401
 - **THEN** the callback is called once and no heading with the caption `Table` is shown
+
+### Requirement: Schemas overview
+
+"Schemas (n)" SHALL open a read-only grid of the archive's schemas with the filter field of the other metadata grids: row, schema name, description and the numbers of types, tables, routines and views. Selecting it SHALL not expand it.
+
+#### Scenario: Schemas overview
+- **GIVEN** an app mounts the browse views at `/archives/a1` with a mocked API of `sample.siard`'s data
+- **WHEN** the user selects `Schemas (1)`
+- **THEN** the level-2 heading is `Schemas` and the grid has the columns Row, Schema name, Description, Types, Tables, Routines and Views and the row `1, SampleSchema, , 3, 2, 2, 2`
+- **AND** `Schemas (1)` is still collapsed
+
+#### Scenario: Filter
+- **GIVEN** the mocked API of `sfdboe.siard`'s schemas `HR`, `OE` and `MDSYS`
+- **WHEN** the user enters `oe` in the filter field of the schemas overview
+- **THEN** only the row `OE` remains
+
+#### Scenario: Schema request fails
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas`
+- **WHEN** the request for schema 0 is answered 404
+- **THEN** the views show the message that the archive is not or no longer open and the grid shows no row
+
+#### Scenario: Session lost
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas` with a host callback for a lost session
+- **WHEN** the request for schema 0 is answered 401
+- **THEN** the callback is called once and no schema name is shown
+
+### Requirement: Table page
+
+A table's page SHALL show its number of records and description and a read-only grid of its columns (position, name, type) with the filter field of the other metadata grids, and no records. "Columns (n)" below the table SHALL open the same page; a missing description SHALL be shown empty.
+
+#### Scenario: Table page
+- **GIVEN** the browse views with a mocked API of `sample.siard`'s data
+- **WHEN** the user selects `TSIMPLE`
+- **THEN** the heading is `Table TSIMPLE` and the page shows the number of records `4` and the description `Sample table with all predefined SQL data types`
+- **AND** the columns grid has the columns Position, Column name and Column type and 25 rows, the first with position `1` and name `CCHAR`, and no records grid is shown
+- **AND** when the user enters `cint` in the filter field, exactly the rows `CINTEGER`, `CINTERVALYEAR`, `CINTERVALDAY` and `CINTERVALSECOND` remain
+
+#### Scenario: Columns node
+- **GIVEN** the tree of `sample.siard` with `TSIMPLE` expanded
+- **WHEN** the user selects `Columns (25)` below `TSIMPLE`
+- **THEN** the page of `TSIMPLE` is shown
+- **AND** when the user expands `Columns (25)`, it lists the 25 column names, `CINTEGER` linking to `/archives/a1/schemas/0/tables/0/columns/13`
+
+#### Scenario: Table without a description
+- **GIVEN** the mocked API answers `TSIMPLE` without a description
+- **WHEN** the user opens `TSIMPLE`
+- **THEN** the description field is empty and no text `null` appears on the page
+
+#### Scenario: Table request fails
+- **GIVEN** the browse views are mounted at the address of `TSIMPLE`
+- **WHEN** the table request is answered 404
+- **THEN** the views show the message that the archive is not or no longer open and no column is shown
+
+#### Scenario: Session lost
+- **GIVEN** the browse views are mounted at the address of `TSIMPLE` with a host callback for a lost session
+- **WHEN** the table request is answered 401
+- **THEN** the callback is called once and no column is shown
+
+### Requirement: Records page
+
+"Records (n)" below a table SHALL open the records page at `.../tables/{t}/records`: "Records" above the table's name as its heading, the number of records, the search and the records grid paged on the server, as the requirement "Shared browse views" describes. A table without records SHALL have no "Records" entry.
+
+#### Scenario: Records page
+- **GIVEN** the tree of `sample.siard` with `TSIMPLE` expanded
+- **WHEN** the user selects `Records (4)`
+- **THEN** the address is `/archives/a1/schemas/0/tables/0/records`, the level-2 heading is `Records TSIMPLE`, no field repeats the table name, the number of records `4` is shown, and the grid shows 4 rows
+
+#### Scenario: Records request fails
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas/0/tables/0/records`
+- **WHEN** the rows request is answered 404
+- **THEN** the views show the message that the archive is not or no longer open and no row remains visible
+
+#### Scenario: Session lost
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas/0/tables/0/records` with a host callback for a lost session
+- **WHEN** the rows request is answered 401
+- **THEN** the callback is called once and no row data is shown
+
+### Requirement: Column page
+
+Each column below "Columns (n)" of a table or view SHALL open its page with the desktop column form's fields but the name: position, LOB folder, MIME type, SQL type, UDT schema, UDT name, original type, allows null, default value, cardinality and description. The LOB folder SHALL be shown as text, as the archive stores it, and never opened. Missing values SHALL be shown empty. "Columns (n)" below a view SHALL open the view page.
+
+#### Scenario: Column of a table
+- **GIVEN** the browse views with a mocked API of `sample.siard`'s data
+- **WHEN** the user opens `CINTEGER` below `TSIMPLE`'s `Columns (25)`
+- **THEN** the page shows position `14`, SQL type `INTEGER`, allows null `No`, and empty UDT schema, UDT name, LOB folder, MIME type and cardinality, with no text `null`
+
+#### Scenario: Column with a LOB folder
+- **GIVEN** the mocked API answers the column `CCLOB` with `lobFolder` `../lobs/`
+- **WHEN** its page is shown
+- **THEN** the LOB folder `../lobs/` is shown as text, not as a link, and no request contains `lobs`
+
+#### Scenario: Column of a view
+- **GIVEN** the tree of `sample.siard` with `VIEW1` expanded
+- **WHEN** the user selects `Columns (3)`, expands it and opens `CONTENT`
+- **THEN** first the page of `VIEW1` is shown, then the page of `CONTENT` with UDT schema `SampleSchema`, UDT name `TUDTS` and an empty SQL type
+
+#### Scenario: Column request fails
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas/0/tables/0/columns/13`
+- **WHEN** the table request is answered 404
+- **THEN** the views show the message that the archive is not or no longer open and no column field is shown
+
+#### Scenario: Session lost
+- **GIVEN** the browse views are mounted at `/archives/a1/schemas/0/views/0/columns/2` with a host callback for a lost session
+- **WHEN** the view request is answered 401
+- **THEN** the callback is called once and no column field is shown

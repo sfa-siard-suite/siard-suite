@@ -1,6 +1,7 @@
 import Link from "@mui/material/Link";
 import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
+import { useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useParams } from "react-router";
 import { coreApi } from "../api/core";
@@ -71,7 +72,7 @@ export function SchemaView({ archiveId }: { archiveId: string }) {
   return (
     <>
       <PaneTitle kind={t("archive.kind.schema")}>{data?.name}</PaneTitle>
-      <SchemaFields schema={data} />
+      <SchemaFields schema={data} withName={false} />
       {data && (
         <List dense disablePadding>
           {GROUPS.filter((kind) => data[kind].length > 0).map((kind) => (
@@ -84,6 +85,63 @@ export function SchemaView({ archiveId }: { archiveId: string }) {
           ))}
         </List>
       )}
+    </>
+  );
+}
+
+const SCHEMAS_COLUMNS = [
+  "row",
+  "name",
+  "description",
+  "typeCount",
+  "tableCount",
+  "routineCount",
+  "viewCount",
+] as const;
+
+/**
+ * The archive's schemas: one row per schema with its counts, from the same schema requests as the tree's.
+ */
+export function SchemasView({ archiveId }: { archiveId: string }) {
+  const { t } = useTranslation();
+  const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
+    params: { path: { archiveId } },
+  });
+  useReportError(archive.error);
+  const schemas = useQueries({
+    queries: (archive.data?.schemas ?? []).map((schema) =>
+      coreApi.queryOptions("get", "/api/archives/{archiveId}/schemas/{s}", {
+        params: { path: { archiveId, s: schema.index ?? 0 } },
+      }),
+    ),
+  });
+  useReportError(schemas.find((schema) => schema.error)?.error);
+  const title = t("tableContainer.title.schemas");
+  // a schema whose request is pending shows only its row number and name
+  const entries = (archive.data?.schemas ?? []).map((schema, index) => {
+    const data = schemas[index]?.data;
+    return {
+      row: index + 1,
+      name: schema.name,
+      description: data?.description,
+      typeCount: data?.types.length,
+      tableCount: data?.tables.length,
+      routineCount: data?.routines.length,
+      viewCount: data?.views.length,
+    };
+  });
+  return (
+    <>
+      <PaneTitle>{title}</PaneTitle>
+      <MetadataGrid
+        columns={SCHEMAS_COLUMNS.map((field) => ({
+          field,
+          headerName: t(`archive.schemas.column.${field}`),
+        }))}
+        entries={displayed(entries, t)}
+        loading={archive.isLoading}
+        label={title}
+      />
     </>
   );
 }

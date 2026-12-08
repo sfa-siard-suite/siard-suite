@@ -62,9 +62,9 @@ test("inspect an archive and close it", async () => {
     await screen.findByRole("link", { name: "Sample Database" }),
   ).toHaveAttribute("href", `/archives/${ARCHIVE_ID}`);
   // the route is /archives/a1: the browser's links are relative to it
-  // tables sit in their collapsed group, as in the desktop
+  // the schemas sit in their collapsed group; its tables start expanded, as in the desktop
   fireEvent.click(
-    await screen.findByRole("button", { name: "Show or hide Tables (1)" }),
+    await screen.findByRole("button", { name: "Show or hide Schemas (1)" }),
   );
   expect(await screen.findByRole("link", { name: "TSIMPLE" })).toHaveAttribute(
     "href",
@@ -106,6 +106,16 @@ test.each([
   },
 );
 
+test("the archive page has the desktop's title and hint", async () => {
+  stubRoutes(archiveRoutes);
+  renderAt(`/archives/${ARCHIVE_ID}`);
+
+  expect(
+    await screen.findByRole("heading", { level: 1, name: en.inspect.title }),
+  ).toBeInTheDocument();
+  expect(screen.getByText(en.inspect.text)).toBeInTheDocument();
+});
+
 test("an archive that is no longer open shows a message with a link back", async () => {
   stubRoutes({});
 
@@ -138,7 +148,7 @@ test("the archive's path appears only in the body of the open request", async ()
 
   await openThroughOpenPage();
   fireEvent.click(
-    await screen.findByRole("button", { name: "Show or hide Tables (1)" }),
+    await screen.findByRole("button", { name: "Show or hide Schemas (1)" }),
   );
   fireEvent.click(await screen.findByRole("link", { name: "TSIMPLE" }));
   await waitFor(() =>

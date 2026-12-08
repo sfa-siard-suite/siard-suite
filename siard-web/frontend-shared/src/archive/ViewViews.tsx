@@ -26,14 +26,8 @@ export function ViewsView({ archiveId }: { archiveId: string }) {
   );
 }
 
-/** The view's fields in the desktop's order; both queries are code. */
-const VIEW_FIELDS = [
-  "name",
-  "queryOriginal",
-  "query",
-  "rows",
-  "description",
-] as const;
+/** The view's fields in the desktop's order, without its name (the heading); both queries are code. */
+const VIEW_FIELDS = ["queryOriginal", "query", "rows", "description"] as const;
 
 const CODE_FIELDS: readonly string[] = ["queryOriginal", "query"];
 
@@ -76,7 +70,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
       <MetadataGrid
         columns={COLUMN_FIELDS.map((field) => ({
           field,
-          headerName: t(`archive.view.column.${field}`),
+          headerName: t(`archive.column.header.${field}`),
         }))}
         entries={displayed(data.columns, t)}
         loading={false}

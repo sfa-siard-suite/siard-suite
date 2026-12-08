@@ -62,14 +62,23 @@ export function renderBrowser(below = "", onUnauthorized = () => {}) {
 
 /** The view the archive handler serves unless a test passes its own views. */
 export const VIEW1 = {
-  index: 0,
   name: "VIEW1",
   query: "SELECT CINTEGER, CVARCHAR FROM TSIMPLE",
   queryOriginal: null,
   rows: 0,
   columns: [
-    { position: 1, name: "CINTEGER", type: "INTEGER", cardinality: null },
-    { position: 2, name: "CVARCHAR", type: "VARCHAR(256)", cardinality: null },
+    {
+      position: 1,
+      name: "CINTEGER",
+      type: "INTEGER",
+      cardinality: null,
+    },
+    {
+      position: 2,
+      name: "CVARCHAR",
+      type: "VARCHAR(256)",
+      cardinality: null,
+    },
   ],
 };
 
@@ -91,12 +100,15 @@ export const SAMPLE_METADATA = {
 
 const text = (value: string) => ({ type: "text", value, truncated: false });
 
-/** A table: its rows are generated as `r<row>` in every cell. */
+/**
+ * A table: its rows are generated as `r<row>` in every cell. A column is given by its name (then
+ * typed `VARCHAR(256)`) or as the table request returns it.
+ */
 export interface TableFake {
   name: string;
   description?: string | null;
   rows: number;
-  columns: string[];
+  columns: (string | { name: string })[];
 }
 
 /** A view, type or routine as its own request returns it, without its index. */
@@ -218,11 +230,15 @@ export function archiveHandler({
           name: table.name,
           description: table.description ?? null,
           rows: table.rows,
-          columns: table.columns.map((name, index) => ({
-            index,
-            name,
-            type: "VARCHAR(256)",
-          })),
+          columns: table.columns.map((column, index) =>
+            typeof column === "string"
+              ? {
+                  position: index + 1,
+                  name: column,
+                  type: "VARCHAR(256)",
+                }
+              : column,
+          ),
         },
       ];
     }
