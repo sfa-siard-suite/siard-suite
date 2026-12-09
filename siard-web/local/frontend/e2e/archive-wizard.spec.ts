@@ -294,3 +294,36 @@ for (const width of [1280, 360]) {
     }
   });
 }
+
+// The preview step uses the whole window width for the archive browser, unlike the form steps
+// (above): with a faked stream that stays loading, its progress bar spans the page.
+test("preview step uses the whole width at 1600px", async ({ browser }) => {
+  const agent = await startAgent(10);
+  const context = await browser.newContext({
+    locale: "en",
+    viewport: { width: 1600, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(agent.launchUrl);
+    await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
+    await page.route("**/api/database-previews/p1/events", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: 'event: state\ndata: {"state":"loading","percent":40}\n\n',
+      }),
+    );
+    await page.goto(`http://127.0.0.1:${agent.port}/archive/preview/p1`);
+
+    const progress = page.getByRole("progressbar", {
+      name: en.databasePreview.progress,
+    });
+    await expect(progress).toHaveAttribute("aria-valuenow", "40");
+    // only the page container's side padding is left
+    expect((await progress.boundingBox())!.width).toBeGreaterThan(1500);
+  } finally {
+    await context.close();
+    agent.stop();
+  }
+});
