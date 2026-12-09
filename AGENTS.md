@@ -85,4 +85,3 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - No redundant file reads. Read each file once.
 - One focused coding pass. Avoid write-delete-rewrite cycles.
 - Test once, fix if needed, verify once. No unnecessary iterations.
-- Budget: 50 tool calls maximum. Work efficiently.
