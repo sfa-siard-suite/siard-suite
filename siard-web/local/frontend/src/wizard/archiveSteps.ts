@@ -1,6 +1,7 @@
 export const archiveSteps = [
   { path: "/archive", titleKey: "archiveWizard.selectConnection" },
   { path: "/archive/connection", titleKey: "archiveWizard.connectionDetails" },
+  { path: "/archive/preview", titleKey: "archiveWizard.preview" },
 ] as const;
 
 export function resolveArchiveStep(pathname: string): number {

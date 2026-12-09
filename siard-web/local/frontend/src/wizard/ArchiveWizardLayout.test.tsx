@@ -33,6 +33,7 @@ function renderWizard(path: string) {
         <Route path="archive" element={<ArchiveWizardLayout />}>
           <Route index element={<h1>Picker</h1>} />
           <Route path="connection" element={<DetailsStep />} />
+          <Route path="preview/:previewId" element={<h1>Preview</h1>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -42,19 +43,22 @@ function renderWizard(path: string) {
 test.each([
   ["/archive", 0],
   ["/archive/connection?dbms=postgresql", 1],
+  ["/archive/preview/p1", 2],
 ] as const)("marks the active and completed steps on %s", (path, active) => {
   renderWizard(path);
   const stepper = screen.getByTestId("archive-stepper");
   const titles = within(stepper).getAllByText(
-    /Select connection|Connection details/,
+    /^(Select connection|Connection details|Preview)$/,
   );
   expect(titles.map((title) => title.textContent)).toEqual([
     en.archiveWizard.selectConnection,
     en.archiveWizard.connectionDetails,
+    en.archiveWizard.preview,
   ]);
   expect(titles[active].closest("[aria-current=step]")).not.toBeNull();
-  expect(titles[0].classList.contains("Mui-completed")).toBe(active === 1);
-  expect(titles[1]).not.toHaveClass("Mui-completed");
+  titles.forEach((title, index) =>
+    expect(title.classList.contains("Mui-completed")).toBe(index < active),
+  );
   expect(screen.getByTestId("wizard-actions")).toBeInTheDocument();
 });
 
@@ -124,6 +128,9 @@ test.each([
   expect(
     within(stepper).getByText(messages.archiveWizard.connectionDetails),
   ).toBeInTheDocument();
+  expect(
+    within(stepper).getByText(messages.archiveWizard.preview),
+  ).toBeInTheDocument();
   expect(stepper).not.toHaveTextContent("archiveWizard.");
 });
 
@@ -141,7 +148,10 @@ test("missing session still shows the indicator, missing-session message and usa
     within(stepper).getByText(en.archiveWizard.connectionDetails),
   ).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: en.connections.save }),
+    within(stepper).getByText(en.archiveWizard.preview),
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: en.connections.connect }),
   ).not.toBeInTheDocument();
   fireEvent.click(
     screen.getByRole("button", { name: en.archiveWizard.cancel }),
@@ -167,7 +177,10 @@ function ActionHarness({
   disabled: boolean;
 }) {
   const [action, registerPrimaryAction] = useState<PrimaryAction | null>(null);
-  const context = useMemo(() => ({ registerPrimaryAction }), []);
+  const context = useMemo(
+    () => ({ registerPrimaryAction, registerExit: () => {} }),
+    [],
+  );
   return (
     <WizardActionsContext value={context}>
       {show && <ActionStep disabled={disabled} />}

@@ -281,6 +281,7 @@
   "archiveWizard": {
     "selectConnection": "Seleziona connessione",
     "connectionDetails": "Dettagli della connessione",
+    "preview": "Anteprima",
     "back": "Indietro",
     "cancel": "Annulla",
     "cancelTitle": "Annulla archiviazione",
@@ -305,6 +306,8 @@
       "jdbcUrl": "URL JDBC"
     },
     "save": "Salva",
+    "connect": "Connetti",
+    "previewStartError": "Non è stato possibile avviare l'anteprima del database. Riprovare.",
     "required": "Campo obbligatorio.",
     "invalidPort": "Inserire una porta tra 1 e 65535.",
     "invalidJdbcUrl": "Inserire un URL JDBC valido per questo sistema di database.",
@@ -400,5 +403,16 @@
     "remove": "Rimuovi {{name}} dall'elenco",
     "removeError": "Impossibile rimuovere la voce dall'elenco.",
     "home": "Casa"
+  },
+  "databasePreview": {
+    "loading": "Caricamento della struttura del database…",
+    "progress": "Avanzamento del caricamento",
+    "gone": "Questa anteprima non è più disponibile. Tornare indietro per riconnettersi.",
+    "problem": {
+      "wrong-credentials": "Il database ha rifiutato il nome utente o la password.",
+      "unknown-host": "Il nome host non è stato trovato.",
+      "unreachable": "Nessun database risponde a questo host e porta.",
+      "other": "Non è stato possibile caricare la struttura del database."
+    }
   }
 }

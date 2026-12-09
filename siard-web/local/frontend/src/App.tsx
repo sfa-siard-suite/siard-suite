@@ -13,6 +13,7 @@ import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
+import DatabasePreviewView from "./views/DatabasePreviewView";
 import LaunchFailedView from "./views/LaunchFailedView";
 import OpenView from "./views/OpenView";
 import StartView from "./views/StartView";
@@ -77,6 +78,10 @@ export default function App() {
           <Route path="archive" element={<ArchiveWizardLayout />}>
             <Route index element={<ArchiveView />} />
             <Route path="connection" element={<ConnectionDetailsView />} />
+            <Route
+              path="preview/:previewId/*"
+              element={<DatabasePreviewView />}
+            />
           </Route>
         </Route>
         {/* no session here, so no event stream and no navigation into the app */}

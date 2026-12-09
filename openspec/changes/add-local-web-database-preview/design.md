@@ -83,6 +83,9 @@ The local backend pins Testcontainers to the catalog version (1.x, as `siard-cmd
 - `MetaDataFromDb` needs the `ProgramInfo` singleton for the archive's producer; the desktop sets it at startup and siard-cmd's `ProgramInfoInit` is package-private, so `JdbcPreviewLoader` sets it once with the agent's version (`quarkus.application.version`). A failed download keeps its own exception; the validation error of closing the half-filled archive is attached as suppressed.
 - The `state` event's JSON comes from Jackson type info on `PreviewState` (property `state`), with an OpenAPI discriminator like `AgentEvent`, so the frontend gets a typed union.
 - The unknown-host and closed-port scenarios run with the real loader in `PreviewFailuresTest` (no Docker); only "Wrong password" needs the PostgreSQL container.
+- The wizard layout takes a step's own Back and pre-Cancel action through `useStepExit` (next to `usePrimaryAction`); it registers in a layout effect, because a passive effect left a window after the page was painted in which Back took the default route without closing the preview.
+- After Connect saved a new profile, the router state carries its id, so Back returns to `?connection=<id>` and Connect again updates that profile instead of failing with a taken name.
+- `EventSource` does not expose the status of a refused stream; the loading page then asks `GET /api/system/info` and shows the session message on 401, otherwise "preview no longer available".
 
 ## Risks / Trade-offs
 
