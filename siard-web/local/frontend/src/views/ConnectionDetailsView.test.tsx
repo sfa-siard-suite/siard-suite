@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import en from "@siard-web/shared/i18n/en.json";
 import { renderAt } from "../test/render";
+import { FakeEventSource } from "../test/setup";
 
 // Spec requirement "Connection details page"
 
@@ -78,6 +79,8 @@ function respondApi(routes: Routes) {
 const okApi = {
   "GET /api/dbms": { body: catalog },
   "GET /api/connections": { body: [archiveA] },
+  "POST /api/database-previews": { status: 202, body: { previewId: "p1" } },
+  "DELETE /api/database-previews/p1": { body: {} },
 };
 
 function fill(label: string | RegExp, value: string) {
@@ -104,10 +107,21 @@ function putCalls(fetchMock: ReturnType<typeof vi.fn>) {
   return callsTo(fetchMock, "PUT", "/api/connections/7");
 }
 
+function previewCalls(fetchMock: ReturnType<typeof vi.fn>) {
+  return callsTo(fetchMock, "POST", "/api/database-previews");
+}
+
+/** The preview step's loading page, reached after Connect. */
+async function expectPreviewPage() {
+  expect(
+    await screen.findByText(en.databasePreview.loading),
+  ).toBeInTheDocument();
+}
+
 function clickSave() {
   fireEvent.click(
     within(screen.getByTestId("wizard-actions")).getByRole("button", {
-      name: en.connections.save,
+      name: en.connections.connect,
     }),
   );
 }
@@ -235,7 +249,7 @@ test("validation blocks submit with inline messages and no request", async () =>
 
   fireEvent.click(
     within(screen.getByTestId("wizard-actions")).getByRole("button", {
-      name: en.connections.save,
+      name: en.connections.connect,
     }),
   );
 
@@ -251,7 +265,7 @@ test("validation blocks submit with inline messages and no request", async () =>
   fill(/^Connection name/, "Archive B");
   fireEvent.click(
     within(screen.getByTestId("wizard-actions")).getByRole("button", {
-      name: en.connections.save,
+      name: en.connections.connect,
     }),
   );
 
@@ -259,16 +273,17 @@ test("validation blocks submit with inline messages and no request", async () =>
     await screen.findByText(en.connections.invalidPort),
   ).toBeInTheDocument();
   expect(postCalls(fetchMock)).toHaveLength(0);
+  expect(previewCalls(fetchMock)).toHaveLength(0);
 });
 
 // Spec scenario "Details step action bar" (local-web-archive-wizard)
-test("the details action bar shows Back, Cancel and Save and no Next", async () => {
+test("the details action bar shows Back, Cancel and Connect and no Next", async () => {
   respondApi(okApi);
   renderAt("/archive/connection?dbms=postgresql");
   await screen.findByLabelText(/^Host/);
 
   const actions = screen.getByTestId("wizard-actions");
-  await within(actions).findByRole("button", { name: en.connections.save });
+  await within(actions).findByRole("button", { name: en.connections.connect });
   expect(
     within(actions)
       .getAllByRole("button")
@@ -276,14 +291,16 @@ test("the details action bar shows Back, Cancel and Save and no Next", async () 
   ).toEqual([
     en.archiveWizard.back,
     en.archiveWizard.cancel,
-    en.connections.save,
+    en.connections.connect,
   ]);
   expect(
     screen.queryByRole("button", { name: /next/i }),
   ).not.toBeInTheDocument();
 });
 
-test("save sends the fields without the password and returns to /archive", async () => {
+// Spec scenarios "Save and connect", "Password only in the preview request" and "Refined form
+// preserves credential protection"
+test("connect saves the fields without the password and opens the preview", async () => {
   const fetchMock = respondApi({
     ...okApi,
     "POST /api/connections": { status: 201, body: archiveA },
@@ -301,7 +318,7 @@ test("save sends the fields without the password and returns to /archive", async
   fill(/^Password/, "s3cret!");
   fireEvent.click(
     await within(screen.getByTestId("wizard-actions")).findByRole("button", {
-      name: en.connections.save,
+      name: en.connections.connect,
     }),
   );
 
@@ -320,12 +337,34 @@ test("save sends the fields without the password and returns to /archive", async
   expect(JSON.stringify(body)).not.toContain("s3cret");
   expect(body).not.toHaveProperty("password");
 
+  await expectPreviewPage();
+  expect(previewCalls(fetchMock)).toHaveLength(1);
+  const previewBody = await (previewCalls(fetchMock)[0][0] as Request)
+    .clone()
+    .json();
+  expect(previewBody).toEqual({
+    dbmsId: "postgresql",
+    host: "db.example.org",
+    port: "5432",
+    dbName: "archive",
+    user: "archivist",
+    options: "ssl=true",
+    password: "s3cret!",
+  });
+  // the save and the preview start are the only requests with a body
+  const writes = fetchMock.mock.calls.filter(([input, init]) => {
+    const request =
+      input instanceof Request ? input : new Request(String(input), init);
+    return request.method !== "GET";
+  });
+  expect(writes).toHaveLength(2);
   expect(
-    await screen.findByRole("heading", { name: en.archive.title }),
-  ).toBeInTheDocument();
+    FakeEventSource.find("/api/database-previews/p1/events"),
+  ).toBeDefined();
 });
 
-test("submit without a name does not save and returns to /archive", async () => {
+// Spec scenario "Connect without name does not save"
+test("connect without a name does not save and opens the preview", async () => {
   const fetchMock = respondApi(okApi);
 
   renderAt("/archive/connection?dbms=postgresql");
@@ -337,17 +376,16 @@ test("submit without a name does not save and returns to /archive", async () => 
   fill(/^User/, "archivist");
   fireEvent.click(
     within(screen.getByTestId("wizard-actions")).getByRole("button", {
-      name: en.connections.save,
+      name: en.connections.connect,
     }),
   );
 
-  expect(
-    await screen.findByRole("heading", { name: en.archive.title }),
-  ).toBeInTheDocument();
+  await expectPreviewPage();
   expect(postCalls(fetchMock)).toHaveLength(0);
+  expect(previewCalls(fetchMock)).toHaveLength(1);
 });
 
-test("Save is disabled while pending and clears when returning to the picker", async () => {
+test("Connect is disabled while pending and gone on the preview step", async () => {
   let finish!: (handler: Handler) => void;
   const pending = new Promise<Handler>((resolve) => {
     finish = resolve;
@@ -360,7 +398,7 @@ test("Save is disabled while pending and clears when returning to the picker", a
   await screen.findByLabelText(/^Host/);
   const save = within(screen.getByTestId("wizard-actions")).getByRole(
     "button",
-    { name: en.connections.save },
+    { name: en.connections.connect },
   );
   expect(
     screen.queryByRole("button", { name: /next/i }),
@@ -370,10 +408,10 @@ test("Save is disabled while pending and clears when returning to the picker", a
   fireEvent.click(save);
   expect(putCalls(fetchMock)).toHaveLength(1);
   finish({ status: 200, body: archiveA });
-  await screen.findByRole("heading", { name: en.archive.title });
+  await expectPreviewPage();
   await waitFor(() =>
     expect(
-      screen.queryByRole("button", { name: en.connections.save }),
+      screen.queryByRole("button", { name: en.connections.connect }),
     ).not.toBeInTheDocument(),
   );
 });
@@ -391,9 +429,10 @@ test("the form submit path still validates and saves without the visible button"
   ).toHaveAttribute("type", "button");
   expect(form.querySelector('button[type="submit"]')).toBeInTheDocument();
   fireEvent.submit(form);
-  await screen.findByRole("heading", { name: en.archive.title });
+  await expectPreviewPage();
   expect(putCalls(fetchMock)).toHaveLength(1);
   expect(postCalls(fetchMock)).toHaveLength(0);
+  expect(previewCalls(fetchMock)).toHaveLength(1);
 });
 
 test("saving an opened saved connection updates it instead of creating a copy", async () => {
@@ -409,7 +448,7 @@ test("saving an opened saved connection updates it instead of creating a copy", 
   fill(/^Connection name/, "Archive Renamed");
   clickSave();
 
-  await screen.findByRole("heading", { name: en.archive.title });
+  await expectPreviewPage();
   expect(postCalls(fetchMock)).toHaveLength(0);
   expect(putCalls(fetchMock)).toHaveLength(1);
   const body = await (putCalls(fetchMock)[0][0] as Request).clone().json();
@@ -456,7 +495,7 @@ test("a saved connection opened from a cached list is prefilled with fresh data"
 
 test("a taken name is shown on the name field and cleared on the next submit", async () => {
   let conflict = true;
-  respondApi({
+  const fetchMock = respondApi({
     ...okApi,
     "POST /api/connections": () =>
       conflict
@@ -479,11 +518,12 @@ test("a taken name is shown on the name field and cleared on the next submit", a
     "true",
   );
   expect(screen.queryByText(en.connections.saveError)).not.toBeInTheDocument();
+  expect(previewCalls(fetchMock)).toHaveLength(0);
 
   conflict = false;
   fill(/^Connection name/, "Archive B");
   clickSave();
-  await screen.findByRole("heading", { name: en.archive.title });
+  await expectPreviewPage();
 });
 
 test("a failed save shows the generic error until the next submit", async () => {
@@ -506,7 +546,7 @@ test("a failed save shows the generic error until the next submit", async () => 
 
   fail = false;
   clickSave();
-  await screen.findByRole("heading", { name: en.archive.title });
+  await expectPreviewPage();
 });
 
 test.each(["0", "65536", "123456789012345678901234567890"])(
@@ -766,4 +806,82 @@ test("missing session renders no JDBC URL input", async () => {
   expect(screen.queryByLabelText(/^JDBC URL/)).not.toBeInTheDocument();
   expect(screen.queryByText(/jdbc:/)).not.toBeInTheDocument();
   expect(screen.queryByDisplayValue(/db\.example\.org|archive/)).toBeNull();
+});
+
+// Spec scenario "Values kept on return from the preview"
+test("values are kept on return from the preview, without the password", async () => {
+  const stored = {
+    ...archiveA,
+    id: 8,
+    name: "Archive C",
+    host: "db.example.org",
+    port: "5432",
+    dbName: "shop",
+    user: "clerk",
+  };
+  const list = [archiveA];
+  const fetchMock = respondApi({
+    ...okApi,
+    "GET /api/connections": () => ({ body: list }),
+    "POST /api/connections": () => {
+      list.push(stored);
+      return { status: 201, body: stored };
+    },
+    "PUT /api/connections/8": { body: stored },
+  });
+  renderAt("/archive/connection?dbms=postgresql");
+  await screen.findByLabelText(/^Host/);
+  fill(/^Host/, "db.example.org");
+  fill(/^Database \*/, "shop");
+  fill(/^User/, "clerk");
+  fill(/^Password/, "s3cret!");
+  fill(/^Connection name/, "Archive C");
+  clickSave();
+  await expectPreviewPage();
+
+  fireEvent.click(
+    within(screen.getByTestId("wizard-actions")).getByRole("button", {
+      name: en.archiveWizard.back,
+    }),
+  );
+
+  await waitFor(() =>
+    expect(screen.getByLabelText(/^Host/)).toHaveValue("db.example.org"),
+  );
+  expect(screen.getByLabelText(/^Database \*/)).toHaveValue("shop");
+  expect(screen.getByLabelText(/^User/)).toHaveValue("clerk");
+  expect(screen.getByLabelText(/^Connection name/)).toHaveValue("Archive C");
+  expect(screen.getByLabelText(/^Password/)).toHaveValue("");
+  expect(
+    callsTo(fetchMock, "DELETE", "/api/database-previews/p1"),
+  ).toHaveLength(1);
+
+  // connecting again updates the profile saved before instead of creating a copy
+  clickSave();
+  await expectPreviewPage();
+  expect(postCalls(fetchMock)).toHaveLength(1);
+  expect(callsTo(fetchMock, "PUT", "/api/connections/8")).toHaveLength(1);
+});
+
+// Spec scenario "Preview start fails"
+test("a failed preview start shows an error and keeps the values", async () => {
+  respondApi({
+    ...okApi,
+    "POST /api/database-previews": { status: 500, body: { title: "Error" } },
+  });
+  renderAt("/archive/connection?dbms=postgresql");
+  await screen.findByLabelText(/^Host/);
+  fill(/^Host/, "db.example.org");
+  fill(/^Database \*/, "shop");
+  fill(/^User/, "clerk");
+
+  clickSave();
+
+  expect(
+    await screen.findByText(en.connections.previewStartError),
+  ).toBeInTheDocument();
+  expect(screen.getByLabelText(/^Host/)).toHaveValue("db.example.org");
+  expect(
+    screen.queryByText(en.databasePreview.loading),
+  ).not.toBeInTheDocument();
 });

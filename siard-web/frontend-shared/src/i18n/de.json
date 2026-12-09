@@ -331,6 +331,7 @@
   "archiveWizard": {
     "selectConnection": "Verbindung auswählen",
     "connectionDetails": "Verbindungsdetails",
+    "preview": "Vorschau",
     "back": "Zurück",
     "cancel": "Abbrechen",
     "cancelTitle": "Archivierung abbrechen",
@@ -355,6 +356,8 @@
       "jdbcUrl": "JDBC-URL"
     },
     "save": "Speichern",
+    "connect": "Verbinden",
+    "previewStartError": "Die Datenbankvorschau konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
     "required": "Dieses Feld ist erforderlich.",
     "invalidPort": "Einen Port zwischen 1 und 65535 eingeben.",
     "invalidJdbcUrl": "Eine gültige JDBC-URL für dieses Datenbanksystem eingeben.",
@@ -458,5 +461,16 @@
   },
   "remoteStart": {
     "openArchive": "SIARD-Archiv öffnen"
+  },
+  "databasePreview": {
+    "loading": "Die Datenbankstruktur wird geladen…",
+    "progress": "Ladefortschritt",
+    "gone": "Diese Vorschau ist nicht mehr verfügbar. Gehen Sie zurück, um sich erneut zu verbinden.",
+    "problem": {
+      "wrong-credentials": "Die Datenbank hat den Benutzernamen oder das Passwort abgelehnt.",
+      "unknown-host": "Der Hostname wurde nicht gefunden.",
+      "unreachable": "Unter diesem Host und Port antwortet keine Datenbank.",
+      "other": "Die Datenbankstruktur konnte nicht geladen werden."
+    }
   }
 }

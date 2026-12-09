@@ -15,6 +15,7 @@ import { archiveSteps, resolveArchiveStep } from "./archiveSteps";
 import {
   WizardActionsContext,
   type PrimaryAction,
+  type StepExit,
 } from "./WizardActionsContext";
 
 export default function ArchiveWizardLayout() {
@@ -23,7 +24,8 @@ export default function ArchiveWizardLayout() {
   const navigate = useNavigate();
   const activeStep = resolveArchiveStep(pathname);
   const [action, registerPrimaryAction] = useState<PrimaryAction | null>(null);
-  const context = useMemo(() => ({ registerPrimaryAction }), []);
+  const [exit, registerExit] = useState<StepExit | null>(null);
+  const context = useMemo(() => ({ registerPrimaryAction, registerExit }), []);
   const [cancelOpen, setCancelOpen] = useState(false);
 
   return (
@@ -60,7 +62,11 @@ export default function ArchiveWizardLayout() {
           sx={{ mt: "auto", pt: 3, display: "flex", flexWrap: "wrap", gap: 1 }}
         >
           <Button
-            onClick={() => navigate(archiveSteps[activeStep - 1]?.path ?? "/")}
+            onClick={() =>
+              exit
+                ? exit.onBack()
+                : navigate(archiveSteps[activeStep - 1]?.path ?? "/")
+            }
           >
             {t("archiveWizard.back")}
           </Button>
@@ -96,7 +102,12 @@ export default function ArchiveWizardLayout() {
             <Button onClick={() => setCancelOpen(false)}>
               {t("archiveWizard.cancelStay")}
             </Button>
-            <Button onClick={() => navigate("/")}>
+            <Button
+              onClick={() => {
+                exit?.onCancel();
+                void navigate("/");
+              }}
+            >
               {t("archiveWizard.cancelConfirm")}
             </Button>
           </DialogActions>
