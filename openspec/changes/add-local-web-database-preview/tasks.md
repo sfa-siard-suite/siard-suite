@@ -16,7 +16,7 @@
 
 ## 3. Frontend-shared: structure-only mode
 
-- [ ] 3.1 Add `structureOnly` to `ArchiveBrowser`; drop the rows column of the tables overview and render the columns grid (position, name, type, nullable, description) instead of row count, search and data grid on the table page; texts in de/fr/it/en (D9). Verify: tests "Table page lists columns", "Tables overview without rows", "Normal mode unchanged", "Session lost in structure-only mode" in `ArchiveBrowser.test.tsx`; `keys.test.ts` and all existing browse-view tests pass unchanged.
+- [x] 3.1 Add `structureOnly` to `ArchiveBrowser`; drop the rows column of the tables overview, the number of records on the table page and the "Records (n)" tree nodes and records route (D9). Verify: tests "Table page lists columns", "Tables overview without rows", "Normal mode unchanged", "Session lost in structure-only mode" in `ArchiveBrowser.test.tsx`; `keys.test.ts` and all existing browse-view tests pass unchanged.
 
 ## 4. Local frontend: Connect, loading and preview
 

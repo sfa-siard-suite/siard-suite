@@ -25,14 +25,23 @@ type GridRow = { id: number } & Record<string, CellDto | number>;
 const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
 
 /** The schema's tables, as the desktop's schema overview with its row number. */
-export function TablesView({ archiveId }: { archiveId: string }) {
+export function TablesView({
+  archiveId,
+  structureOnly = false,
+}: {
+  archiveId: string;
+  structureOnly?: boolean;
+}) {
   const { t } = useTranslation();
+  const fields = structureOnly
+    ? OVERVIEW_COLUMNS.filter((field) => field !== "rows")
+    : OVERVIEW_COLUMNS;
   return (
     <GroupOverview
       archiveId={archiveId}
       kind="tables"
       title={t("tableContainer.title.tables")}
-      columns={OVERVIEW_COLUMNS.map((field) => ({
+      columns={fields.map((field) => ({
         field,
         headerName: t(`archive.tables.column.${field}`),
       }))}
@@ -49,7 +58,14 @@ const COLUMN_FIELDS = ["position", "name", "type"] as const;
  * A table, as the desktop's table form: its name as the heading, its number of records and
  * description and a grid of its columns. Also the page of its "Columns (n)" node; its records have their own page.
  */
-export function TableView({ archiveId }: { archiveId: string }) {
+export function TableView({
+  archiveId,
+  structureOnly = false,
+}: {
+  archiveId: string;
+  /** Leaves out the number of records, for an archive without table data. */
+  structureOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const { s, t: tableIndex } = useParams();
   const table = coreApi.useQuery(
@@ -71,13 +87,15 @@ export function TableView({ archiveId }: { archiveId: string }) {
     <>
       <PaneTitle kind={t("archive.kind.table")}>{data.name}</PaneTitle>
       <MetadataFieldGroup>
-        {TABLE_FIELDS.map((field) => (
-          <MetadataField
-            key={field}
-            label={labels[field]}
-            value={displayValue(data[field], t)}
-          />
-        ))}
+        {TABLE_FIELDS.filter((field) => !structureOnly || field !== "rows").map(
+          (field) => (
+            <MetadataField
+              key={field}
+              label={labels[field]}
+              value={displayValue(data[field], t)}
+            />
+          ),
+        )}
       </MetadataFieldGroup>
       <SectionTitle>{columnsTitle}</SectionTitle>
       <MetadataGrid

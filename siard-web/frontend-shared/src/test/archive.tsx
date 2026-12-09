@@ -35,7 +35,11 @@ export function mockApi(handler: Handler) {
 }
 
 /** Renders the browser mounted as an app would, at the given path below the mount point. */
-export function renderBrowser(below = "", onUnauthorized = () => {}) {
+export function renderBrowser(
+  below = "",
+  onUnauthorized = () => {},
+  structureOnly = false,
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -50,6 +54,7 @@ export function renderBrowser(below = "", onUnauthorized = () => {}) {
                 <ArchiveBrowser
                   archiveId={ARCHIVE_ID}
                   onUnauthorized={onUnauthorized}
+                  structureOnly={structureOnly}
                 />
               }
             />

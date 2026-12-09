@@ -10,7 +10,7 @@ See proposal.md - Why. Current state that shapes the approach:
 - `/api/events` (`EventStreams`) is a broadcast presence channel; `Presence` starts the agent's exit timer when no such stream is open.
 - Requests are authenticated by the session cookie and `Sec-Fetch-Site` (`RequestFilters`); `EventSource` sends both on same-origin requests.
 - The details form's primary action is "Save" and returns to `/archive` (`ConnectionDetailsView.tsx`); the password never leaves the page.
-- The shared table page (`TableViews.tsx`) shows columns only as headers of the rows grid.
+- The shared table page (`TableViews.tsx`) shows the table's number of records, description and columns grid; its records have their own page below a "Records (n)" tree node.
 
 ## Goals / Non-Goals
 
@@ -50,7 +50,7 @@ The password is sent once in the `POST` body over the loopback connection, which
 One route `/archive/preview/:previewId` shows the loading page until `ready`, then the shared `ArchiveBrowser` with `structureOnly` mounted at that route (archiveId from the `ready` event; after a reload the first event repeats it). Connect navigates there with router state `{dbmsId, connectionId?, values-without-password, name}`; Back sends `DELETE` and navigates to `/archive/connection?…` with that state, which the form uses as initial values. Alternative separate `/archive/loading` route: rejected, an extra step with no own title in the desktop either.
 
 ### D9 Structure-only mode in frontend-shared
-`ArchiveBrowser` takes `structureOnly?: boolean`. The tables overview drops the `rows` column; `TableView` renders description plus a `MetadataGrid` of `table.columns` (position = index + 1, name, type, nullable, description), like the view page's columns grid, and does not query rows. No API change: `TableDto.columns` already has these fields.
+`ArchiveBrowser` takes `structureOnly?: boolean`. The tables overview drops the `rows` column; `TableView` leaves out the number of records, the structure tree leaves out the "Records (n)" nodes (the preview counts each table's rows but holds none) and the records route is not mounted, so no rows are queried. No API change.
 
 ### D10 Action bar
 The details form's `usePrimaryAction` label becomes "Connect" (new text `connections.connect` in de/fr/it/en). The preview route sets no primary action; Back and Cancel come from `ArchiveWizardLayout` as on the other steps, Cancel's confirm also sends `DELETE`.
