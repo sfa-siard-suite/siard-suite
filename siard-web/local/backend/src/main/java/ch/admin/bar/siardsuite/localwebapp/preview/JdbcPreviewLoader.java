@@ -4,8 +4,10 @@ import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 import ch.admin.bar.siard2.cmd.MetaDataFromDb;
 import ch.admin.bar.siardsuite.localwebapp.database.DbmsConnectionData;
+import ch.enterag.utils.ProgramInfo;
 import ch.enterag.utils.background.Progress;
 import jakarta.enterprise.context.ApplicationScoped;
+import org.eclipse.microprofile.config.ConfigProvider;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,20 +32,40 @@ public class JdbcPreviewLoader implements PreviewLoader {
             file = Files.createTempFile("siard-preview-", ".siard");
             // ArchiveImpl.create refuses an existing file
             Files.delete(file);
+            ensureProgramInfo();
             Archive archive = ArchiveImpl.newInstance();
             archive.create(file.toFile());
             try {
                 MetaDataFromDb.newInstance(connection.getMetaData(), archive.getMetaData())
                         .download(false, false, progress);
                 archive.getMetaData().setDbName(database.dbName());
-            } finally {
-                archive.close();
+            } catch (Exception | Error e) {
+                // closing a half-filled archive fails validation; keep the download's exception
+                try {
+                    archive.close();
+                } catch (Exception closeFailure) {
+                    e.addSuppressed(closeFailure);
+                }
+                throw e;
             }
+            archive.close();
             return new Loaded(file, connection);
         } catch (Exception | Error e) {
             Releases.close(connection);
             Releases.delete(file);
             throw e;
+        }
+    }
+
+    /** MetaDataFromDb writes the producer from this singleton; the desktop sets it at startup. */
+    private static synchronized void ensureProgramInfo() {
+        try {
+            ProgramInfo.getProgramInfo();
+        } catch (RuntimeException notInitialized) {
+            String version = ConfigProvider.getConfig().getValue("quarkus.application.version", String.class);
+            ProgramInfo.getProgramInfo("SIARD Suite", version, "SIARD Suite", version,
+                    "Local web app to archive databases in .siard files",
+                    "Swiss Federal Archives, Berne, Switzerland, 2007-2026");
         }
     }
 }

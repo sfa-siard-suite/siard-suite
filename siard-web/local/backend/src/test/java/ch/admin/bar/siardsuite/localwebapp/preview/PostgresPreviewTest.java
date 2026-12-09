@@ -1,5 +1,6 @@
 package ch.admin.bar.siardsuite.localwebapp.preview;
 
+import ch.admin.bar.siard2.api.MetaColumn;
 import ch.admin.bar.siard2.api.MetaTable;
 import ch.admin.bar.siardsuite.localwebapp.support.MutableClock;
 import ch.admin.bar.siardsuite.localwebapp.web.LocalScopeResolver;
@@ -24,6 +25,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.List;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -76,9 +78,7 @@ class PostgresPreviewTest {
 
         try (ArchiveLease lease = registry.acquire(scopes.scope(), new ArchiveId(archiveId))) {
             MetaTable customer = lease.archive().getMetaData().getMetaSchema("public").getMetaTable("customer");
-            assertEquals(2, customer.getMetaColumns());
-            assertEquals("id", customer.getMetaColumn(0).getName());
-            assertEquals("name", customer.getMetaColumn(1).getName());
+            assertEquals(List.of("id", "name"), customer.getMetaColumns().stream().map(MetaColumn::getName).toList());
         }
     }
 
@@ -95,10 +95,21 @@ class PostgresPreviewTest {
         assertEquals(0, previewFiles());
     }
 
-    private String awaitReady() throws Exception {
-        started = previews.start(new PreviewRequest("postgresql", DATABASE.getHost(),
+    @Test
+    void wrongPassword() throws Exception {
+        started = previews.start(request("not-" + DATABASE.getPassword()));
+        PreviewState state = PreviewFixtures.awaitFinal(started);
+        assertEquals(new PreviewState.Failed(PreviewProblem.WRONG_CREDENTIALS), state);
+    }
+
+    private static PreviewRequest request(String password) {
+        return new PreviewRequest("postgresql", DATABASE.getHost(),
                 String.valueOf(DATABASE.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)),
-                DATABASE.getDatabaseName(), DATABASE.getUsername(), null, DATABASE.getPassword()));
+                DATABASE.getDatabaseName(), DATABASE.getUsername(), null, password);
+    }
+
+    private String awaitReady() throws Exception {
+        started = previews.start(request(DATABASE.getPassword()));
         return assertInstanceOf(PreviewState.Ready.class, PreviewFixtures.awaitFinal(started)).archiveId();
     }
 
