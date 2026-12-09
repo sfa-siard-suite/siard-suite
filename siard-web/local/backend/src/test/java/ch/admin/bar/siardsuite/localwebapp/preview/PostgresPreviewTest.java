@@ -1,11 +1,7 @@
 package ch.admin.bar.siardsuite.localwebapp.preview;
 
-import ch.admin.bar.siard2.api.MetaColumn;
-import ch.admin.bar.siard2.api.MetaTable;
 import ch.admin.bar.siardsuite.localwebapp.support.MutableClock;
-import ch.admin.bar.siardsuite.localwebapp.web.LocalScopeResolver;
-import ch.admin.bar.siardsuite.webcore.archive.ArchiveId;
-import ch.admin.bar.siardsuite.webcore.archive.ArchiveLease;
+import ch.admin.bar.siardsuite.localwebapp.support.Sessions;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveRegistry;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -26,10 +22,12 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Spec requirement "Preview archive holds the structure only" against a real PostgreSQL. Needs
@@ -48,9 +46,6 @@ class PostgresPreviewTest {
 
     @Inject
     ArchiveRegistry registry;
-
-    @Inject
-    LocalScopeResolver scopes;
 
     @Inject
     MutableClock clock;
@@ -74,12 +69,21 @@ class PostgresPreviewTest {
 
     @Test
     void structureIsBrowsable() throws Exception {
-        String archiveId = awaitReady();
+        String archive = "/api/archives/" + awaitReady();
 
-        try (ArchiveLease lease = registry.acquire(scopes.scope(), new ArchiveId(archiveId))) {
-            MetaTable customer = lease.archive().getMetaData().getMetaSchema("public").getMetaTable("customer");
-            assertEquals(List.of("id", "name"), customer.getMetaColumns().stream().map(MetaColumn::getName).toList());
-        }
+        int schema = Sessions.authenticated().get(archive)
+                .then().statusCode(200)
+                .extract().path("schemas.find { it.name == 'public' }.index");
+        String schemaPath = archive + "/schemas/" + schema;
+        Map<String, Object> customer = Sessions.authenticated().get(schemaPath)
+                .then().statusCode(200)
+                .extract().path("tables.find { it.name == 'customer' }");
+        assertEquals(2, customer.get("columnCount"));
+
+        List<String> columns = Sessions.authenticated().get(schemaPath + "/tables/" + customer.get("index"))
+                .then().statusCode(200)
+                .extract().path("columns.name");
+        assertEquals(List.of("id", "name"), columns);
     }
 
     @Test
@@ -97,9 +101,20 @@ class PostgresPreviewTest {
 
     @Test
     void wrongPassword() throws Exception {
-        started = previews.start(request("not-" + DATABASE.getPassword()));
-        PreviewState state = PreviewFixtures.awaitFinal(started);
-        assertEquals(new PreviewState.Failed(PreviewProblem.WRONG_CREDENTIALS), state);
+        String wrong = "S3cret-preview!";
+        LogCapture log = new LogCapture();
+        log.start();
+        try {
+            started = previews.start(request(wrong));
+            PreviewState state = PreviewFixtures.awaitFinal(started);
+            assertEquals(new PreviewState.Failed(PreviewProblem.WRONG_CREDENTIALS), state);
+        } finally {
+            log.stop();
+        }
+        // spec "Password never leaks on failure" for a password the database rejects
+        assertTrue(log.entries().stream().anyMatch(entry -> entry.contains("Database preview failed")),
+                "failure not logged");
+        assertTrue(log.entries().stream().noneMatch(entry -> entry.contains(wrong)), "password in the log");
     }
 
     private static PreviewRequest request(String password) {
