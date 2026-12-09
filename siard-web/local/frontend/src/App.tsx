@@ -23,7 +23,10 @@ import ArchiveWizardLayout from "./wizard/ArchiveWizardLayout";
 function Layout({ navigation }: { navigation: boolean }) {
   const { t } = useTranslation();
   // the archive browser uses the full window width, as in the desktop app; other pages stay narrow
-  const fullWidth = useMatch("/archives/*") !== null;
+  // the archive browser, also in the wizard's preview step, uses the whole width
+  const browsing = useMatch("/archives/*");
+  const previewing = useMatch("/archive/preview/*");
+  const fullWidth = browsing !== null || previewing !== null;
   // the archive page asks before these links leave unsaved changes (edit-archive-metadata design D8)
   const toHome = useGuardedClick("/");
   const toAbout = useGuardedClick("/about");

@@ -96,6 +96,7 @@ The local backend pins Testcontainers to the catalog version (1.x, as `siard-cmd
 - [`SseEventSink` closed by the server mid-handshake] → tested by "Late subscriber gets the final state".
 - [Testcontainers in the local backend needs Docker] → the PostgreSQL tests run in the separate Gradle task `databaseTest` (tag `database`), like `siard-cmd`'s integration tests, not in `:siard-web:check`.
 - Platforms: temp file via `Files.createTempFile` (platform temp dir), no OS-specific code; Windows cannot delete a file still open, so `release` closes the archive (registry does) before deleting.
+- The preview step uses the whole window width, like `/archives/*`, so the archive browser has room for its tree and grids; the form steps keep the 960 px content width (`ArchiveWizardLayout` checks the active step, `App` lifts the `lg` page cap for `/archive/preview/*`). The loading bar and messages on that step span the width too.
 
 ## Open Questions
 

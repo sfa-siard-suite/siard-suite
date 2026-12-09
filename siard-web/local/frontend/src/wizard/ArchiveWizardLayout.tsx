@@ -23,6 +23,8 @@ export default function ArchiveWizardLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const activeStep = resolveArchiveStep(pathname);
+  // the preview's archive browser uses the whole width; the forms stay narrow
+  const wide = archiveSteps[activeStep]?.path === "/archive/preview";
   const [action, registerPrimaryAction] = useState<PrimaryAction | null>(null);
   const [exit, registerExit] = useState<StepExit | null>(null);
   const context = useMemo(() => ({ registerPrimaryAction, registerExit }), []);
@@ -53,7 +55,14 @@ export default function ArchiveWizardLayout() {
             </Step>
           ))}
         </Stepper>
-        <Box sx={{ minWidth: 0, width: "100%", maxWidth: 960, mx: "auto" }}>
+        <Box
+          sx={{
+            minWidth: 0,
+            width: "100%",
+            maxWidth: wide ? "none" : 960,
+            mx: "auto",
+          }}
+        >
           <Outlet />
         </Box>
         <Box
