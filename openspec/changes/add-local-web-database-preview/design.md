@@ -80,6 +80,9 @@ The local backend pins Testcontainers to the catalog version (1.x, as `siard-cmd
 - `ConnectionFields` (local backend, `database`) holds the form's field checks; `ConnectionsResource` and `PreviewRequest` both use it, so saving and previewing answer the same 400 for the same input.
 - The local backend depends on `siard-utilities` directly, because the preview implements its `Progress` interface; it came only at runtime through `siard-cmd` before.
 - `PreviewLoader` separates the JDBC and `MetaDataFromDb` part (`JdbcPreviewLoader`) from the preview's lifecycle (`DatabasePreviews`), so the lifecycle is tested with a fake loader and without Docker.
+- `MetaDataFromDb` needs the `ProgramInfo` singleton for the archive's producer; the desktop sets it at startup and siard-cmd's `ProgramInfoInit` is package-private, so `JdbcPreviewLoader` sets it once with the agent's version (`quarkus.application.version`). A failed download keeps its own exception; the validation error of closing the half-filled archive is attached as suppressed.
+- The `state` event's JSON comes from Jackson type info on `PreviewState` (property `state`), with an OpenAPI discriminator like `AgentEvent`, so the frontend gets a typed union.
+- The unknown-host and closed-port scenarios run with the real loader in `PreviewFailuresTest` (no Docker); only "Wrong password" needs the PostgreSQL container.
 
 ## Risks / Trade-offs
 

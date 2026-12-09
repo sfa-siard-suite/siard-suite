@@ -43,7 +43,12 @@ public final class EventStreamClient implements AutoCloseable {
 
     public static EventStreamClient open(int port, String cookieName, String cookieValue)
             throws IOException, InterruptedException {
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/events"))
+        return open(port, "/api/events", cookieName, cookieValue);
+    }
+
+    public static EventStreamClient open(int port, String path, String cookieName, String cookieValue)
+            throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
                 .header("Accept", "text/event-stream")
                 .header("Cookie", cookieName + "=" + cookieValue)
                 .GET()

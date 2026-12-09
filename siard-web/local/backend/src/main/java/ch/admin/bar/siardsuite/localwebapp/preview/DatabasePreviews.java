@@ -97,8 +97,9 @@ public class DatabasePreviews {
             loaded = loader.load(database, preview, preview::connected);
         } catch (Exception | Error e) {
             if (!preview.cancelRequested()) {
-                // the class only: driver messages may echo connection properties
-                LOG.warn("Database preview failed ({})", e.getClass().getName());
+                // class and SQLState only: driver messages may echo connection properties
+                LOG.warn("Database preview failed ({}, SQLState {})", e.getClass().getName(),
+                        PreviewProblem.sqlState(e));
                 preview.fail(PreviewProblem.of(e));
             }
             return;
