@@ -91,9 +91,9 @@ public class SiardToDb {
                 }
                 if (!mdtd.supportsUdts()) {
                     int typesInSiard = 0;
-                    for (int i = 0; i < md.getMetaSchemas(); i++) {
-                        MetaSchema ms = md.getMetaSchema(i);
-                        typesInSiard += ms.getMetaTypes();
+                    for (int i = 0; i < md.getMetaSchemas().size(); i++) {
+                        MetaSchema ms = md.getMetaSchemas().get(i);
+                        typesInSiard += ms.getMetaTypes().size();
                     }
                     if (typesInSiard > 0) {
                         String message = "Target database does not support UDTs. UDTs will be \"flattened\".";

@@ -1,7 +1,6 @@
 package ch.admin.bar.siardsuite.model.database;
 
 import ch.admin.bar.siard2.api.Archive;
-import ch.admin.bar.siardsuite.model.facades.ArchiveFacade;
 import ch.admin.bar.siardsuite.model.facades.MetaDataFacade;
 import lombok.Getter;
 
@@ -35,7 +34,7 @@ public class SiardArchive {
         this.onlyMetaData = onlyMetaData;
         this.name = Optional.ofNullable(name);
         metaData = new SiardArchiveMetaData(archive.getMetaData());
-        this.schemas = new ArchiveFacade(archive).schemas()
+        this.schemas = archive.getSchemas()
                                                  .stream()
                                                  .map(DatabaseSchema::new)
                                                  .collect(Collectors.toList());

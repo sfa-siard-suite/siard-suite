@@ -44,7 +44,6 @@ public interface MetaData
      */
     void setTemplate(MetaData mdTemplate)
             throws IOException;
-  
 
     /**
      * get current version of SIARD format of XML.
@@ -290,22 +289,13 @@ public interface MetaData
      * @return database user used for archiving.
      */
     String getDatabaseUser();
-  
 
     /**
-     * get number of schema meta data entries.
+     * get all schema meta data entries as a read-only list in index order.
      *
-     * @return number of schema meta data entries.
+     * @return schema meta data entries, empty if there are none.
      */
-    int getMetaSchemas();
-
-    /**
-     * get the schema meta data with the given index.
-     *
-     * @param iSchema index of schema meta data.
-     * @return schema meta data.
-     */
-    MetaSchema getMetaSchema(int iSchema);
+    List<MetaSchema> getMetaSchemas();
 
     /**
      * get the schema meta data with the given name.
@@ -316,19 +306,11 @@ public interface MetaData
     MetaSchema getMetaSchema(String sName);
 
     /**
-     * get number of user meta data entries.
+     * get all user meta data entries as a read-only list in index order.
      *
-     * @return number of user meta data entries.
+     * @return user meta data entries, empty if there are none.
      */
-    int getMetaUsers();
-
-    /**
-     * get the user meta data with the given index.
-     *
-     * @param iUser index of user meta data.
-     * @return user meta data.
-     */
-    MetaUser getMetaUser(int iUser);
+    List<MetaUser> getMetaUsers();
 
     /**
      * get the user meta data with the given user name.
@@ -351,19 +333,11 @@ public interface MetaData
             throws IOException;
 
     /**
-     * get number of role meta data entries.
+     * get all role meta data entries as a read-only list in index order.
      *
-     * @return number of role meta data entries.
+     * @return role meta data entries, empty if there are none.
      */
-    int getMetaRoles();
-
-    /**
-     * get the role meta data with the given index.
-     *
-     * @param iRole index of role meta data.
-     * @return role meta data.
-     */
-    MetaRole getMetaRole(int iRole);
+    List<MetaRole> getMetaRoles();
 
     /**
      * get the role meta data with the given role name.
@@ -387,19 +361,11 @@ public interface MetaData
             throws IOException;
 
     /**
-     * get number of privilege meta data entries.
+     * get all privilege meta data entries as a read-only list in index order.
      *
-     * @return number of privilege meta data entries.
+     * @return privilege meta data entries, empty if there are none.
      */
-    int getMetaPrivileges();
-
-    /**
-     * get the privilege meta data with the given index.
-     *
-     * @param iPrivilege index of privilege meta data.
-     * @return privilege meta data.
-     */
-    MetaPrivilege getMetaPrivilege(int iPrivilege);
+    List<MetaPrivilege> getMetaPrivileges();
 
     /**
      * get the privilege meta data with the given content.
@@ -426,7 +392,6 @@ public interface MetaData
      */
     MetaPrivilege createMetaPrivilege(String sType, String sObject, String sGrantor, String sGrantee)
             throws IOException;
-
 
     /**
      * checks whether this is the meta data instance of a valid archive,

@@ -100,14 +100,16 @@ public class ArchiveResource {
         try (ArchiveLease lease = acquire()) {
             Archive archive = lease.archive();
             MetaData md = archive.getMetaData();
-            List<SchemaRef> schemas = IntStream.range(0, archive.getSchemas())
-                    .mapToObj(i -> new SchemaRef(i, archive.getSchema(i).getMetaSchema().getName()))
+            List<Schema> schemaList = archive.getSchemas();
+            List<SchemaRef> schemas = IntStream.range(0, schemaList.size())
+                    .mapToObj(i -> new SchemaRef(i, schemaList.get(i).getMetaSchema().getName()))
                     .toList();
             return new ArchiveDto(md.getDbName(), md.getDescription(), md.getDataOwner(), md.getDataOriginTimespan(),
                     md.getArchiver(), md.getArchiverContact(), toLocalDate(md.getArchivalDate()), md.getVersion(),
                     md.getDatabaseProduct(), md.getConnection(), md.getDatabaseUser(),
                     md.getLobFolder() == null ? null : md.getLobFolder().toString(),
-                    md.getMetaUsers(), md.getMetaRoles(), md.getMetaPrivileges(), schemas);
+                    md.getMetaUsers().size(), md.getMetaRoles().size(), md.getMetaPrivileges().size(),
+                    schemas);
         }
     }
 
@@ -116,8 +118,7 @@ public class ArchiveResource {
     public List<UserDto> users() {
         try (ArchiveLease lease = acquire()) {
             MetaData md = lease.archive().getMetaData();
-            return IntStream.range(0, md.getMetaUsers())
-                    .mapToObj(md::getMetaUser)
+            return md.getMetaUsers().stream()
                     .map(user -> new UserDto(user.getName(), user.getDescription()))
                     .toList();
         }
@@ -128,8 +129,7 @@ public class ArchiveResource {
     public List<RoleDto> roles() {
         try (ArchiveLease lease = acquire()) {
             MetaData md = lease.archive().getMetaData();
-            return IntStream.range(0, md.getMetaRoles())
-                    .mapToObj(md::getMetaRole)
+            return md.getMetaRoles().stream()
                     .map(role -> new RoleDto(role.getName(), role.getAdmin(), role.getDescription()))
                     .toList();
         }
@@ -140,8 +140,7 @@ public class ArchiveResource {
     public List<PrivilegeDto> privileges() {
         try (ArchiveLease lease = acquire()) {
             MetaData md = lease.archive().getMetaData();
-            return IntStream.range(0, md.getMetaPrivileges())
-                    .mapToObj(md::getMetaPrivilege)
+            return md.getMetaPrivileges().stream()
                     .map(privilege -> new PrivilegeDto(privilege.getType(), privilege.getObject(),
                             privilege.getGrantor(), privilege.getGrantee(), privilege.getOption(),
                             privilege.getDescription()))
@@ -160,30 +159,34 @@ public class ArchiveResource {
         try (ArchiveLease lease = acquire()) {
             Schema schema = schema(lease, s);
             MetaSchema ms = schema.getMetaSchema();
-            List<TableRef> tables = IntStream.range(0, schema.getTables())
+            List<Table> tableList = schema.getTables();
+            List<MetaView> viewList = ms.getMetaViews();
+            List<MetaType> typeList = ms.getMetaTypes();
+            List<MetaRoutine> routineList = ms.getMetaRoutines();
+            List<TableRef> tables = IntStream.range(0, tableList.size())
                     .mapToObj(t -> {
-                        MetaTable mt = schema.getTable(t).getMetaTable();
-                        return new TableRef(t, mt.getName(), mt.getRows(), mt.getMetaColumns());
+                        MetaTable mt = tableList.get(t).getMetaTable();
+                        return new TableRef(t, mt.getName(), mt.getRows(), mt.getMetaColumns().size());
                     })
                     .toList();
-            List<ViewRef> views = IntStream.range(0, ms.getMetaViews())
+            List<ViewRef> views = IntStream.range(0, viewList.size())
                     .mapToObj(v -> {
-                        MetaView mv = ms.getMetaView(v);
-                        return new ViewRef(v, mv.getName(), mv.getMetaColumns(), rows(mv));
+                        MetaView mv = viewList.get(v);
+                        return new ViewRef(v, mv.getName(), mv.getMetaColumns().size(), rows(mv));
                     })
                     .toList();
-            List<TypeRef> types = IntStream.range(0, ms.getMetaTypes())
+            List<TypeRef> types = IntStream.range(0, typeList.size())
                     .mapToObj(t -> {
-                        MetaType mt = ms.getMetaType(t);
+                        MetaType mt = typeList.get(t);
                         return new TypeRef(t, mt.getName(), mt.getCategory(), mt.isInstantiable(), mt.isFinal(),
-                                mt.getBase(), mt.getDescription(), mt.getMetaAttributes());
+                                mt.getBase(), mt.getDescription(), mt.getMetaAttributes().size());
                     })
                     .toList();
-            List<RoutineRef> routines = IntStream.range(0, ms.getMetaRoutines())
+            List<RoutineRef> routines = IntStream.range(0, routineList.size())
                     .mapToObj(r -> {
-                        MetaRoutine mr = ms.getMetaRoutine(r);
+                        MetaRoutine mr = routineList.get(r);
                         return new RoutineRef(r, mr.getName(), mr.getSpecificName(), mr.getCharacteristic(),
-                                mr.getReturnType(), mr.getMetaParameters());
+                                mr.getReturnType(), mr.getMetaParameters().size());
                     })
                     .toList();
             return new SchemaDto(s, ms.getName(), ms.getDescription(), tables, views, types, routines);
@@ -195,12 +198,8 @@ public class ArchiveResource {
     public TypeDto type(@PathParam("s") int s, @PathParam("t") int t) {
         try (ArchiveLease lease = acquire()) {
             MetaSchema ms = schema(lease, s).getMetaSchema();
-            if (t < 0 || t >= ms.getMetaTypes()) {
-                throw ArchiveRegistry.notFound();
-            }
-            MetaType mt = ms.getMetaType(t);
-            List<AttributeDto> attributes = IntStream.range(0, mt.getMetaAttributes())
-                    .mapToObj(mt::getMetaAttribute)
+            MetaType mt = element(ms.getMetaTypes(), t);
+            List<AttributeDto> attributes = mt.getMetaAttributes().stream()
                     .map(ma -> new AttributeDto(ma.getName(), ma.getPosition(), ma.getType(), ma.getTypeSchema(),
                             ma.getTypeName(), ma.getTypeOriginal(), ma.isNullable(), ma.getDefaultValue(),
                             cardinality(ma.getCardinality()), ma.getDescription()))
@@ -215,12 +214,8 @@ public class ArchiveResource {
     public RoutineDto routine(@PathParam("s") int s, @PathParam("r") int r) {
         try (ArchiveLease lease = acquire()) {
             MetaSchema ms = schema(lease, s).getMetaSchema();
-            if (r < 0 || r >= ms.getMetaRoutines()) {
-                throw ArchiveRegistry.notFound();
-            }
-            MetaRoutine mr = ms.getMetaRoutine(r);
-            List<ParameterDto> parameters = IntStream.range(0, mr.getMetaParameters())
-                    .mapToObj(mr::getMetaParameter)
+            MetaRoutine mr = element(ms.getMetaRoutines(), r);
+            List<ParameterDto> parameters = mr.getMetaParameters().stream()
                     .map(mp -> new ParameterDto(mp.getName(), mp.getPosition(), mp.getMode(), mp.getType(),
                             mp.getTypeSchema(), mp.getTypeName(), mp.getTypeOriginal(),
                             cardinality(mp.getCardinality()), mp.getDescription()))
@@ -245,9 +240,10 @@ public class ArchiveResource {
     public TableDto table(@PathParam("s") int s, @PathParam("t") int t) throws IOException {
         try (ArchiveLease lease = acquire()) {
             MetaTable mt = table(schema(lease, s), t).getMetaTable();
+            List<MetaColumn> columnList = mt.getMetaColumns();
             List<ColumnDto> columns = new ArrayList<>();
-            for (int c = 0; c < mt.getMetaColumns(); c++) {
-                columns.add(column(mt.getMetaColumn(c)));
+            for (MetaColumn mc : columnList) {
+                columns.add(column(mc));
             }
             return new TableDto(t, mt.getName(), mt.getDescription(), mt.getRows(), columns);
         }
@@ -258,13 +254,10 @@ public class ArchiveResource {
     public ViewDto view(@PathParam("s") int s, @PathParam("v") int v) throws IOException {
         try (ArchiveLease lease = acquire()) {
             MetaSchema ms = schema(lease, s).getMetaSchema();
-            if (v < 0 || v >= ms.getMetaViews()) {
-                throw ArchiveRegistry.notFound();
-            }
-            MetaView mv = ms.getMetaView(v);
+            MetaView mv = element(ms.getMetaViews(), v);
             List<ColumnDto> columns = new ArrayList<>();
-            for (int c = 0; c < mv.getMetaColumns(); c++) {
-                columns.add(column(mv.getMetaColumn(c)));
+            for (MetaColumn mc : mv.getMetaColumns()) {
+                columns.add(column(mc));
             }
             return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), mv.getQueryOriginal(), rows(mv),
                     columns);
@@ -381,18 +374,19 @@ public class ArchiveResource {
     }
 
     private static Schema schema(ArchiveLease lease, int s) {
-        Archive archive = lease.archive();
-        if (s < 0 || s >= archive.getSchemas()) {
-            throw ArchiveRegistry.notFound();
-        }
-        return archive.getSchema(s);
+        return element(lease.archive().getSchemas(), s);
     }
 
     private static Table table(Schema schema, int t) {
-        if (t < 0 || t >= schema.getTables()) {
+        return element(schema.getTables(), t);
+    }
+
+    /** The element at {@code index}, or 404 if the index is out of range. */
+    private static <T> T element(List<T> list, int index) {
+        if (index < 0 || index >= list.size()) {
             throw ArchiveRegistry.notFound();
         }
-        return schema.getTable(t);
+        return list.get(index);
     }
 
     private static ColumnDto column(MetaColumn mc) throws IOException {

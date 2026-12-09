@@ -744,8 +744,8 @@ public class TableRecordTester {
             _tabComplexNew = createComplexTable(schema);
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            schema = archive.getSchema(0);
-            _tabOld = schema.getTable(0);
+            schema = archive.getSchemas().get(0);
+            _tabOld = schema.getTables().get(0);
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -773,12 +773,12 @@ public class TableRecordTester {
             TableRecord tableRecord = rd.get();
             assertSame(_tabOld, tableRecord.getParentTable(), "Invalid record!");
             assertEquals(_tabOld.getMetaTable()
-                                                       .getMetaColumns(), tableRecord.getCells(), "Invalid cell count!");
+                                                       .getMetaColumns().size(), tableRecord.getCells(), "Invalid cell count!");
             for (int i = 0; i < tableRecord.getCells(); i++) {
                 Cell cell = tableRecord.getCell(i);
                 assertEquals(tableRecord, cell.getParentRecord(), "Invalid cell!");
                 assertSame(_tabOld.getMetaTable()
-                                                             .getMetaColumn(i), cell.getMetaColumn(), "Invalid cell meta data!");
+                                                             .getMetaColumns().get(i), cell.getMetaColumn(), "Invalid cell meta data!");
                 System.out.print(cell.getMetaColumn()
                                      .getName() + " (" + cell.getMetaColumn()
                                                              .getType() + "): ");
@@ -794,7 +794,7 @@ public class TableRecordTester {
                 Cell cell = tableRecord.getCell(i);
                 assertEquals(tableRecord, cell.getParentRecord(), "Invalid cell!");
                 assertSame(_tabOld.getMetaTable()
-                                                             .getMetaColumn(i), cell.getMetaColumn(), "Invalid cell meta data!");
+                                                             .getMetaColumns().get(i), cell.getMetaColumn(), "Invalid cell meta data!");
                 System.out.print(cell.getMetaColumn()
                                      .getName() + " (" + cell.getMetaColumn()
                                                              .getType() + "): ");
@@ -933,7 +933,7 @@ public class TableRecordTester {
             System.out.println("Verifying " + _fileSIARD_21.getAbsolutePath());
             Archive archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_21);
-            Schema schema = archive.getSchema(0);
+            Schema schema = archive.getSchemas().get(0);
             Table tabSimple = schema.getTable(_sTEST_SIMPLE_TABLE_NAME);
             TableRecordDispenser rd = tabSimple.openTableRecords();
             TableRecord tableRecord = rd.get();
@@ -979,7 +979,7 @@ public class TableRecordTester {
             System.out.println("Verifying " + _fileSIARD_21.getAbsolutePath());
             Archive archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_21);
-            Schema schema = archive.getSchema(0);
+            Schema schema = archive.getSchemas().get(0);
             Table tabComplex = schema.getTable(_sTEST_COMPLEX_TABLE_NAME);
             TableRecordDispenser rd = tabComplex.openTableRecords();
             TableRecord tableRecord = rd.get();

@@ -9,6 +9,7 @@ Created    : 29.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -30,7 +31,6 @@ public interface MetaRoutine
      * @return true, if the routine meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get specific routine name which is unique within its schema.
@@ -38,7 +38,6 @@ public interface MetaRoutine
      * @return routine name.
      */
     String getSpecificName();
-
 
     /**
      * set the routine name to a value possibly different from the
@@ -55,7 +54,6 @@ public interface MetaRoutine
      */
     String getName();
 
-
     /**
      * set the SQL:2008 (ISO 9075) routine body.
      *
@@ -69,7 +67,6 @@ public interface MetaRoutine
      * @return the SQL:2008 (ISO 9075) routine body.
      */
     String getBody();
-
 
     /**
      * set the original source code (VBA, PL/SQL, ...) defining the routine
@@ -89,7 +86,6 @@ public interface MetaRoutine
      */
     String getSource();
 
-
     /**
      * set description of the routine.
      *
@@ -103,7 +99,6 @@ public interface MetaRoutine
      * @return description of the routine.
      */
     String getDescription();
-
 
     /**
      * set the routine characteristic.
@@ -122,7 +117,6 @@ public interface MetaRoutine
      * @return the routine characteristic.
      */
     String getCharacteristic();
-
 
     /**
      * set the SQL:2008 data type of the return value (for functions)
@@ -182,22 +176,13 @@ public interface MetaRoutine
      * @return the SQL:2008 data type of the return value (for functions)
      */
     String getReturnType();
-  
 
     /**
-     * get number of parameter meta data entries.
+     * get all parameter meta data entries as a read-only list in index order.
      *
-     * @return number of parameter meta data entries.
+     * @return parameter meta data entries, empty if there are none.
      */
-    int getMetaParameters();
-
-    /**
-     * get the parameter meta data with the given index.
-     *
-     * @param iParameter index of parameter meta data.
-     * @return parameter meta data.
-     */
-    MetaParameter getMetaParameter(int iParameter);
+    List<MetaParameter> getMetaParameters();
 
     /**
      * get the parameter meta data with the given name.

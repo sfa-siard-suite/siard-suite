@@ -179,7 +179,7 @@ public abstract class ValueImpl
      */
     private int getMetaFields()
             throws IOException {
-        return getMetaValue().getMetaFields();
+        return getMetaValue().getMetaFields().size();
     }
 
     /**
@@ -1189,7 +1189,7 @@ public abstract class ValueImpl
         int iElements = 0;
         int iCardinality = getCardinality();
         if (iCardinality >= 0)
-            iElements = getMetaValue().getMetaFields();
+            iElements = getMetaValue().getMetaFields().size();
         return iElements;
     }
 

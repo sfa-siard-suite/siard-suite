@@ -54,15 +54,15 @@ public class TableTester {
                 md.setDataOwner(_sDATA_OWNER);
             if (!SU.isNotEmpty(md.getDataOriginTimespan()))
                 md.setDataOriginTimespan(_sDATA_ORIGIN_TIMESPAN);
-            if (md.getMetaSchemas() == 0)
+            if (md.getMetaSchemas().size() == 0)
                 md.getArchive()
                   .createSchema("TEST_SCHEMA");
             Schema sch = md.getArchive()
-                           .getSchema(0);
-            if (sch.getTables() != 0) {
-                Table table = sch.getTable(0);
+                           .getSchemas().get(0);
+            if (sch.getTables().size() != 0) {
+                Table table = sch.getTables().get(0);
                 MetaTable mt = table.getMetaTable();
-                if (mt.getMetaColumns() == 0) {
+                if (mt.getMetaColumns().size() == 0) {
                     MetaColumn mc = mt.createMetaColumn("TEST_COLUMN");
                     mc.setType("INTEGER");
                 }
@@ -128,8 +128,8 @@ public class TableTester {
             assertSame(schema, _tabNew.getParentSchema(), "Table create failed!");
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            schema = archive.getSchema(0);
-            _tabOld = schema.getTable(0);
+            schema = archive.getSchemas().get(0);
+            _tabOld = schema.getTables().get(0);
             assertSame(schema, _tabOld.getParentSchema(), "Table open failed!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));

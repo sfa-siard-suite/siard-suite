@@ -38,7 +38,6 @@ public interface MetaTable
      * @return true, if the table meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get table name.
@@ -47,14 +46,12 @@ public interface MetaTable
      */
     String getName();
 
-
     /**
      * get table folder.
      *
      * @return table folder.
      */
     String getFolder();
-
 
     /**
      * set description of the table.
@@ -69,7 +66,6 @@ public interface MetaTable
      * @return description of the table.
      */
     String getDescription();
-
 
     /**
      * set number of rows of the table.
@@ -86,35 +82,20 @@ public interface MetaTable
      * @return number of rows of the table.
      */
     long getRows();
-  
 
     /**
-     * get number of column meta data entries.
-     * @deprecated use MetaTableFacade.getMetaColums() instead
-     * @return number of column meta data entries.
+     * get all column meta data entries as a read-only list in index order.
      *
+     * @return column meta data entries, empty if there are none.
      */
-    @Deprecated
-    int getMetaColumns();
-
-    /**
-     * get the column meta data with the given index.
-     *
-     * @deprecated use MetaTableFacade.getMetaColums() instead
-     * @param iColumn index of column meta data.
-     * @return column meta data.
-     */
-    @Deprecated
-    MetaColumn getMetaColumn(int iColumn);
+    List<MetaColumn> getMetaColumns();
 
     /**
      * get the column meta data with the given name.
      *
-     * @deprecated use MetaTableFacade.getMetaColums() instead
      * @param sName name of column.
      * @return column meta data.
      */
-    @Deprecated
     MetaColumn getMetaColumn(String sName);
 
     /**
@@ -149,19 +130,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of foreign key meta data entries.
+     * get all foreign key meta data entries as a read-only list in index order.
      *
-     * @return number of foreign key meta data entries.
+     * @return foreign key meta data entries, empty if there are none.
      */
-    int getMetaForeignKeys();
-
-    /**
-     * get the foreign key meta data with the given index.
-     *
-     * @param iForeignKey index of foreign key meta data.
-     * @return foreign key meta data.
-     */
-    MetaForeignKey getMetaForeignKey(int iForeignKey);
+    List<MetaForeignKey> getMetaForeignKeys();
 
     /**
      * get the foreign key meta data with the given name.
@@ -184,19 +157,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of candidate key meta data entries.
+     * get all candidate key meta data entries as a read-only list in index order.
      *
-     * @return number of candidate key meta data entries.
+     * @return candidate key meta data entries, empty if there are none.
      */
-    int getMetaCandidateKeys();
-
-    /**
-     * get the candidate key meta data with the given index.
-     *
-     * @param iCandidateKey index of candidate key meta data.
-     * @return candidate key meta data.
-     */
-    MetaUniqueKey getMetaCandidateKey(int iCandidateKey);
+    List<MetaUniqueKey> getMetaCandidateKeys();
 
     /**
      * get the candidate key meta data with the given name.
@@ -219,19 +184,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of check constraint meta data entries.
+     * get all check constraint meta data entries as a read-only list in index order.
      *
-     * @return number of check constraint meta data entries.
+     * @return check constraint meta data entries, empty if there are none.
      */
-    int getMetaCheckConstraints();
-
-    /**
-     * get the check constraint meta data with the given index.
-     *
-     * @param iCheckConstraint index of check constraint meta data.
-     * @return check constraint meta data.
-     */
-    MetaCheckConstraint getMetaCheckConstraint(int iCheckConstraint);
+    List<MetaCheckConstraint> getMetaCheckConstraints();
 
     /**
      * get the check constraint meta data with the given name.
@@ -254,19 +211,11 @@ public interface MetaTable
             throws IOException;
 
     /**
-     * get number of trigger meta data entries.
+     * get all trigger meta data entries as a read-only list in index order.
      *
-     * @return number of trigger meta data entries.
+     * @return trigger meta data entries, empty if there are none.
      */
-    int getMetaTriggers();
-
-    /**
-     * get the trigger meta data with the given index.
-     *
-     * @param iTrigger index of trigger meta data.
-     * @return trigger meta data.
-     */
-    MetaTrigger getMetaTrigger(int iTrigger);
+    List<MetaTrigger> getMetaTriggers();
 
     /**
      * get the trigger meta data with the given name.

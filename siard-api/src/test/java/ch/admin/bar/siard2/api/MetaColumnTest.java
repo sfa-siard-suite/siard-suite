@@ -93,10 +93,10 @@ public class MetaColumnTest {
 
             archive = ArchiveImpl.newInstance();
             archive.open(_fileSIARD_10);
-            schema = archive.getSchema(0);
-            Table table = schema.getTable(0);
+            schema = archive.getSchemas().get(0);
+            Table table = schema.getTables().get(0);
             MetaTable mt = table.getMetaTable();
-            _mcOld = mt.getMetaColumn(6);
+            _mcOld = mt.getMetaColumns().get(6);
             assertSame(mt, _mcOld.getParentMetaTable(), "Invalid parent table!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -131,6 +131,16 @@ public class MetaColumnTest {
         }
     }
 
+
+    @Test
+    void createMetaFieldOfDistinctTypeKeepsPositionalName() throws IOException {
+        MetaColumn column = _mcNew.getParentMetaView().createMetaColumn("CDISTINCTFIELD");
+        column.setTypeName(_sTEST_DISTINCT_TYPE);
+
+        MetaField field = column.createMetaField();
+
+        assertEquals("CDISTINCTFIELD[1]", field.getName());
+    }
 
     @Test
     public void testName() {
@@ -250,7 +260,7 @@ public class MetaColumnTest {
             int iCardinality = 3;
             _mcNew.setCardinality(iCardinality);
             assertEquals(iCardinality, _mcNew.getCardinality(), "Invalid cardinality!");
-            assertTrue(iCardinality >= _mcNew.getMetaFields(), "Invalid meta fields!");
+            assertTrue(iCardinality >= _mcNew.getMetaFields().size(), "Invalid meta fields!");
             assertEquals(-1, _mcOld.getCardinality(), "Old table has cardinality!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
@@ -267,10 +277,10 @@ public class MetaColumnTest {
     @Test
     public void testGetMetaFields() {
         try {
-            assertEquals(0, _mcNew.getMetaFields(), "Fields must initially be 0!");
-            assertEquals(0, _mcOld.getMetaFields(), "Fields of old table must be 0!");
+            assertEquals(0, _mcNew.getMetaFields().size(), "Fields must initially be 0!");
+            assertEquals(0, _mcOld.getMetaFields().size(), "Fields of old table must be 0!");
             _mcNew.setTypeName(_sTEST_UDTS_TYPE);
-            assertEquals(3, _mcNew.getMetaFields(), "Fields of ROW type must be 3");
+            assertEquals(3, _mcNew.getMetaFields().size(), "Fields of ROW type must be 3");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }

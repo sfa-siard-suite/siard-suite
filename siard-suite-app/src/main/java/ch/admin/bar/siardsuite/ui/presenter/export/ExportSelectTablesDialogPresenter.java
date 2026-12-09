@@ -7,7 +7,6 @@ import ch.admin.bar.siardsuite.framework.view.FXMLLoadHelper;
 import ch.admin.bar.siardsuite.framework.view.LoadedView;
 import ch.admin.bar.siardsuite.service.TableExporterService;
 import ch.admin.bar.siardsuite.ui.View;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import ch.admin.bar.siardsuite.util.I18n;
 import io.github.palexdev.materialfx.controls.MFXButton;
 import javafx.event.ActionEvent;
@@ -92,7 +91,7 @@ public class ExportSelectTablesDialogPresenter {
 
             TableExporterService.builder()
                                 .exportDir(file)
-                                .schemas(ListAssembler.assemble(archive.getSchemas(), archive::getSchema))
+                                .schemas(archive.getSchemas())
                                 .shouldBeExportedFilter(table -> namesOfSelectedTables.contains(
                                         table.getMetaTable()
                                              .getName()))
@@ -107,14 +106,14 @@ public class ExportSelectTablesDialogPresenter {
         val root = new CheckBoxTreeItem<>("root");
         root.setExpanded(true);
 
-        val items = ListAssembler.assemble(archive.getSchemas(), archive::getSchema)
+        val items = archive.getSchemas()
                                  .stream()
                                  .map(schema -> {
                                      val schemaItem = new CheckBoxTreeItem<>(schema.getMetaSchema()
                                                                                    .getName());
                                      schemaItem.setExpanded(true);
 
-                                     val tableItems = ListAssembler.assemble(schema.getTables(), schema::getTable)
+                                     val tableItems = schema.getTables()
                                                                    .stream()
                                                                    .map(table -> new CheckBoxTreeItem<>(table.getMetaTable()
                                                                                                              .getName()))

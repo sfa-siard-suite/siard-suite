@@ -97,21 +97,21 @@ public class MetaFieldTester {
             MetaView mv = ms.createMetaView(_sTEST_VIEW_NAME);
             _mcDistinct = mv.createMetaColumn(_sTEST_DISTINCT_COLUMN_NAME);
             _mcDistinct.setTypeName(_sTEST_DISTINCT_TYPE);
-            assertSame(0, _mcDistinct.getMetaFields(), "DISTINCT type has no field meta data!");
+            assertSame(0, _mcDistinct.getMetaFields().size(), "DISTINCT type has no field meta data!");
             _mcRow = mv.createMetaColumn(_sTEST_UDTS_COLUMN_NAME);
             _mcRow.setTypeName(_sTEST_UDTS_TYPE);
-            assertSame(3, _mcRow.getMetaFields(), "Invalid number of field meta data of ROW!");
+            assertSame(3, _mcRow.getMetaFields().size(), "Invalid number of field meta data of ROW!");
 
             Table table = schema.createTable(_sTEST_TABLE_NAME);
             MetaTable mt = table.getMetaTable();
             _mcArray = mt.createMetaColumn(_sTEST_ARRAY_COLUMN_NAME);
             _mcArray.setType("VARCHAR(256)");
             _mcArray.setCardinality(4);
-            assertSame(0, _mcArray.getMetaFields(), "Invalid number of field meta data of array!");
+            assertSame(0, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             _mcUdt = mt.createMetaColumn(_sTEST_UDTC_COLUMN_NAME);
             _mcUdt.setTypeName(_sTEST_UDTC_TYPE);
-            assertSame(2, _mcUdt.getMetaFields(), "Invalid number of field meta data of UDT!");
+            assertSame(2, _mcUdt.getMetaFields().size(), "Invalid number of field meta data of UDT!");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         } catch (URISyntaxException use) {
@@ -171,6 +171,18 @@ public class MetaFieldTester {
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
+    }
+
+    @Test
+    void arrayElementOfDistinctTypeHasNoAttribute() throws IOException {
+        MetaColumn column = _mcArray.getParentMetaTable().createMetaColumn("TESTDISTINCTARRAYCOLUMN");
+        column.setTypeName(_sTEST_DISTINCT_TYPE);
+        column.setCardinality(3);
+
+        MetaField element = column.getMetaField(0);
+
+        assertNull(element.getMetaAttribute());
+        assertEquals(_sTEST_DISTINCT_TYPE, element.getMetaType().getName());
     }
 
     @Test
@@ -234,9 +246,9 @@ public class MetaFieldTester {
     public void testGetMetaFields() {
         try {
             MetaField mf = _mcRow.getMetaField(0);
-            assertEquals(0, mf.getMetaFields(), "Field or predefined type has no children fields!");
+            assertEquals(0, mf.getMetaFields().size(), "Field or predefined type has no children fields!");
             mf = _mcUdt.getMetaField(1);
-            assertEquals(3, mf.getMetaFields(), "Fields of TEST_UDT_TYPE.TEST_UDT_ATTRIBUTE2 type must be 3");
+            assertEquals(3, mf.getMetaFields().size(), "Fields of TEST_UDT_TYPE.TEST_UDT_ATTRIBUTE2 type must be 3");
         } catch (IOException ie) {
             fail(EU.getExceptionMessage(ie));
         }
@@ -246,13 +258,13 @@ public class MetaFieldTester {
     public void testGetMetaField() {
         try {
             MetaField mf = _mcArray.getMetaField(1);
-            assertSame(2, _mcArray.getMetaFields(), "Invalid number of field meta data of array!");
+            assertSame(2, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             mf = _mcArray.getMetaField(_mcArray.getName() + "[1]");
-            assertSame(2, _mcArray.getMetaFields(), "Invalid number of field meta data of array!");
+            assertSame(2, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             mf = _mcArray.getMetaField(_mcArray.getName() + "[3]");
-            assertSame(3, _mcArray.getMetaFields(), "Invalid number of field meta data of array!");
+            assertSame(3, _mcArray.getMetaFields().size(), "Invalid number of field meta data of array!");
 
             MetaField mfParent = _mcUdt.getMetaField(1);
 

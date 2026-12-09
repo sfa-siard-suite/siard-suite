@@ -54,7 +54,7 @@ public class MetaDataImpl
 
     public SiardArchive getSiardArchive()
             throws IOException {
-        for (int iSchema = 0; iSchema < getMetaSchemas(); iSchema++) {
+        for (int iSchema = 0; iSchema < countMetaSchemas(); iSchema++) {
             MetaSchema ms = getMetaSchema(iSchema);
             if (ms != null)
                 ((MetaSchemaImpl) ms).getSchemaType();
@@ -588,18 +588,18 @@ public class MetaDataImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaSchemas() {
+    public List<MetaSchema> getMetaSchemas() {
+        return new IndexedList<>(this::countMetaSchemas, this::getMetaSchema);
+    }
+
+    private int countMetaSchemas() {
         SchemasType sts = _sa.getSchemas();
         int iMetaSchemas = sts.getSchema()
                               .size();
         return iMetaSchemas;
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public MetaSchema getMetaSchema(int iSchema) {
+    private MetaSchema getMetaSchema(int iSchema) {
         String sName = XU.fromXml(_sa.getSchemas()
                                      .getSchema()
                                      .get(iSchema)
@@ -623,15 +623,15 @@ public class MetaDataImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaUsers() {
+    public List<MetaUser> getMetaUsers() {
+        return new IndexedList<>(this::countMetaUsers, this::getMetaUser);
+    }
+
+    private int countMetaUsers() {
         return _mapMetaUsers.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public MetaUser getMetaUser(int iUser) {
+    private MetaUser getMetaUser(int iUser) {
         MetaUser mu = null;
         UsersType uts = _sa.getUsers();
         if (uts != null) {
@@ -700,15 +700,15 @@ public class MetaDataImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaRoles() {
+    public List<MetaRole> getMetaRoles() {
+        return new IndexedList<>(this::countMetaRoles, this::getMetaRole);
+    }
+
+    private int countMetaRoles() {
         return _mapMetaRoles.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public MetaRole getMetaRole(int iRole) {
+    private MetaRole getMetaRole(int iRole) {
         MetaRole mr = null;
         RolesType rts = _sa.getRoles();
         if (rts != null) {
@@ -778,15 +778,15 @@ public class MetaDataImpl
      * {@inheritDoc}
      */
     @Override
-    public int getMetaPrivileges() {
+    public List<MetaPrivilege> getMetaPrivileges() {
+        return new IndexedList<>(this::countMetaPrivileges, this::getMetaPrivilege);
+    }
+
+    private int countMetaPrivileges() {
         return _listMetaPrivileges.size();
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public MetaPrivilege getMetaPrivilege(int iIndex) {
+    private MetaPrivilege getMetaPrivilege(int iIndex) {
         return _listMetaPrivileges.get(iIndex);
     }
 
@@ -796,7 +796,7 @@ public class MetaDataImpl
     @Override
     public MetaPrivilege getMetaPrivilege(String sType, String sObject, String sGrantor, String sGrantee) {
         MetaPrivilege mp = null;
-        for (int iPrivilege = 0; (mp == null) && (iPrivilege < getMetaPrivileges()); iPrivilege++) {
+        for (int iPrivilege = 0; (mp == null) && (iPrivilege < countMetaPrivileges()); iPrivilege++) {
             MetaPrivilege mpTry = getMetaPrivilege(iPrivilege);
             if (Objects.equals(sType, mpTry.getType()) &&
                     Objects.equals(sObject, mpTry.getObject()) &&
@@ -888,12 +888,12 @@ public class MetaDataImpl
                 (_sa.getArchivalDate() == null))
             bValid = false;
         /* a valid archive must have at least one user */
-        if (bValid && (getMetaUsers() <= 0))
+        if (bValid && (countMetaUsers() <= 0))
             bValid = false;
         /* a valid archive must have at least one schema */
-        if (bValid && (getMetaSchemas() <= 0))
+        if (bValid && (countMetaSchemas() <= 0))
             bValid = false;
-        for (int iSchema = 0; bValid && (iSchema < getMetaSchemas()); iSchema++) {
+        for (int iSchema = 0; bValid && (iSchema < countMetaSchemas()); iSchema++) {
             MetaSchema ms = getMetaSchema(iSchema);
             if (ms == null)
                 bValid = false;
@@ -909,15 +909,15 @@ public class MetaDataImpl
     @Override
     protected MetaSearch[] getSubMetaSearches()
             throws IOException {
-        MetaSearch[] ams = new MetaSearch[getMetaSchemas() + getMetaUsers() + getMetaRoles() + getMetaPrivileges()];
-        for (int iSchema = 0; iSchema < getMetaSchemas(); iSchema++)
+        MetaSearch[] ams = new MetaSearch[countMetaSchemas() + countMetaUsers() + countMetaRoles() + countMetaPrivileges()];
+        for (int iSchema = 0; iSchema < countMetaSchemas(); iSchema++)
             ams[iSchema] = getMetaSchema(iSchema);
-        for (int iUser = 0; iUser < getMetaUsers(); iUser++)
-            ams[getMetaSchemas() + iUser] = getMetaUser(iUser);
-        for (int iRole = 0; iRole < getMetaRoles(); iRole++)
-            ams[getMetaSchemas() + getMetaUsers() + iRole] = getMetaRole(iRole);
-        for (int iPrivilege = 0; iPrivilege < getMetaPrivileges(); iPrivilege++)
-            ams[getMetaSchemas() + getMetaUsers() + getMetaRoles() + iPrivilege] = getMetaPrivilege(iPrivilege);
+        for (int iUser = 0; iUser < countMetaUsers(); iUser++)
+            ams[countMetaSchemas() + iUser] = getMetaUser(iUser);
+        for (int iRole = 0; iRole < countMetaRoles(); iRole++)
+            ams[countMetaSchemas() + countMetaUsers() + iRole] = getMetaRole(iRole);
+        for (int iPrivilege = 0; iPrivilege < countMetaPrivileges(); iPrivilege++)
+            ams[countMetaSchemas() + countMetaUsers() + countMetaRoles() + iPrivilege] = getMetaPrivilege(iPrivilege);
         return ams;
     }
 

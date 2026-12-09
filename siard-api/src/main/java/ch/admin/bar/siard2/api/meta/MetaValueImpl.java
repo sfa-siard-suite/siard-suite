@@ -57,13 +57,13 @@ public abstract class MetaValueImpl
         MetaType mt = getMetaType();
         if (mt != null)
             cat = mt.getCategoryType();
-        if (((getCardinality() < 0) && (getMetaFields() == 0)) ||
+        if (((getCardinality() < 0) && (getMetaFields().size() == 0)) ||
                 ((getCardinality() >= 0) && bSupportsArrays) ||
                 ((cat == CategoryType.UDT) && bSupportsUdts)) {
             listNames.add(getName());
             llNames.add(listNames);
         } else {
-            for (int iField = 0; iField < getMetaFields(); iField++) {
+            for (int iField = 0; iField < getMetaFields().size(); iField++) {
                 MetaField mf = getMetaField(iField);
                 List<List<String>> llField = mf.getNames(bSupportsArrays, bSupportsUdts);
                 // prepend this column's name to each list
@@ -133,8 +133,8 @@ public abstract class MetaValueImpl
     @Override
     protected MetaSearch[] getSubMetaSearches()
             throws IOException {
-        MetaSearch[] ams = new MetaSearch[getMetaFields()];
-        for (int iField = 0; iField < getMetaFields(); iField++)
+        MetaSearch[] ams = new MetaSearch[getMetaFields().size()];
+        for (int iField = 0; iField < getMetaFields().size(); iField++)
             ams[iField] = getMetaField(iField);
         return ams;
     }

@@ -213,26 +213,20 @@ public interface MetaValue extends MetaSearch {
     String getMimeType();
 
     /**
-     * get number of array elements of this array value or the number of
-     * fields of this values's ROW or UDT.
-     * N.B.: The fields of a value must match the attributes of the ROW or UDT.
+     * get all field meta data entries as a read-only list in index order.
      *
-     * @return number of array elements of this array value or the number of
-     * fields of this value.
+     * @return field meta data entries, empty if there are none.
      * @throws IOException if default field meta data could not be created.
      */
-    int getMetaFields()
-            throws IOException;
+    List<MetaField> getMetaFields() throws IOException;
 
     /**
-     * get meta data of array element of this array value or the field
-     * of this value's ROW or UDT with the given index.
-     * N.B.: The fields of a column or field must match the attributes of
-     * the ROW or UDT.
+     * get the meta data of the array element or field with the given index.
+     * For an array value, missing array elements up to the given index are
+     * created, so this method also serves to extend the array.
      *
      * @param iField index of the field.
-     * @return meta data of array element of this array value or the field of
-     * this value's ROW or UDT with the given index.
+     * @return meta data of the array element or field with the given index.
      * @throws IOException if default field meta data could not be created.
      */
     MetaField getMetaField(int iField)

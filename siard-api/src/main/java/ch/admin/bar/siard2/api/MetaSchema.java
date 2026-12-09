@@ -9,6 +9,7 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -37,7 +38,6 @@ public interface MetaSchema
      * @return true, if the schema meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get schema name.
@@ -45,7 +45,6 @@ public interface MetaSchema
      * @return schema name.
      */
     String getName();
-
 
     /**
      * get schema folder.
@@ -67,22 +66,13 @@ public interface MetaSchema
      * @return description of the schema.
      */
     String getDescription();
-  
 
     /**
-     * get number of table meta data entries.
+     * get all table meta data entries as a read-only list in index order.
      *
-     * @return number of table meta data entries.
+     * @return table meta data entries, empty if there are none.
      */
-    int getMetaTables();
-
-    /**
-     * get the table meta data with the given index.
-     *
-     * @param iTable index of table meta data.
-     * @return table meta data.
-     */
-    MetaTable getMetaTable(int iTable);
+    List<MetaTable> getMetaTables();
 
     /**
      * get the table meta data with the given name.
@@ -93,19 +83,11 @@ public interface MetaSchema
     MetaTable getMetaTable(String sName);
 
     /**
-     * get number of view meta data entries.
+     * get all view meta data entries as a read-only list in index order.
      *
-     * @return number of view meta data entries.
+     * @return view meta data entries, empty if there are none.
      */
-    int getMetaViews();
-
-    /**
-     * get the view meta data with the given index.
-     *
-     * @param iView index of view meta data.
-     * @return view meta data.
-     */
-    MetaView getMetaView(int iView);
+    List<MetaView> getMetaViews();
 
     /**
      * get the view meta data with the given name.
@@ -140,19 +122,11 @@ public interface MetaSchema
             throws IOException;
 
     /**
-     * get number of routine meta data entries.
+     * get all routine meta data entries as a read-only list in index order.
      *
-     * @return number of routine meta data entries.
+     * @return routine meta data entries, empty if there are none.
      */
-    int getMetaRoutines();
-
-    /**
-     * get the routine meta data with the given index.
-     *
-     * @param iRoutine index of routine meta data.
-     * @return routine meta data.
-     */
-    MetaRoutine getMetaRoutine(int iRoutine);
+    List<MetaRoutine> getMetaRoutines();
 
     /**
      * get the routine meta data with the given specific name.
@@ -175,19 +149,11 @@ public interface MetaSchema
             throws IOException;
 
     /**
-     * get number of type meta data entries.
+     * get all type meta data entries as a read-only list in index order.
      *
-     * @return number of type meta data entries.
+     * @return type meta data entries, empty if there are none.
      */
-    int getMetaTypes();
-
-    /**
-     * get the type meta data with the given index.
-     *
-     * @param iType index of type meta data.
-     * @return type meta data.
-     */
-    MetaType getMetaType(int iType);
+    List<MetaType> getMetaTypes();
 
     /**
      * get the type meta data with the given name.

@@ -10,6 +10,7 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -32,7 +33,6 @@ public interface MetaUniqueKey
      * @return true if the key has at least one column.
      */
     boolean isValid();
-  
 
     /**
      * get name of unique key.
@@ -42,19 +42,11 @@ public interface MetaUniqueKey
     String getName();
 
     /**
-     * get number of columns in the unique key.
+     * get all column names of the unique key as a read-only list in index order.
      *
-     * @return number of columns in the unique key.
+     * @return column names of the unique key, empty if there are none.
      */
-    int getColumns();
-
-    /**
-     * get unique key column with the given index.
-     *
-     * @param iColumn column index.
-     * @return unique key column.
-     */
-    String getColumn(int iColumn);
+    List<String> getColumns();
 
     /**
      * add column to unique key.

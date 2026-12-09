@@ -2,7 +2,6 @@ package ch.admin.bar.siardsuite.service;
 
 import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.Table;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.*;
 
 import java.io.File;
@@ -39,7 +38,7 @@ public class TableExporterService {
     }
 
     private void export(Schema schema) throws IOException {
-        val filtered = ListAssembler.assemble(schema.getTables(), schema::getTable)
+        val filtered = schema.getTables()
                                     .stream()
                                     .filter(shouldBeExportedFilter)
                                     .collect(Collectors.toList());

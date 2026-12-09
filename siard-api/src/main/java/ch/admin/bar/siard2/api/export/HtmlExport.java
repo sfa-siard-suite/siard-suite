@@ -2,7 +2,6 @@ package ch.admin.bar.siard2.api.export;
 
 import ch.admin.bar.siard2.api.MetaColumn;
 import ch.admin.bar.siard2.api.MetaTable;
-import ch.admin.bar.siard2.api.facade.MetaTableFacade;
 import ch.admin.bar.siard2.api.facade.TableRecordFacade;
 import ch.admin.bar.siard2.api.primary.TableRecordDispenserImpl;
 import lombok.SneakyThrows;
@@ -17,8 +16,6 @@ import java.io.OutputStreamWriter;
 import java.util.stream.Collectors;
 
 public class HtmlExport {
-
-    private final MetaTableFacade metaTableFacade;
 
     private final MetaTable metaTable;
 
@@ -38,7 +35,6 @@ public class HtmlExport {
 
     public HtmlExport(MetaTable metaTable, HtmlExportConfig config, ValueRendererRegistry rendererRegistry) throws IOException {
         this.metaTable = metaTable;
-        this.metaTableFacade = new MetaTableFacade(metaTable);
         this.dispenser = new TableRecordDispenserImpl(metaTable.getTable());
         this.config = config;
         this.rendererRegistry = rendererRegistry;
@@ -71,11 +67,11 @@ public class HtmlExport {
     }
 
     private String getColumnHeaders() {
-        return metaTableFacade.getMetaColums()
-                              .stream()
-                              .map(MetaColumn::getName)
-                              .map(HtmlTemplate::tableHeader)
-                              .collect(Collectors.joining());
+        return metaTable.getMetaColumns()
+                        .stream()
+                        .map(MetaColumn::getName)
+                        .map(HtmlTemplate::tableHeader)
+                        .collect(Collectors.joining());
     }
 
     private String getRows(ValueRenderingContext context) {

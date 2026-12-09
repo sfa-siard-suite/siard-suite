@@ -9,6 +9,7 @@ Created    : 21.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -44,22 +45,13 @@ public interface Schema {
      * @return true, if schema is empty.
      */
     boolean isEmpty();
-  
 
     /**
-     * get number of table entries in the schema.
+     * get all tables as a read-only list in index order.
      *
-     * @return number of table entries in the schema.
+     * @return tables, empty if there are none.
      */
-    int getTables();
-
-    /**
-     * get the table entry with the given index.
-     *
-     * @param iTable index of table entry.
-     * @return table entry.
-     */
-    Table getTable(int iTable);
+    List<Table> getTables();
 
     /**
      * get the table entry with the given name.

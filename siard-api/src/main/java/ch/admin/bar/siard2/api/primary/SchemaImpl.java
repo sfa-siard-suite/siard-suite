@@ -13,6 +13,7 @@ import ch.admin.bar.siard2.api.generated.SchemaType;
 import ch.admin.bar.siard2.api.generated.SchemasType;
 import ch.admin.bar.siard2.api.generated.TableType;
 import ch.admin.bar.siard2.api.generated.TablesType;
+import ch.admin.bar.siard2.api.meta.IndexedList;
 import ch.admin.bar.siard2.api.meta.MetaDataImpl;
 import ch.admin.bar.siard2.api.meta.MetaSchemaImpl;
 import ch.admin.bar.siard2.api.meta.MetaTableImpl;
@@ -20,6 +21,7 @@ import ch.admin.bar.siard2.api.meta.MetaTableImpl;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 
@@ -78,7 +80,7 @@ public class SchemaImpl
     @Override
     public boolean isValid() {
         boolean bValid = getMetaSchema().isValid();
-        for (int iTable = 0; bValid && (iTable < getTables()); iTable++) {
+        for (int iTable = 0; bValid && (iTable < countTables()); iTable++) {
             if (!getTable(iTable).isValid())
                 bValid = false;
         }
@@ -155,17 +157,17 @@ public class SchemaImpl
      * {@inheritDoc}
      */
     @Override
-    public int getTables() {
-        return getMetaSchema().getMetaTables();
+    public List<Table> getTables() {
+        return new IndexedList<>(this::countTables, this::getTable);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Table getTable(int iTable) {
+    private int countTables() {
+        return getMetaSchema().getMetaTables().size();
+    }
+
+    private Table getTable(int iTable) {
         Table table = null;
-        MetaTable mt = getMetaSchema().getMetaTable(iTable);
+        MetaTable mt = getMetaSchema().getMetaTables().get(iTable);
         if (mt != null)
             table = getTable(mt.getName());
         return table;

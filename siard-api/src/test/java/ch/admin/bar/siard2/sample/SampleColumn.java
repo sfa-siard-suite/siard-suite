@@ -18,8 +18,8 @@ public class SampleColumn {
             printValue(sField + " position", String.valueOf(mf.getPosition()));
             printValue(sField + " MIME type", mf.getMimeType());
             printValue(sField + " description", mf.getDescription());
-            printValue(sField + " number of fields", String.valueOf(mf.getMetaFields()));
-            for (int iField = 0; (iResult == SampleArchive.iRETURN_OK) && (iField < mf.getMetaFields()); iField++) {
+            printValue(sField + " number of fields", String.valueOf(mf.getMetaFields().size()));
+            for (int iField = 0; (iResult == SampleArchive.iRETURN_OK) && (iField < mf.getMetaFields().size()); iField++) {
                 String sFieldChild = sField + ".Field[" + iField + "]";
                 MetaField mfChild = mf.getMetaField(iField);
                 iResult = readField(mfChild, sFieldChild);
@@ -45,8 +45,8 @@ public class SampleColumn {
             printValue(sColumn + " nullability", String.valueOf(mc.isNullable()));
             printValue(sColumn + " default value", String.valueOf(mc.getDefaultValue()));
             printValue(sColumn + " descripion", mc.getDescription());
-            printValue(sColumn + " number of fields", String.valueOf(mc.getMetaFields()));
-            for (int iField = 0; (iResult == SampleArchive.iRETURN_OK) && (iField < mc.getMetaFields()); iField++) {
+            printValue(sColumn + " number of fields", String.valueOf(mc.getMetaFields().size()));
+            for (int iField = 0; (iResult == SampleArchive.iRETURN_OK) && (iField < mc.getMetaFields().size()); iField++) {
                 String sField = "Field[" + iField + "]";
                 MetaField mf = mc.getMetaField(iField);
                 iResult = readField(mf, sField);

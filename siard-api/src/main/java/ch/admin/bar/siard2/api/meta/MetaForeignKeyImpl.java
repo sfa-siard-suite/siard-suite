@@ -8,6 +8,7 @@ Created    : 27.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 ======================================================================*/
 package ch.admin.bar.siard2.api.meta;
 
+import java.util.List;
 import ch.admin.bar.siard2.api.MetaForeignKey;
 import ch.admin.bar.siard2.api.MetaTable;
 import ch.admin.bar.siard2.api.generated.*;
@@ -43,7 +44,7 @@ public class MetaForeignKeyImpl
      */
     @Override
     public boolean isValid() {
-        return getReferences() > 0;
+        return countReferences() > 0;
     }
 
     /**
@@ -154,26 +155,30 @@ public class MetaForeignKeyImpl
      * {@inheritDoc}
      */
     @Override
-    public int getReferences() {
-        return _fkt.getReference()
-                   .size();
+    public List<String> getColumns() {
+        return new IndexedList<>(this::countReferences, this::getColumn);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public String getColumn(int iColumn) {
+    public List<String> getReferencedColumns() {
+        return new IndexedList<>(this::countReferences, this::getReferenced);
+    }
+
+    private int countReferences() {
+        return _fkt.getReference()
+                   .size();
+    }
+
+    private String getColumn(int iColumn) {
         return XU.fromXml(_fkt.getReference()
                               .get(iColumn)
                               .getColumn());
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public String getReferenced(int iColumn) {
+    private String getReferenced(int iColumn) {
         return XU.fromXml(_fkt.getReference()
                               .get(iColumn)
                               .getReferenced());
@@ -202,7 +207,7 @@ public class MetaForeignKeyImpl
     @Override
     public String getColumnsString() {
         StringBuffer sbColumns = new StringBuffer();
-        for (int iReference = 0; iReference < getReferences(); iReference++) {
+        for (int iReference = 0; iReference < countReferences(); iReference++) {
             if (iReference > 0)
                 sbColumns.append(", ");
             sbColumns.append(getColumn(iReference));
@@ -216,7 +221,7 @@ public class MetaForeignKeyImpl
     @Override
     public String getReferencesString() {
         StringBuffer sbReferenced = new StringBuffer();
-        for (int iReference = 0; iReference < getReferences(); iReference++) {
+        for (int iReference = 0; iReference < countReferences(); iReference++) {
             if (iReference > 0)
                 sbReferenced.append(", ");
             sbReferenced.append(getReferenced(iReference));

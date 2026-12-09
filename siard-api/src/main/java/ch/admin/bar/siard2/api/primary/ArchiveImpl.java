@@ -5,6 +5,7 @@ import ch.admin.bar.siard2.api.MetaData;
 import ch.admin.bar.siard2.api.MetaSchema;
 import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.generated.*;
+import ch.admin.bar.siard2.api.meta.IndexedList;
 import ch.admin.bar.siard2.api.meta.MetaDataImpl;
 import ch.admin.bar.siard2.api.meta.MetaSchemaImpl;
 import ch.enterag.utils.BU;
@@ -603,17 +604,17 @@ public class ArchiveImpl
      * {@inheritDoc}
      */
     @Override
-    public int getSchemas() {
-        return getMetaData().getMetaSchemas();
+    public List<Schema> getSchemas() {
+        return new IndexedList<>(this::countSchemas, this::getSchema);
     }
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public Schema getSchema(int iSchema) {
+    private int countSchemas() {
+        return getMetaData().getMetaSchemas().size();
+    }
+
+    private Schema getSchema(int iSchema) {
         Schema schema = null;
-        MetaSchema ms = getMetaData().getMetaSchema(iSchema);
+        MetaSchema ms = getMetaData().getMetaSchemas().get(iSchema);
         if (ms != null) // can happen on Archive.open()
         {
             String sName = ms.getName();
@@ -692,9 +693,9 @@ public class ArchiveImpl
     private void validate() {
         _swValid.start();
         _bValid = getMetaData().isValid();
-        if (_bValid && (getSchemas() < 1))
+        if (_bValid && (countSchemas() < 1))
             _bValid = false;
-        for (int iSchema = 0; _bValid && (iSchema < getSchemas()); iSchema++) {
+        for (int iSchema = 0; _bValid && (iSchema < countSchemas()); iSchema++) {
             Schema schema = getSchema(iSchema);
             if (schema == null)
                 _bValid = false;

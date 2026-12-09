@@ -1,7 +1,6 @@
 package ch.admin.bar.siardsuite.model.database;
 
 import ch.admin.bar.siard2.api.MetaView;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.Getter;
 
 import java.util.List;
@@ -16,7 +15,7 @@ public class DatabaseView {
     public DatabaseView(MetaView metaView) {
         this.metaView = metaView;
 
-        this.columns = new ListAssembler<>(metaView::getMetaColumns, metaView::getMetaColumn).assemble()
+        this.columns = metaView.getMetaColumns()
                                                                                              .stream()
                                                                                              .map(DatabaseColumn::new)
                                                                                              .collect(Collectors.toList());

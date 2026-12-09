@@ -6,7 +6,6 @@ import ch.admin.bar.siard2.api.MetaView;
 import ch.admin.bar.siardsuite.framework.i18n.keys.I18nKey;
 import ch.admin.bar.siardsuite.ui.component.rendering.model.*;
 import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.Converter;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.NonNull;
 
 public class ViewOverviewForm {
@@ -51,10 +50,7 @@ public class ViewOverviewForm {
                                                                MetaView::setDescription
                                                        ))
                                                        .property(RenderableTable.<MetaView, MetaColumn>builder()
-                                                                                .dataExtractor(metaView -> new ListAssembler<>(
-                                                                                        metaView::getMetaColumns,
-                                                                                        metaView::getMetaColumn
-                                                                                ).assemble())
+                                                                                .dataExtractor(metaView -> metaView.getMetaColumns())
                                                                                 .property(new ReadOnlyStringProperty<>(
                                                                                         POSITION,
                                                                                         Converter.intToString(MetaValue::getPosition)

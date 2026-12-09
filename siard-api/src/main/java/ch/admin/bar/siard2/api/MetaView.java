@@ -9,6 +9,7 @@ Created    : 29.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.List;
 
 
 /**
@@ -30,7 +31,6 @@ public interface MetaView
      * @return true, if the view meta data is valid.
      */
     boolean isValid();
-  
 
     /**
      * get view name.
@@ -38,7 +38,6 @@ public interface MetaView
      * @return view name.
      */
     String getName();
-
 
     /**
      * set the SQL:2008 (ISO 9075) query defining the view.
@@ -53,7 +52,6 @@ public interface MetaView
      * @return the SQL:2008 (ISO 9075) query defining the view.
      */
     String getQuery();
-
 
     /**
      * set the original query string defining the view.
@@ -73,7 +71,6 @@ public interface MetaView
      */
     String getQueryOriginal();
 
-
     /**
      * set description of the table.
      *
@@ -87,7 +84,6 @@ public interface MetaView
      * @return description of the table.
      */
     String getDescription();
-
 
     /**
      * set the number of rows of the view.
@@ -106,22 +102,13 @@ public interface MetaView
      * @return number of rows of the table.
      */
     long getRows();
-  
 
     /**
-     * get number of column meta data entries.
+     * get all column meta data entries as a read-only list in index order.
      *
-     * @return number of column meta data entries.
+     * @return column meta data entries, empty if there are none.
      */
-    int getMetaColumns();
-
-    /**
-     * get the column meta data with the given index.
-     *
-     * @param iColumn index of column meta data.
-     * @return column meta data.
-     */
-    MetaColumn getMetaColumn(int iColumn);
+    List<MetaColumn> getMetaColumns();
 
     /**
      * get the column meta data with the given name.

@@ -1,6 +1,7 @@
 package ch.admin.bar.siardsuite.service.database;
 
 import ch.admin.bar.siard2.api.Schema;
+import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siard2.cmd.MetaDataFromDb;
 import ch.admin.bar.siard2.cmd.PrimaryDataFromDb;
 import ch.admin.bar.siardsuite.service.ArchiveHandler;
@@ -85,16 +86,13 @@ public class DatabaseLoadService extends Service<ObservableList<Pair<String, Lon
                 updateProgress(0, 100);
                 data.download(new SiardCmdProgressListener(this::updateProgress));
 
-                for (int i = 0; i < archive.getSchemas(); i++) {
-                    Schema schema = archive.getSchema(i);
-                    for (int y = 0; y < schema.getTables(); y++) {
+                for (Schema schema : archive.getSchemas()) {
+                    for (Table table : schema.getTables()) {
                         progressData.add(new Pair<>(schema.getMetaSchema()
-                                                          .getName() + "." + schema.getTable(y)
-                                                                                   .getMetaTable()
-                                                                                   .getName(),
-                                                    schema.getTable(y)
-                                                          .getMetaTable()
-                                                          .getRows()));
+                                                          .getName() + "." + table.getMetaTable()
+                                                                                  .getName(),
+                                                    table.getMetaTable()
+                                                         .getRows()));
                     }
                 }
                 updateValue(progressData);

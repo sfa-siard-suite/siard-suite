@@ -6,7 +6,6 @@ import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 import ch.admin.bar.siardsuite.model.UserDefinedMetadata;
 import ch.admin.bar.siardsuite.model.facades.PreTypeFacade;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import lombok.NonNull;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
@@ -175,12 +174,12 @@ public class ArchiveHandler {
     }
 
     private List<MetaColumn> findBlobColumns(final Archive archive) {
-        return ListAssembler.assemble(archive.getSchemas(), archive::getSchema)
+        return archive.getSchemas()
                             .stream()
-                            .flatMap(schema -> ListAssembler.assemble(schema.getTables(), schema::getTable)
+                            .flatMap(schema -> schema.getTables()
                                                             .stream()
                                                             .map(Table::getMetaTable)
-                                                            .flatMap(table -> ListAssembler.assemble(table.getMetaColumns(), table::getMetaColumn)
+                                                            .flatMap(table -> table.getMetaColumns()
                                                                                            .stream()
                                                                                            .filter(this::isBlobColumn)))
                             .collect(Collectors.toList());

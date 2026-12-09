@@ -14,7 +14,6 @@ import ch.admin.bar.siardsuite.service.preferences.RecentDbConnection;
 import ch.admin.bar.siardsuite.ui.View;
 import ch.admin.bar.siardsuite.ui.component.ButtonBox;
 import ch.admin.bar.siardsuite.ui.component.SiardTooltip;
-import ch.admin.bar.siardsuite.ui.presenter.archive.browser.forms.utils.ListAssembler;
 import ch.admin.bar.siardsuite.ui.presenter.archive.model.DbmsWithInitialValue;
 import ch.admin.bar.siardsuite.ui.presenter.connection.ConnectionForm;
 import ch.admin.bar.siardsuite.ui.presenter.upload.model.ArchiveAdder;
@@ -77,7 +76,7 @@ public class UploadConnectionPresenter {
             final StepperNavigator<UploadArchiveData> navigator,
             final Dialogs dialogs
     ) {
-        simpleSchemaNames = ListAssembler.assemble(archive.getSchemas(), archive::getSchema)
+        simpleSchemaNames = archive.getSchemas()
                                          .stream()
                                          .map(schema -> schema.getMetaSchema()
                                                               .getName())

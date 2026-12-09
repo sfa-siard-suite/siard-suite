@@ -59,9 +59,9 @@ public class TableRecordImpl
             _mapCells = new HashMap<String, Cell>();
             /* the cells that are null were not in the list */
             for (int iColumn = 0; iColumn < getParentTable().getMetaTable()
-                                                            .getMetaColumns(); iColumn++) {
+                                                            .getMetaColumns().size(); iColumn++) {
                 MetaColumnImpl mci = (MetaColumnImpl) getParentTable().getMetaTable()
-                                                                      .getMetaColumn(iColumn);
+                                                                      .getMetaColumns().get(iColumn);
                 String sColumnTag = CellImpl.getColumnTag(iColumn);
                 if (_mapCells.get(sColumnTag) == null)
                     _mapCells.put(sColumnTag, CellImpl.newInstance(this, iColumn, mci, null));
@@ -100,7 +100,7 @@ public class TableRecordImpl
             String sTag = elCell.getLocalName();
             int iIndex = CellImpl.getIndex(elCell.getLocalName());
             MetaColumnImpl mc = (MetaColumnImpl) getParentTable().getMetaTable()
-                                                                 .getMetaColumn(iIndex);
+                                                                 .getMetaColumns().get(iIndex);
             Cell cell = CellImpl.newInstance(this, iIndex, mc, elCell);
             getCellMap().put(sTag, cell);
         }
@@ -112,7 +112,7 @@ public class TableRecordImpl
         _rt.getAny()
            .clear();
         for (int iColumn = 0; iColumn < getParentTable().getMetaTable()
-                                                        .getMetaColumns(); iColumn++) {
+                                                        .getMetaColumns().size(); iColumn++) {
             Cell cell = getCellMap().get(CellImpl.getColumnTag(iColumn));
             if (!cell.isNull()) {
                 Element elCell = ((CellImpl) cell).getValue();
