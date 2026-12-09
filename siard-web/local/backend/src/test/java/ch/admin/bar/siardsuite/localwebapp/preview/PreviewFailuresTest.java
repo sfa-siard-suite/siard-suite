@@ -6,14 +6,11 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
-import org.jboss.logmanager.ExtLogRecord;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.io.StringWriter;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -22,10 +19,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.logging.Handler;
-import java.util.logging.LogRecord;
-import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 import static org.hamcrest.Matchers.containsString;
@@ -43,26 +36,8 @@ class PreviewFailuresTest {
 
     private static final String PASSWORD = "S3cret-preview!";
 
-    private final List<String> log = new CopyOnWriteArrayList<>();
-    private final Handler capture = new Handler() {
-        @Override
-        public void publish(LogRecord entry) {
-            String message = entry instanceof ExtLogRecord ext ? ext.getFormattedMessage() : entry.getMessage();
-            StringWriter thrown = new StringWriter();
-            if (entry.getThrown() != null) {
-                entry.getThrown().printStackTrace(new PrintWriter(thrown));
-            }
-            log.add(message + " " + thrown);
-        }
-
-        @Override
-        public void flush() {
-        }
-
-        @Override
-        public void close() {
-        }
-    };
+    private final LogCapture capture = new LogCapture();
+    private final List<String> log = capture.entries();
 
     @Inject
     DatabasePreviews previews;
@@ -71,12 +46,12 @@ class PreviewFailuresTest {
 
     @BeforeEach
     void captureLog() {
-        Logger.getLogger("").addHandler(capture);
+        capture.start();
     }
 
     @AfterEach
     void stopCapture() {
-        Logger.getLogger("").removeHandler(capture);
+        capture.stop();
         if (started != null) {
             Sessions.authenticated().delete("/api/database-previews/" + started);
         }
@@ -99,6 +74,20 @@ class PreviewFailuresTest {
         assertFalse(event.contains(PASSWORD), event);
         assertTrue(log.stream().anyMatch(entry -> entry.contains("Database preview failed")), "failure not logged");
         assertTrue(log.stream().noneMatch(entry -> entry.contains(PASSWORD)), "password in the log");
+    }
+
+    @Test
+    void failureNotDisclosedWithoutASession() throws Exception {
+        failedEvent("localhost", String.valueOf(freePort()));
+        String path = "/api/database-previews/" + started + "/events";
+
+        RestAssured.given().header("Accept", "text/event-stream").get(path)
+                .then().statusCode(401).contentType("application/problem+json")
+                .body(not(containsString("problem\":\"")));
+        RestAssured.given().cookie(Sessions.cookieName(), "not-the-secret").header("Accept", "text/event-stream")
+                .get(path)
+                .then().statusCode(401).contentType("application/problem+json")
+                .body(not(containsString("problem\":\"")));
     }
 
     @Test

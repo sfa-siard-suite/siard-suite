@@ -89,6 +89,12 @@ When the preview cannot connect, its `failed` event SHALL carry one problem: `wr
 - **WHEN** the preview fails
 - **THEN** neither the `failed` event nor any log entry contains `S3cret-preview!`
 
+#### Scenario: Failure not disclosed without a session
+- **GIVEN** a preview that ended with `failed`
+- **WHEN** its event stream is requested without a session cookie or with an invalid one
+- **THEN** the response status is 401 with content type `application/problem+json`
+- **AND** the response body contains no `problem` value
+
 ### Requirement: Cancel and close a preview
 
 `DELETE /api/database-previews/{previewId}` SHALL answer `204`. While loading, it SHALL stop the load and the event stream SHALL end with `cancelled`. When ready, it SHALL close the preview's archive. In both cases the agent SHALL close the database connection and delete the temporary archive file. Deleting again SHALL answer `404`.

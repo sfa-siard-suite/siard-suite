@@ -28,12 +28,12 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 In `docs/sad/web-app-differences-from-desktop.md` add a section for the archive wizard with: "Only one database preview at a time" (D3), "The password is entered again after going back from the preview", "Connection errors name their cause" if the desktop differs; each with web app, desktop, reason, change and applies to. Check the desktop's Back behaviour by running it before writing the second entry. Verify: entries present with all fields.
+- [x] 5.1 In `docs/sad/web-app-differences-from-desktop.md` add a section for the archive wizard with: "Only one database preview at a time" (D3), "The password is entered again after going back from the preview", "Connection errors name their cause" if the desktop differs; each with web app, desktop, reason, change and applies to. Check the desktop's Back behaviour by running it before writing the second entry. Verify: entries present with all fields.
 
 ## 6. Manual checks
 
-- [ ] 6.1 User step: start `just web-dev`, connect to a local PostgreSQL instance (e.g. `docker run -e POSTGRES_PASSWORD=… -p 5432:5432 postgres`), watch progress, browse schemas, tables and columns, try Back, Cancel, a wrong password, an unknown host and a closed port, and compare with the desktop app. The agent does not mark this done without the user's report.
-- [ ] 6.2 User step: on Windows and macOS, run the same preview once and check that the temporary `.siard` file is gone after Back (Windows file locking). The agent does not mark this done without the user's report.
+- [x] 6.1 User step: start `just web-dev`, connect to a local PostgreSQL instance (e.g. `docker run -e POSTGRES_PASSWORD=… -p 5432:5432 postgres`), watch progress, browse schemas, tables and columns, try Back, Cancel, a wrong password, an unknown host and a closed port, and compare with the desktop app. The agent does not mark this done without the user's report.
+- [ ] 6.2 User step: on Windows and macOS, run the same preview once and check that the temporary `.siard` file is gone after Back (Windows file locking). The agent does not mark this done without the user's report. (deferred - cannot be tested now; covered by a separate ticket)
 
 ## Workflow follow-up
 
