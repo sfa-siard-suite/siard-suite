@@ -54,10 +54,10 @@ export function mockApi(handler: Handler) {
   return requests;
 }
 
-/** How a test mounts the browser for editing. */
+/** How a test mounts the browser: for editing or structure-only. */
 export type BrowserOptions = Pick<
   ArchiveBrowserProps,
-  "editing" | "saveAs" | "renderActions"
+  "editing" | "saveAs" | "renderActions" | "structureOnly"
 >;
 
 /** Renders the browser mounted as an app would, at the given path below the mount point. */
