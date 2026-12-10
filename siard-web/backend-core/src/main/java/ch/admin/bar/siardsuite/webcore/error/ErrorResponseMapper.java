@@ -20,7 +20,8 @@ public class ErrorResponseMapper implements ExceptionMapper<Throwable> {
     @Override
     public Response toResponse(Throwable exception) {
         if (exception instanceof ProblemException problemException) {
-            return problem(ProblemDetail.of(problemException.status(), problemException.detail()));
+            return problem(ProblemDetail.of(problemException.status(), problemException.type(),
+                    problemException.detail(), problemException.problemCause()));
         }
         if (exception instanceof WebApplicationException webException) {
             return problem(ProblemDetail.of(webException.getResponse().getStatus(), null));

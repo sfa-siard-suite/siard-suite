@@ -19,7 +19,8 @@ problems that the web app should not copy:
   - Database: name, description, data owner, data origin timespan, archiver, archiver contact. Name,
     data owner and data origin timespan are mandatory, as in the desktop app.
   - Descriptions of schemas, tables, views, columns, types, attributes, routines and parameters.
-  - A view's original and standard query, a routine's source and body, and a column's MIME type.
+  - A view's query, a routine's body and a column's MIME type. A view's original query and a routine's
+    source stay read-only: the desktop app offers them, but siard-api refuses to save them.
   - The archival date and every other field stay read-only.
 - **Field look:** like the desktop app, an editable field has a white background and a read-only one
   the light background. A changed field additionally gets an accent border and a "changed" dot next to
@@ -74,7 +75,7 @@ problems that the web app should not copy:
 ## Impact
 
 - **siard-web/backend-core:**
-  - The archive metadata response gets `editable`, `writable` and `revision`.
+  - The archive metadata response gets `formatEditable`, `fileWritable` and `revision`.
   - New save endpoint.
   - The registry closes the read-only instance to write and reopens it after saving.
   - OpenAPI description updated.

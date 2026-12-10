@@ -10,17 +10,17 @@ losing edits made at the same time elsewhere.
 
 ### Requirement: Editability of an archive is reported
 
-`GET /api/archives/{archiveId}` SHALL also return `editable` (false for a SIARD 1.0 archive), `writable` (whether the agent may write the archive file) and `revision`, an opaque value that changes whenever the archive file changes.
+`GET /api/archives/{archiveId}` SHALL also return `formatEditable` (false for a SIARD 1.0 archive), `fileWritable` (whether the agent may write the archive file) and `revision`, an opaque value that changes whenever the archive file changes.
 
 #### Scenario: Editable SIARD 2.2 archive
 - **GIVEN** a valid session and a writable copy of `sample.siard` (SIARD 2.2) opened in the caller's scope
 - **WHEN** `GET /api/archives/{archiveId}` is requested twice
-- **THEN** both responses are 200 with `editable` true, `writable` true and the same non-empty `revision`
+- **THEN** both responses are 200 with `formatEditable` true, `fileWritable` true and the same non-empty `revision`
 
 #### Scenario: SIARD 1.0 archive and read-only file
 - **GIVEN** a copy of `sql1999.siard` (SIARD 1.0) opened, and a copy of `sample.siard` whose file the agent may not write, opened
 - **WHEN** `GET /api/archives/{archiveId}` is requested for each
-- **THEN** the first answers 200 with `editable` false and the second 200 with `editable` true and `writable` false
+- **THEN** the first answers 200 with `formatEditable` false and the second 200 with `formatEditable` true and `fileWritable` false
 
 #### Scenario: Request without a session
 - **GIVEN** an opened archive
@@ -29,7 +29,7 @@ losing edits made at the same time elsewhere.
 
 ### Requirement: Editable metadata fields
 
-The fields the desktop app edits SHALL be editable: the database's name, description, data owner, data origin timespan, archiver and archiver contact; the description of every schema, table, view, column, type, attribute, routine and parameter; a view's original and standard query; a routine's source and body; a column's MIME type. All other fields SHALL stay read-only.
+The fields the desktop app edits and can save SHALL be editable: the database's name, description, data owner, data origin timespan, archiver and archiver contact; the description of every schema, table, view, column, type, attribute, routine and parameter; a view's query; a routine's body; a column's MIME type. All other fields SHALL stay read-only, including a view's original query and a routine's source, which siard-api refuses to change in an existing archive.
 
 #### Scenario: Editable and read-only fields of a table page
 - **GIVEN** the local app shows the table `TSIMPLE` of an editable `sample.siard` at `/archives/{archiveId}/schemas/0/tables/0`
@@ -50,7 +50,7 @@ The fields the desktop app edits SHALL be editable: the database's name, descrip
 
 ### Requirement: Editing is enabled by the host app
 
-The shared views SHALL show text inputs only when the host app enables editing and the archive is `editable`. The local app SHALL enable it. For a SIARD 1.0 archive the views SHALL show all fields read-only and a note that SIARD 1.0 archives cannot be edited.
+The shared views SHALL show text inputs only when the host app enables editing and the archive is `formatEditable`. The local app SHALL enable it. For a SIARD 1.0 archive the views SHALL show all fields read-only and a note that SIARD 1.0 archives cannot be edited.
 
 #### Scenario: Local app enables editing
 - **GIVEN** the local app and an opened, editable `sample.siard`
@@ -209,7 +209,7 @@ Save SHALL first ask whether to overwrite the archive file, naming it, with Canc
 - **AND** its header holds the 2.2 `metadata.xsd` and `table.xsd`, the same as `create()` writes, and no `siardversion/2.1/` folder
 
 #### Scenario: File the agent may not write
-- **GIVEN** an edited archive with `writable` false
+- **GIVEN** an edited archive with `fileWritable` false
 - **WHEN** the action bar is shown
 - **THEN** Save is disabled and Save as is enabled
 - **AND** hovering or keyboard-focusing Save shows the tooltip "The file cannot be written. Use Save as." in the interface language, and activating it sends no request

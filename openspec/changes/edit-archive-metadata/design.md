@@ -80,6 +80,15 @@ See proposal.md for the motivation and specs/ for the behaviour.
   `/api/archives/{archiveId}`, for example `/schemas/0/tables/0/columns/2`, or empty for the database.
 - The backend has a fixed table of the editable fields per path kind, matching the spec, and answers
   422 for anything else.
+- Columns, attributes and parameters have no path of their own in the browse API; their changes extend
+  the parent's path the same way: `/schemas/0/views/1/columns/0`, `/schemas/0/types/2/attributes/0`,
+  `/schemas/0/routines/1/parameters/0`. Indexes are zero-based, as in the other paths.
+- A value is required; an empty value is written as empty text, as the desktop's text fields do. A
+  blank mandatory field (database name, data owner, data origin timespan) is 422.
+- A view's original query and a routine's source are read-only. siard-api's `setQueryOriginal` and
+  `setSource` throw unless the archive is newly created. The desktop app offers both fields, but saving
+  them fails with its generic field error, so the web app does not offer them (a bug fix, see
+  Deviations).
 - Why: the frontend already knows these paths from its routes; no new identifiers are needed, and
   index paths are stable because metadata editing never adds or removes objects.
 
@@ -112,6 +121,11 @@ See proposal.md for the motivation and specs/ for the behaviour.
   avoids the damage itself.
 - Closing the read-only instance first is required on Windows, where an open file cannot be written
   through a second handle.
+- Before closing the read-only instance, the registry opens the file for writing once and closes it
+  again. A file that another program holds without sharing write access (Windows) is then reported as
+  `in-use` while the archive stays open, instead of failing after the read-only instance is gone, which
+  would also make the reopen fail.
+- The write step is its own bean (`MetadataWriter`), so tests can make it fail.
 - The same code serves the save-as copy (D6).
 
 ### D6 Save as in the local backend
@@ -144,7 +158,7 @@ See proposal.md for the motivation and specs/ for the behaviour.
 
 ### D7 Which archives are editable
 
-- `editable` is false when siard-api reports the archive as SIARD 1.0 (`getPreviousMetaDataVersion()`
+- `formatEditable` is false when siard-api reports the archive as SIARD 1.0 (`getPreviousMetaDataVersion()`
   is `1.0`). The save endpoints answer 422 for it.
 - 2.1 is editable, and its Save dialog warns about the upgrade to 2.2.
 - Spike result (tasks 1.1, 1.2; throwaway test, copies of the fixtures, one table description
@@ -171,7 +185,9 @@ See proposal.md for the motivation and specs/ for the behaviour.
   archive carries its schemas in the header; DBPTK not reporting their absence does not make the
   file complete. The fix is in siard-api, so the desktop app's save gets it too (a bug fix there, not
   a deviation).
-- `writable` comes from `Files.isWritable`. Save is disabled for a read-only file; Save as works.
+- `fileWritable` comes from `Files.isWritable`. Save is disabled for a read-only file; Save as works.
+- The names say what each flag is about: the archive's format, or the file on disk. A file that cannot
+  be written is still editable (Save as), which plain `editable` and `writable` did not make clear.
 - A disabled Save or Save as says why in a tooltip. Two reasons:
   - the file cannot be written;
   - a mandatory field is empty;
@@ -255,9 +271,10 @@ See proposal.md for the motivation and specs/ for the behaviour.
   error messages, which depend on the OS language:
   - `missing`: `NoSuchFileException`, or the file no longer exists;
   - `read-only`: `AccessDeniedException`, or `Files.isWritable` is false;
-  - `disk-full`: the file store's usable space is below the size still to be written;
-  - `in-use`: any other `FileSystemException` while opening the file for writing, which on Windows
-    means another program holds it;
+  - `disk-full`: the file store's usable space is below the archive file's size. That size is the
+    upper bound of what a save writes: siard-api may move every entry after the metadata;
+  - `in-use`: any other `FileSystemException` while opening the file for writing (the check before
+    writing, D5), which on Windows means another program holds it;
   - `other`: everything else, with the exception's message in `detail`.
 - Customer wish behind it: "If saving fails, the archive is unchanged and I am told why." This change
   covers "told why". "Unchanged" holds for Save as and for every error caught before writing; for an
@@ -295,6 +312,7 @@ See proposal.md for the motivation and specs/ for the behaviour.
 | SIARD 2.1 | Upgraded to 2.2 on save without asking | Upgrade named in the overwrite dialog | The user decides |
 | Changed fields | Not marked | Accent border and dot, also in the tree | Changes are visible across pages |
 | Concurrent saves | Last save wins | 409 with Cancel / Discard and reload / Save as | No silently lost edits |
+| View's original query, routine's source | Offered as editable, but saving fails with the generic field error, because siard-api refuses them in an existing archive | Read-only | Bug fix: the desktop offers an edit it cannot save |
 
 ## Risks / Trade-offs
 

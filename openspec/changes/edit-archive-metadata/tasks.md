@@ -10,10 +10,10 @@
 
 ## 2. Backend: editability, revision and save (backend-core)
 
-- [ ] 2.1 Add `editable`, `writable` and `revision` to `ArchiveDto` and the registry entry (D4, D7). Verify with backend tests for `sample.siard` (true/true), `sql1999.siard` (`editable` false), a read-only file copy (`writable` false), the same revision on two requests, and 401 without a session.
-- [ ] 2.2 Add the table of editable fields per path kind and the change validation: unknown object, read-only field, blank mandatory field → 422 (D3). Verify with unit tests covering every editable field and the three 422 cases.
-- [ ] 2.3 Add `POST /api/archives/{archiveId}/metadata` with the registry's write cycle under the archive lock: revision check → 409, close cursors and the read-only instance, write, reopen, new revision (D5). Verify with tests: save and reopen for a column description; 409 after a change of the file's revision; 422 for SIARD 1.0 and for `writable` false with unchanged bytes; 401 without a session with unchanged bytes; a request after the save still reads rows; a failed write followed by a failed reopen answers 500 with `urn:siard-suite:archive-not-reopened` and closes the archive (404 afterwards).
-- [ ] 2.4 Add the `cause` field to the problem details of failed saves, classified as in D15, for Save and Save as. Verify with backend tests for `missing` (file deleted after loading), `read-only` (file made read-only after loading), `other` with the system's text, the cause on `archive-not-reopened`, and 401 without a session carrying no cause; `disk-full` with an injected exception, and `in-use` with a Windows-only test (`@EnabledOnOs(WINDOWS)`) that holds an exclusive lock on the file through a second channel while saving; it runs in CI on `windows-latest` through the backend step added in 7.3.
+- [x] 2.1 Add `formatEditable`, `fileWritable` and `revision` to `ArchiveDto` and the registry entry (D4, D7). Verify with backend tests for `sample.siard` (true/true), `sql1999.siard` (`formatEditable` false), a read-only file copy (`fileWritable` false), the same revision on two requests, and 401 without a session.
+- [x] 2.2 Add the table of editable fields per path kind and the change validation: unknown object, read-only field, blank mandatory field → 422 (D3). Verify with unit tests covering every editable field and the three 422 cases.
+- [x] 2.3 Add `POST /api/archives/{archiveId}/metadata` with the registry's write cycle under the archive lock: revision check → 409, close cursors and the read-only instance, write, reopen, new revision (D5). Verify with tests: save and reopen for a column description; 409 after a change of the file's revision; 422 for SIARD 1.0 and for `fileWritable` false with unchanged bytes; 401 without a session with unchanged bytes; a request after the save still reads rows; a failed write followed by a failed reopen answers 500 with `urn:siard-suite:archive-not-reopened` and closes the archive (404 afterwards).
+- [x] 2.4 Add the `cause` field to the problem details of failed saves, classified as in D15, for Save and Save as. Verify with backend tests for `missing` (file deleted after loading), `read-only` (file made read-only after loading), `other` with the system's text, the cause on `archive-not-reopened`, and 401 without a session carrying no cause; `disk-full` with an injected exception, and `in-use` with a Windows-only test (`@EnabledOnOs(WINDOWS)`) that holds the file open through a second channel without sharing write access (`ExtendedOpenOption.NOSHARE_WRITE`) while saving; it runs in CI on `windows-latest` through the backend step added in 7.3.
 - [ ] 2.5 Run `./gradlew :siard-web:backend-core:openApiUpdate :siard-web:local:backend:openApiUpdate` (with `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR` in the sandbox), commit both `openapi.yaml`, and mark the new response fields required. Verify with `./gradlew :siard-web:check` (openApiCheck passes).
 
 ## 3. Backend: Save as (local backend)
@@ -49,7 +49,7 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 Add the six deviations of design.md's table to `docs/sad/web-app-differences-from-desktop.md` in its entry format (web app, desktop, reason, change, applies to). Verify by reading the rendered file.
+- [ ] 6.1 Add the seven deviations of design.md's table to `docs/sad/web-app-differences-from-desktop.md` in its entry format (web app, desktop, reason, change, applies to); mark the read-only original query and source as a bug fix of the desktop app. Verify by reading the rendered file.
 
 ## 7. Integration and platforms
 

@@ -4,7 +4,7 @@
 
 ### Requirement: Database metadata view
 
-The structure tree of the shared browse views SHALL start with the archive's database name, linking to the views' mount point (e.g. `/archives/{archiveId}`). At that address the views SHALL show the metadata fields of the archive metadata response, except `schemas`, `editable`, `writable` and `revision`, labelled in the interface language and read-only unless the host app enables editing (see `archive-metadata-editing`).
+The structure tree of the shared browse views SHALL start with the archive's database name, linking to the views' mount point (e.g. `/archives/{archiveId}`). At that address the views SHALL show the metadata fields of the archive metadata response, except `schemas`, `formatEditable`, `fileWritable` and `revision`, labelled in the interface language and read-only unless the host app enables editing (see `archive-metadata-editing`).
 
 #### Scenario: Metadata is the start page
 - **GIVEN** an app mounts the browse views for `sample.siard` at `/archives/a1` with a mocked API of its fixture data, without enabling editing
@@ -40,6 +40,6 @@ The structure tree of the shared browse views SHALL start with the archive's dat
 - **THEN** the label of the database product is `Datenbankprodukt`, the archival date `2018-02-01` is shown as `01.02.2018`, and no label shows a raw translation key
 
 #### Scenario: Editing fields are not shown as metadata
-- **GIVEN** the API returns `editable` true, `writable` true and a `revision`
+- **GIVEN** the API returns `formatEditable` true, `fileWritable` true and a `revision`
 - **WHEN** the metadata view is shown
-- **THEN** no label or value shows `editable`, `writable` or the revision
+- **THEN** no label or value shows `formatEditable`, `fileWritable` or the revision

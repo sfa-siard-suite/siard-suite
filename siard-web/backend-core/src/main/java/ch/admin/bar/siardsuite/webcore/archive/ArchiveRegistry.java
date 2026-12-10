@@ -2,6 +2,8 @@ package ch.admin.bar.siardsuite.webcore.archive;
 
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.ChangeDto;
+import ch.admin.bar.siardsuite.webcore.archive.SaveFailures.Phase;
 import ch.admin.bar.siardsuite.webcore.error.ProblemException;
 import io.quarkus.runtime.ShutdownEvent;
 import io.quarkus.scheduler.Scheduled;
@@ -13,7 +15,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -39,18 +44,23 @@ public class ArchiveRegistry {
     static final class Entry {
         final ArchiveId id;
         final ArchiveScope scope;
-        final Archive archive;
+        final Path file;
+        // replaced by a save, which reopens the file (design D5 of the change edit-archive-metadata)
+        volatile Archive archive;
+        volatile String revision;
         // a semaphore, not a ReentrantLock: a streamed download releases it on another thread (design D3)
         final Semaphore lock = new Semaphore(1);
         final Runnable onRelease;
         final RowCursors cursors;
         volatile Instant lastUsed;
 
-        Entry(ArchiveId id, ArchiveScope scope, Archive archive, Runnable onRelease, Instant now,
-              AtomicLong recordsRead) {
+        Entry(ArchiveId id, ArchiveScope scope, Path file, Archive archive, String revision, Runnable onRelease,
+              Instant now, AtomicLong recordsRead) {
             this.id = id;
             this.scope = scope;
+            this.file = file;
             this.archive = archive;
+            this.revision = revision;
             this.onRelease = onRelease;
             this.lastUsed = now;
             this.cursors = new RowCursors(recordsRead);
@@ -64,6 +74,9 @@ public class ArchiveRegistry {
 
     @Inject
     Clock clock;
+
+    @Inject
+    MetadataWriter writer;
 
     @ConfigProperty(name = "siard.archives.max-per-scope", defaultValue = "5")
     int maxPerScope;
@@ -87,9 +100,11 @@ public class ArchiveRegistry {
     public ArchiveId register(ArchiveScope scope, Path file, Runnable onRelease) throws IOException {
         reserve(scope, onRelease);
         Archive archive;
+        String revision;
         try {
             archive = ArchiveImpl.newInstance();
             archive.openReadOnly(file.toFile());
+            revision = revision(file);
         } catch (IOException | RuntimeException e) {
             unreserve(scope);
             onRelease.run();
@@ -97,7 +112,7 @@ public class ArchiveRegistry {
         }
         ArchiveId id = ArchiveId.random();
         synchronized (this) {
-            entries.put(id, new Entry(id, scope, archive, onRelease, clock.instant(), recordsRead));
+            entries.put(id, new Entry(id, scope, file, archive, revision, onRelease, clock.instant(), recordsRead));
             unreserve(scope);
         }
         return id;
@@ -151,6 +166,108 @@ public class ArchiveRegistry {
         } finally {
             entry.lock.release();
         }
+    }
+
+    /**
+     * Writes metadata changes into the archive file under the archive's lock and returns the new revision
+     * (design D5 of the change edit-archive-metadata). The archive stays open read-only; only within this call
+     * is the file closed, written and reopened.
+     *
+     * @throws ProblemException 404 if there is no such archive in the scope; 422 for a SIARD 1.0 archive, an
+     *                          invalid change or a file that may not be written; 409 if the file changed since
+     *                          {@code revision}; 500 with a cause if the save failed, with the type
+     *                          {@code archive-not-reopened} if the archive could not be reopened and was closed
+     */
+    public String saveMetadata(ArchiveScope scope, ArchiveId id, String revision, List<ChangeDto> changes) {
+        Entry entry = find(scope, id);
+        lock(entry);
+        try {
+            if (entries.get(id) != entry) {
+                throw notFound();
+            }
+            entry.lastUsed = clock.instant();
+            if (!formatEditable(entry.archive)) {
+                throw new ProblemException(422, "A SIARD 1.0 archive cannot be edited");
+            }
+            MetadataEdits.validate(entry.archive, changes);
+            checkUnchanged(entry, revision);
+            if (!Files.isWritable(entry.file)) {
+                throw SaveFailures.readOnly();
+            }
+            probeWritable(entry.file);
+            return write(entry, changes);
+        } finally {
+            entry.lock.release();
+        }
+    }
+
+    /** Whether the archive's metadata may be edited: not for SIARD 1.0 (design D7 of edit-archive-metadata). */
+    static boolean formatEditable(Archive archive) {
+        return !(archive instanceof ArchiveImpl impl)
+                || !Archive.sMETA_DATA_VERSION_1_0.equals(impl.getPreviousMetaDataVersion());
+    }
+
+    /** The file's revision: its size and last-modified time (design D4 of edit-archive-metadata). */
+    static String revision(Path file) throws IOException {
+        return Files.size(file) + "-" + Files.getLastModifiedTime(file).toMillis();
+    }
+
+    private static void checkUnchanged(Entry entry, String revision) {
+        String current;
+        try {
+            current = revision(entry.file);
+        } catch (IOException e) {
+            throw SaveFailures.failed(entry.file, e, Phase.OPENING);
+        }
+        if (!current.equals(revision)) {
+            throw new ProblemException(409, SaveFailures.ARCHIVE_CHANGED,
+                    "The archive file changed since it was loaded", null);
+        }
+    }
+
+    /**
+     * Opens the file for writing once before the read-only instance is given up, so that a file another program
+     * holds (Windows) is reported while the archive stays open.
+     */
+    private static void probeWritable(Path file) {
+        try (FileChannel ignored = FileChannel.open(file, StandardOpenOption.WRITE)) {
+            // opening is the check
+        } catch (IOException e) {
+            throw SaveFailures.failed(file, e, Phase.OPENING);
+        }
+    }
+
+    private String write(Entry entry, List<ChangeDto> changes) {
+        entry.cursors.closeAll();
+        try {
+            entry.archive.close();
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Archive {} could not be closed before saving", entry.id, e);
+        }
+        Exception writeFailure = null;
+        try {
+            writer.write(entry.file, changes);
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Saving archive {} failed", entry.id, e);
+            writeFailure = e;
+        }
+        try {
+            Archive reopened = ArchiveImpl.newInstance();
+            reopened.openReadOnly(entry.file.toFile());
+            entry.archive = reopened;
+            entry.revision = revision(entry.file);
+        } catch (IOException | RuntimeException e) {
+            LOG.error("Archive {} could not be reopened after saving; it is closed", entry.id, e);
+            // the instance is already closed, so only the release callback is left to run
+            if (entries.remove(entry.id, entry)) {
+                entry.onRelease.run();
+            }
+            throw SaveFailures.notReopened(entry.file, writeFailure != null ? writeFailure : e);
+        }
+        if (writeFailure != null) {
+            throw SaveFailures.failed(entry.file, writeFailure, Phase.WRITING);
+        }
+        return entry.revision;
     }
 
     /** Closes every archive that has not been used for the idle timeout; an archive in use is skipped. */

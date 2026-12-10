@@ -21,10 +21,32 @@ public final class ArchiveDtos {
     public record SchemaRef(int index, String name) {
     }
 
+    /**
+     * {@code formatEditable} is false for a SIARD 1.0 archive, whose format the app does not edit;
+     * {@code fileWritable} tells whether the archive file may be written (if not, Save as still works); and {@code revision} is an opaque value that changes whenever the file changes (design D4, D7).
+     */
     public record ArchiveDto(String dbName, String description, String dataOwner, String dataOriginTimespan,
                              String archiver, String archiverContact, LocalDate archivalDate, String version,
                              String databaseProduct, String connection, String databaseUser, String lobFolder,
-                             int userCount, int roleCount, int privilegeCount, List<SchemaRef> schemas) {
+                             int userCount, int roleCount, int privilegeCount, List<SchemaRef> schemas,
+                             @Schema(required = true) boolean formatEditable,
+                             @Schema(required = true) boolean fileWritable,
+                             @Schema(required = true) String revision) {
+    }
+
+    /**
+     * One changed field: {@code path} names the object by the archive API's path, empty for the database
+     * (design D3); {@code value} is the field's new text.
+     */
+    public record ChangeDto(String path, String field, String value) {
+    }
+
+    /** A save request: the {@code revision} the changes were made on, and the changes. */
+    public record SaveMetadataRequest(String revision, List<ChangeDto> changes) {
+    }
+
+    /** The archive file's revision after a successful save. */
+    public record SavedDto(@Schema(required = true) String revision) {
     }
 
     public record UserDto(String name, String description) {

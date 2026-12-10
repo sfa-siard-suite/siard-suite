@@ -2,6 +2,7 @@ package ch.admin.bar.siardsuite.webcore.archive;
 
 import ch.admin.bar.siard2.api.Archive;
 
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -20,6 +21,15 @@ public final class ArchiveLease implements AutoCloseable {
 
     public Archive archive() {
         return entry.archive;
+    }
+
+    /** The archive file's revision as of the last load or save (design D4 of edit-archive-metadata). */
+    public String revision() {
+        return entry.revision;
+    }
+
+    public Path file() {
+        return entry.file;
     }
 
     RowCursors cursors() {

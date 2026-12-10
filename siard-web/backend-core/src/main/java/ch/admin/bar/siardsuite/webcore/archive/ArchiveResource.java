@@ -58,6 +58,7 @@ import java.io.Reader;
 import java.io.Writer;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -109,7 +110,7 @@ public class ArchiveResource {
                     md.getDatabaseProduct(), md.getConnection(), md.getDatabaseUser(),
                     md.getLobFolder() == null ? null : md.getLobFolder().toString(),
                     md.getMetaUsers().size(), md.getMetaRoles().size(), md.getMetaPrivileges().size(),
-                    schemas);
+                    schemas, ArchiveRegistry.formatEditable(archive), Files.isWritable(lease.file()), lease.revision());
         }
     }
 
