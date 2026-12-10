@@ -12,12 +12,16 @@ import InputAdornment from "@mui/material/InputAdornment";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { $api, ApiError } from "../api/client";
 import type { components } from "../api/schema";
 import { usePrimaryAction } from "../wizard/WizardActionsContext";
 import LoadErrorAlert from "./LoadErrorAlert";
 import { decodeJdbcUrl, encodeJdbcUrl } from "./jdbcUrl";
+import {
+  asConnectionFormState,
+  type ConnectionFormState,
+} from "./connectionFormState";
 
 type DbmsCatalogEntry = components["schemas"]["DbmsCatalogEntry"];
 type SavedConnection = components["schemas"]["SavedConnection"];
@@ -46,30 +50,37 @@ const PAIRED_KEYS = new Set(["host", "port", "dbName", "user", "password"]);
  * The descriptor-driven form, mounted once the catalog entry (and, for `?connection=`,
  * the saved profile) is known. New connections get editable defaults — `localhost` and
  * the catalog's port example — while a saved profile prefills every field but the
- * password, which is never sent (design D6).
+ * password, which is sent only to start the preview. Values brought back from the preview
+ * (`returned`) win over both.
  */
 function ConnectionForm({
   entry,
   saved,
+  returned,
 }: {
   entry: DbmsCatalogEntry;
   saved: SavedConnection | undefined;
+  returned: ConnectionFormState | undefined;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const create = $api.useMutation("post", "/api/connections");
   const update = $api.useMutation("put", "/api/connections/{id}");
-  const isPending = create.isPending || update.isPending;
+  const preview = $api.useMutation("post", "/api/database-previews");
+  const isPending = create.isPending || update.isPending || preview.isPending;
   // mutate is stable while the mutation result object is new on every render
   const { mutate: createConnection } = create;
   const { mutate: updateConnection } = update;
-  const [name, setName] = useState(saved?.name ?? "");
+  const { mutate: startPreview } = preview;
+  const [name, setName] = useState(returned?.name ?? saved?.name ?? "");
   const [values, setValues] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     for (const descriptor of entry.fields ?? []) {
       const key = descriptor.key ?? "";
-      if (saved) {
+      if (returned) {
+        initial[key] = key === "password" ? "" : (returned.values[key] ?? "");
+      } else if (saved) {
         initial[key] = isProfileKey(key) ? (saved[key] ?? "") : "";
       } else if (key === "host") {
         initial[key] = "localhost";
@@ -83,6 +94,7 @@ function ConnectionForm({
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveFailed, setSaveFailed] = useState(false);
+  const [previewError, setPreviewError] = useState<unknown>(null);
   const [nameError, setNameError] = useState<string | undefined>();
   const [showPassword, setShowPassword] = useState(false);
   // derived on the page only, never sent or saved (design D3)
@@ -122,6 +134,7 @@ function ConnectionForm({
     }
     setErrors(found);
     setSaveFailed(false);
+    setPreviewError(null);
     setNameError(undefined);
     if (Object.keys(found).length > 0 || jdbcUrlError) {
       return;
@@ -132,33 +145,64 @@ function ConnectionForm({
       setNameError(t("connections.nameRequired"));
       return;
     }
+    const dbmsId = entry.id ?? "";
+    // the profile's fields: everything but the password, which is never persisted
+    const fields: Record<string, string> = {};
+    for (const descriptor of entry.fields ?? []) {
+      const key = descriptor.key ?? "";
+      const value = (values[key] ?? "").trim();
+      if (key !== "password" && value !== "") {
+        fields[key] = value;
+      }
+    }
+    const connect = (connectionId: number | undefined) => {
+      const state: ConnectionFormState = {
+        dbmsId,
+        connectionId,
+        values: fields,
+        name: trimmedName,
+      };
+      startPreview(
+        {
+          body: {
+            dbmsId,
+            host: fields.host ?? "",
+            port: fields.port ?? "",
+            dbName: fields.dbName ?? "",
+            user: fields.user ?? "",
+            options: fields.options,
+            // the only request that carries the password
+            password: values.password ?? "",
+          },
+        },
+        {
+          onSuccess: (started) =>
+            navigate(
+              `/archive/preview/${encodeURIComponent(started.previewId)}`,
+              { state },
+            ),
+          onError: (error: unknown) => setPreviewError(error),
+        },
+      );
+    };
     if (trimmedName === "") {
       // unnamed use is not saved
-      navigate("/archive");
+      connect(saved?.id);
       return;
     }
     const body: Record<string, string> = {
+      ...fields,
       name: trimmedName,
-      dbmsId: entry.id ?? "",
+      dbmsId,
     };
-    for (const descriptor of entry.fields ?? []) {
-      const key = descriptor.key ?? "";
-      if (key === "password") {
-        continue; // never sent, never persisted
-      }
-      const value = (values[key] ?? "").trim();
-      if (value !== "") {
-        body[key] = value;
-      }
-    }
     const callbacks = {
-      onSuccess: () => {
+      onSuccess: (stored: SavedConnection) => {
         // the picker and a later edit must not show the list cached before this save;
         // the picker refetches on mount, so navigation need not wait for it
         void queryClient.invalidateQueries({
           queryKey: ["get", "/api/connections"],
         });
-        navigate("/archive");
+        connect(stored.id ?? saved?.id);
       },
       onError: (error: unknown) => {
         if (error instanceof ApiError && error.status === 409) {
@@ -178,7 +222,7 @@ function ConnectionForm({
     }
   };
 
-  // stable handler, so typing does not re-register the action bar's Save
+  // stable handler, so typing does not re-register the action bar's Connect
   const submitRef = useRef(submit);
   useLayoutEffect(() => {
     submitRef.current = submit;
@@ -186,7 +230,7 @@ function ConnectionForm({
   const submitLatest = useCallback(() => submitRef.current(), []);
 
   usePrimaryAction({
-    label: t("connections.save"),
+    label: t("connections.connect"),
     onClick: submitLatest,
     disabled: isPending,
   });
@@ -275,6 +319,14 @@ function ConnectionForm({
           {t("connections.saveError")}
         </Alert>
       )}
+      {previewError !== null && (
+        <Box sx={{ gridColumn: "1 / -1" }}>
+          <LoadErrorAlert
+            error={previewError}
+            messageKey="connections.previewStartError"
+          />
+        </Box>
+      )}
       <Box
         sx={{
           display: "grid",
@@ -332,6 +384,7 @@ function ConnectionForm({
 export default function ConnectionDetailsView() {
   const { t } = useTranslation();
   const [params] = useSearchParams();
+  const returned = asConnectionFormState(useLocation().state);
   const dbmsParam = params.get("dbms");
   const connectionParam = params.get("connection");
 
@@ -387,6 +440,7 @@ export default function ConnectionDetailsView() {
       key={`${entry.id}-${saved?.id ?? "new"}`}
       entry={entry}
       saved={saved}
+      returned={returned}
     />
   );
 }

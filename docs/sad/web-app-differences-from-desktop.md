@@ -165,6 +165,32 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `connection-profile-management`
 - **Applies to:** local app
 
+## Archive Wizard
+
+### Only one database preview at a time
+
+- **Web app:** starting a database preview closes the agent's earlier one; a second browser window that still shows the earlier preview says it is no longer available.
+- **Desktop:** one window, so only one preview exists anyway.
+- **Reason:** each preview holds an open database connection and counts against the limit of 5 open archives; previews left behind by Back or a closed window would fill it.
+- **Change:** `add-local-web-database-preview`
+- **Applies to:** local app
+
+### The password is entered again after going back from the preview
+
+- **Web app:** Back from the preview step returns to the connection details with every value entered before except the password, which is empty.
+- **Desktop:** Back returns to the connection form with the password still filled in.
+- **Reason:** the password leaves the details page only in the request that starts the preview; it is not kept in the browser's history state or anywhere else.
+- **Change:** `add-local-web-database-preview`
+- **Applies to:** local app
+
+### Connection errors name their cause
+
+- **Web app:** a failed connection shows one of four messages on the preview step: wrong user name or password, unknown host, server not reachable, or another error. The agent tells these apart by exception type, SQLState and vendor error code. Back returns to the form.
+- **Desktop:** shows a dialog and returns to the form. It recognises only a rejected MySQL login (by the message text), an unknown host and a refused connection; anything else, including a rejected login on other databases, gets the general "unexpected error" message.
+- **Reason:** a rejected login is the most common mistake and is reported for every supported database; matching message texts would depend on the driver's language and version.
+- **Change:** `add-local-web-database-preview`
+- **Applies to:** local app
+
 ## Bug Fixes
 
 Desktop behaviour the web apps do not copy because it is a bug, not a decision.

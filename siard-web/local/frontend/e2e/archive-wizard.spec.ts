@@ -3,7 +3,8 @@ import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { startAgent } from "./agent";
 
 // Spec scenario "Narrow viewport" of local-web-archive-wizard: the step indicator and the
-// action bar stay reachable at 360 by 800 CSS pixels without horizontal page scrolling.
+// action bar stay reachable at 360 by 800 CSS pixels without horizontal page scrolling. Also
+// spec scenario "Narrow loading page" of local-web-database-preview, with a faked stream.
 
 const WIDTH = 360;
 
@@ -18,19 +19,41 @@ test(`archive wizard frame at ${WIDTH}px`, async ({ browser }) => {
     await page.goto(agent.launchUrl);
     await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
     const origin = `http://127.0.0.1:${agent.port}`;
+    // a preview that stays loading at 40 %, without a database
+    await page.route("**/api/database-previews/p1/events", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: 'event: state\ndata: {"state":"loading","percent":40}\n\n',
+      }),
+    );
 
-    for (const path of ["/archive", "/archive/connection?dbms=postgresql"]) {
+    for (const path of [
+      "/archive",
+      "/archive/connection?dbms=postgresql",
+      "/archive/preview/p1",
+    ]) {
       await page.goto(`${origin}${path}`);
       const stepper = page.getByTestId("archive-stepper");
       await expect(stepper).toContainText(en.archiveWizard.selectConnection);
       await expect(stepper).toContainText(en.archiveWizard.connectionDetails);
-      // measure the final layout: loaded lists or the form push the bar further down
-      await expect(page.getByRole("progressbar")).toHaveCount(0);
+      await expect(stepper).toContainText(en.archiveWizard.preview);
+      if (path.startsWith("/archive/preview")) {
+        const progress = page.getByRole("progressbar", {
+          name: en.databasePreview.progress,
+        });
+        await expect(progress).toHaveAttribute("aria-valuenow", "40");
+        await progress.scrollIntoViewIfNeeded();
+        await expect(progress).toBeInViewport();
+      } else {
+        // measure the final layout: loaded lists or the form push the bar further down
+        await expect(page.getByRole("progressbar")).toHaveCount(0);
+      }
       if (path.startsWith("/archive/connection")) {
         await expect(
           page
             .getByTestId("wizard-actions")
-            .getByRole("button", { name: en.connections.save }),
+            .getByRole("button", { name: en.connections.connect }),
         ).toBeVisible();
       }
       await page
@@ -271,3 +294,43 @@ for (const width of [1280, 360]) {
     }
   });
 }
+
+// The preview step gives only its archive browser the whole window width: with a faked stream
+// that stays loading, the progress bar keeps the form steps' centered 960 px width (above).
+test("preview progress keeps the form width at 1600px", async ({ browser }) => {
+  const agent = await startAgent(10);
+  const context = await browser.newContext({
+    locale: "en",
+    viewport: { width: 1600, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(agent.launchUrl);
+    await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
+    await page.route("**/api/database-previews/p1/events", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: 'event: state\ndata: {"state":"loading","percent":40}\n\n',
+      }),
+    );
+    await page.goto(`http://127.0.0.1:${agent.port}/archive/preview/p1`);
+
+    const progress = page.getByRole("progressbar", {
+      name: en.databasePreview.progress,
+    });
+    await expect(progress).toHaveAttribute("aria-valuenow", "40");
+    const box = (await progress.boundingBox())!;
+    expect(Math.abs(box.width - 960)).toBeLessThanOrEqual(1);
+    // centered like the form steps; clientWidth leaves out a scrollbar
+    const pageWidth = await page
+      .locator("html")
+      .evaluate((element) => element.clientWidth);
+    expect(Math.abs(box.x + box.width / 2 - pageWidth / 2)).toBeLessThanOrEqual(
+      1,
+    );
+  } finally {
+    await context.close();
+    agent.stop();
+  }
+});

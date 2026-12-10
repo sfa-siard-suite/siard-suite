@@ -281,6 +281,7 @@
   "archiveWizard": {
     "selectConnection": "Sélectionner une connexion",
     "connectionDetails": "Détails de la connexion",
+    "preview": "Aperçu",
     "back": "Retour",
     "cancel": "Annuler",
     "cancelTitle": "Annuler l'archivage",
@@ -305,6 +306,8 @@
       "jdbcUrl": "URL JDBC"
     },
     "save": "Enregistrer",
+    "connect": "Se connecter",
+    "previewStartError": "L'aperçu de la base de données n'a pas pu être démarré. Veuillez réessayer.",
     "required": "Ce champ est obligatoire.",
     "invalidPort": "Saisir un port entre 1 et 65535.",
     "invalidJdbcUrl": "Saisir une URL JDBC valide pour ce système de base de données.",
@@ -400,5 +403,16 @@
     "remove": "Retirer {{name}} de la liste",
     "removeError": "L'entrée n'a pas pu être retirée de la liste.",
     "home": "Accueil"
+  },
+  "databasePreview": {
+    "loading": "Chargement de la structure de la base de données…",
+    "progress": "Progression du chargement",
+    "gone": "Cet aperçu n'est plus disponible. Revenez en arrière pour vous reconnecter.",
+    "problem": {
+      "wrong-credentials": "La base de données a refusé le nom d'utilisateur ou le mot de passe.",
+      "unknown-host": "Le nom d'hôte est introuvable.",
+      "unreachable": "Aucune base de données ne répond sur cet hôte et ce port.",
+      "other": "La structure de la base de données n'a pas pu être chargée."
+    }
   }
 }

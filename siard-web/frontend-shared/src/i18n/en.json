@@ -281,6 +281,7 @@
   "archiveWizard": {
     "selectConnection": "Select connection",
     "connectionDetails": "Connection details",
+    "preview": "Preview",
     "back": "Back",
     "cancel": "Cancel",
     "cancelTitle": "Cancel archiving",
@@ -305,6 +306,8 @@
       "jdbcUrl": "JDBC URL"
     },
     "save": "Save",
+    "connect": "Connect",
+    "previewStartError": "The database preview could not be started. Please try again.",
     "required": "This field is required.",
     "invalidPort": "Enter a port between 1 and 65535.",
     "invalidJdbcUrl": "Enter a valid JDBC URL for this database system.",
@@ -400,5 +403,16 @@
     "remove": "Remove {{name}} from list",
     "removeError": "The entry could not be removed from the list.",
     "home": "Home"
+  },
+  "databasePreview": {
+    "loading": "Loading the database structure…",
+    "progress": "Loading progress",
+    "gone": "This preview is no longer available. Go back to connect again.",
+    "problem": {
+      "wrong-credentials": "The database rejected the user name or password.",
+      "unknown-host": "The host name could not be found.",
+      "unreachable": "No database answers at this host and port.",
+      "other": "The database structure could not be loaded."
+    }
   }
 }

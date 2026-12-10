@@ -304,6 +304,84 @@ components:
         path:
           type: string
           description: Absolute path
+    PreviewCancelled:
+      type: object
+    PreviewFailed:
+      type: object
+      required:
+      - problem
+      properties:
+        problem:
+          type: string
+          enum:
+          - wrong-credentials
+          - unknown-host
+          - unreachable
+          - other
+    PreviewLoading:
+      type: object
+      required:
+      - percent
+      properties:
+        percent:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 0
+    PreviewReady:
+      type: object
+      required:
+      - archiveId
+      properties:
+        archiveId:
+          type: string
+    PreviewRequest:
+      description: The database to preview
+      type: object
+      required:
+      - dbmsId
+      - host
+      - port
+      - dbName
+      - user
+      properties:
+        dbmsId:
+          type: string
+          description: Identifier of a server-based DBMS of GET /api/dbms
+        host:
+          type: string
+        port:
+          type: string
+        dbName:
+          type: string
+        user:
+          type: string
+        options:
+          type: string
+        password:
+          type: string
+          description: "Used only to connect; never stored, logged or returned"
+    PreviewStarted:
+      type: object
+      required:
+      - previewId
+      properties:
+        previewId:
+          type: string
+    PreviewState:
+      oneOf:
+      - $ref: "#/components/schemas/PreviewLoading"
+      - $ref: "#/components/schemas/PreviewReady"
+      - $ref: "#/components/schemas/PreviewFailed"
+      - $ref: "#/components/schemas/PreviewCancelled"
+      discriminator:
+        propertyName: state
+        mapping:
+          loading: "#/components/schemas/PreviewLoading"
+          ready: "#/components/schemas/PreviewReady"
+          failed: "#/components/schemas/PreviewFailed"
+          cancelled: "#/components/schemas/PreviewCancelled"
+      type: object
     PrivilegeDto:
       type: object
       properties:
@@ -1130,6 +1208,62 @@ paths:
           description: Not Found
       tags:
       - Connections Resource
+  /api/database-previews:
+    post:
+      summary: Start loading a database's structure; closes an earlier preview
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewStarted"
+        "400":
+          description: Bad Request
+      tags:
+      - Database Previews Resource
+  /api/database-previews/{previewId}:
+    delete:
+      summary: Cancel a loading preview or close a ready one
+      parameters:
+      - name: previewId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+      tags:
+      - Database Previews Resource
+  /api/database-previews/{previewId}/events:
+    get:
+      summary: "The preview's state: the current one first, then each change; ends\
+        \ after ready, failed or cancelled. Each event is named 'state'"
+      parameters:
+      - name: previewId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/PreviewState"
+        "404":
+          description: Not Found
+      tags:
+      - Database Previews Resource
   /api/dbms:
     get:
       summary: Catalog of the supported server-based DBMS

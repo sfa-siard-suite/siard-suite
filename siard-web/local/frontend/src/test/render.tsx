@@ -1,12 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { type InitialEntry, MemoryRouter } from "react-router";
 import App from "../App";
 
 export { respondWith } from "@siard-web/shared/test";
 
-/** Renders the whole app at the given path, as after a navigation or reload. */
-export function renderAt(path: string) {
+/** Renders the whole app at the given path (or location with router state), as after a navigation or reload. */
+export function renderAt(path: InitialEntry) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });

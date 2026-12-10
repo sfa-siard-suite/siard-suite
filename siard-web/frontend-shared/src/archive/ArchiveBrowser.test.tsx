@@ -1929,6 +1929,87 @@ describe("ArchiveBrowser", () => {
       expect(document.body.textContent).not.toMatch(/\barchive\.access\./);
     });
   });
+
+  // spec requirement "Structure-only mode of the shared browse views"
+  describe("structure-only mode", () => {
+    const sample = () =>
+      archiveHandler({ tables: [TSIMPLE, TCOMPLEX], views: SAMPLE_VIEWS });
+
+    it("table page lists columns", async () => {
+      const requests = mockApi(sample());
+      renderBrowser("", () => {}, true);
+      await openGroup("Schemas (1)");
+      await openGroup("TSIMPLE");
+
+      // the preview counts the rows but holds none: no "Records (n)" node
+      expect(
+        await screen.findByRole("link", { name: "Columns (25)" }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("link", { name: /^Records/ })).toBeNull();
+      fireEvent.click(screen.getByRole("link", { name: "TSIMPLE" }));
+
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" }),
+      ).toBeInTheDocument();
+      await waitFor(() => expect(dataRows()).toHaveLength(25));
+      expect(
+        screen.queryByText(en.tableContainer.labelNumberOfRows, {
+          selector: "dt",
+        }),
+      ).toBeNull();
+      expect(valueOf(document.body, en.archive.table.field.description)).toBe(
+        "Sample table with all predefined SQL data types",
+      );
+      expect(
+        requests.filter((url) => url.pathname.endsWith("/rows")),
+      ).toHaveLength(0);
+    });
+
+    it("no records page", async () => {
+      const requests = mockApi(sample());
+      renderBrowser("/schemas/0/tables/0/records", () => {}, true);
+
+      await screen.findByRole("navigation");
+      expect(screen.queryByText("r0")).toBeNull();
+      expect(
+        requests.filter((url) => url.pathname.endsWith("/rows")),
+      ).toHaveLength(0);
+    });
+
+    it("tables overview without rows", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/tables", () => {}, true);
+
+      await waitFor(() => expect(dataRows()).toHaveLength(2));
+      expect(
+        screen.getAllByRole("columnheader").map((header) => header.textContent),
+      ).toEqual(["Row", "Table name", "Columns"]);
+    });
+
+    it("normal mode unchanged", async () => {
+      mockApi(sample());
+      renderBrowser("/schemas/0/tables/0");
+
+      await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" });
+      expect(valueOf(document.body, en.tableContainer.labelNumberOfRows)).toBe(
+        "4",
+      );
+    });
+
+    it("session lost in structure-only mode", async () => {
+      const onUnauthorized = vi.fn();
+      mockApi((path, query) =>
+        path === "/api/archives/a1/schemas/0/tables/0"
+          ? [401, { status: 401 }]
+          : sample()(path, query),
+      );
+      renderBrowser("/schemas/0/tables/0", onUnauthorized, true);
+
+      await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+      expect(screen.queryByRole("navigation")).toBeNull();
+      expect(screen.queryByText("TSIMPLE")).toBeNull();
+    });
+  });
 });
 
 /** The metadata view's field area (one description list per group), once shown. */

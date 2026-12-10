@@ -13,6 +13,7 @@ import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
+import DatabasePreviewView from "./views/DatabasePreviewView";
 import LaunchFailedView from "./views/LaunchFailedView";
 import OpenView from "./views/OpenView";
 import StartView from "./views/StartView";
@@ -21,7 +22,10 @@ import ArchiveWizardLayout from "./wizard/ArchiveWizardLayout";
 function Layout({ navigation }: { navigation: boolean }) {
   const { t } = useTranslation();
   // the archive browser uses the full window width, as in the desktop app; other pages stay narrow
-  const fullWidth = useMatch("/archives/*") !== null;
+  // the archive browser, also in the wizard's preview step, uses the whole width
+  const browsing = useMatch("/archives/*");
+  const previewing = useMatch("/archive/preview/*");
+  const fullWidth = browsing !== null || previewing !== null;
   return (
     <>
       <AppBar position="static" elevation={0}>
@@ -77,6 +81,10 @@ export default function App() {
           <Route path="archive" element={<ArchiveWizardLayout />}>
             <Route index element={<ArchiveView />} />
             <Route path="connection" element={<ConnectionDetailsView />} />
+            <Route
+              path="preview/:previewId/*"
+              element={<DatabasePreviewView />}
+            />
           </Route>
         </Route>
         {/* no session here, so no event stream and no navigation into the app */}

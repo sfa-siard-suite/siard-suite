@@ -25,6 +25,11 @@ export interface ArchiveBrowserProps {
   archiveId: string;
   /** Called when the API answers 401: the host app's session is gone. */
   onUnauthorized: () => void;
+  /**
+   * For an archive with metadata but no table data, e.g. a database preview: table pages list the
+   * columns instead of rows, and the tables overview has no rows column.
+   */
+  structureOnly?: boolean;
 }
 
 /**
@@ -36,6 +41,7 @@ export interface ArchiveBrowserProps {
 export function ArchiveBrowser({
   archiveId,
   onUnauthorized,
+  structureOnly = false,
 }: ArchiveBrowserProps) {
   const [failure, setFailure] = useState<Failure | null>(null);
   // a lost session or a closed archive outranks a plain load error
@@ -54,7 +60,7 @@ export function ArchiveBrowser({
   }
   return (
     <ReportErrorContext.Provider value={report}>
-      <Browser archiveId={archiveId} />
+      <Browser archiveId={archiveId} structureOnly={structureOnly} />
     </ReportErrorContext.Provider>
   );
 }
@@ -86,7 +92,13 @@ function useMountPath() {
   return mount.endsWith("/") ? mount : `${mount}/`;
 }
 
-function Browser({ archiveId }: { archiveId: string }) {
+function Browser({
+  archiveId,
+  structureOnly,
+}: {
+  archiveId: string;
+  structureOnly: boolean;
+}) {
   const { t } = useTranslation();
   const mountPath = useMountPath();
   const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
@@ -97,6 +109,7 @@ function Browser({ archiveId }: { archiveId: string }) {
     <BrowserCard>
       <TreePane>
         <StructureTree
+          structureOnly={structureOnly}
           mountPath={mountPath}
           archiveId={archiveId}
           archive={archive.data}
@@ -118,7 +131,9 @@ function Browser({ archiveId }: { archiveId: string }) {
           />
           <Route
             path="schemas/:s/tables"
-            element={<TablesView archiveId={archiveId} />}
+            element={
+              <TablesView archiveId={archiveId} structureOnly={structureOnly} />
+            }
           />
           <Route
             path="schemas/:s/views"
@@ -130,14 +145,22 @@ function Browser({ archiveId }: { archiveId: string }) {
               <Route
                 key={path}
                 path={path}
-                element={<TableView archiveId={archiveId} />}
+                element={
+                  <TableView
+                    archiveId={archiveId}
+                    structureOnly={structureOnly}
+                  />
+                }
               />
             ),
           )}
-          <Route
-            path="schemas/:s/tables/:t/records"
-            element={<RecordsView archiveId={archiveId} />}
-          />
+          {/* a preview has no records to page through */}
+          {!structureOnly && (
+            <Route
+              path="schemas/:s/tables/:t/records"
+              element={<RecordsView archiveId={archiveId} />}
+            />
+          )}
           {/* the "Columns (n)" node shows its view's page, as in the desktop */}
           {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
             (path) => (
