@@ -47,6 +47,7 @@ class EditabilityTest {
         String first = get(scope, archive).then().statusCode(200)
                 .body("formatEditable", equalTo(true))
                 .body("fileWritable", equalTo(true))
+                .body("fileName", equalTo("sample.siard"))
                 .body("revision", not(emptyOrNullString()))
                 .extract().path("revision");
         String second = get(scope, archive).then().statusCode(200).extract().path("revision");

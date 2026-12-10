@@ -10,12 +10,12 @@ losing edits made at the same time elsewhere.
 
 ### Requirement: Editability of an archive is reported
 
-`GET /api/archives/{archiveId}` SHALL also return `formatEditable` (false for a SIARD 1.0 archive), `fileWritable` (whether the agent may write the archive file) and `revision`, an opaque value that changes whenever the archive file changes.
+`GET /api/archives/{archiveId}` SHALL also return `formatEditable` (false for a SIARD 1.0 archive), `fileWritable` (whether the agent may write the archive file), `revision`, an opaque value that changes whenever the archive file changes, and `fileName`, the archive file's name without its folder.
 
 #### Scenario: Editable SIARD 2.2 archive
 - **GIVEN** a valid session and a writable copy of `sample.siard` (SIARD 2.2) opened in the caller's scope
 - **WHEN** `GET /api/archives/{archiveId}` is requested twice
-- **THEN** both responses are 200 with `formatEditable` true, `fileWritable` true and the same non-empty `revision`
+- **THEN** both responses are 200 with `formatEditable` true, `fileWritable` true, `fileName` `sample.siard` and the same non-empty `revision`
 
 #### Scenario: SIARD 1.0 archive and read-only file
 - **GIVEN** a copy of `sql1999.siard` (SIARD 1.0) opened, and a copy of `sample.siard` whose file the agent may not write, opened

@@ -6,7 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
-import { GroupOverview } from "./SchemaView";
+import { GroupOverview, useSchema } from "./SchemaView";
 
 const OVERVIEW_COLUMNS = [
   "row",
@@ -28,6 +28,8 @@ const ROUTINE_FIELDS = [
 ] as const;
 
 const CODE_FIELDS: readonly string[] = ["source", "body"];
+
+const EDITABLE: readonly string[] = ["body", "description"];
 
 /** A parameter's fields, without its name: the heading shows it. */
 const PARAMETER_FIELDS = [
@@ -70,7 +72,13 @@ function useRoutine(archiveId: string) {
     },
   );
   useReportError(routine.error);
-  return { routine, parameter: Number(params.p) };
+  const schemaName = useSchema(archiveId).data?.name ?? "";
+  return {
+    routine,
+    parameter: Number(params.p),
+    path: `/schemas/${params.s}/routines/${params.r}`,
+    schemaName,
+  };
 }
 
 /**
@@ -79,7 +87,7 @@ function useRoutine(archiveId: string) {
  */
 export function RoutineView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const { routine } = useRoutine(archiveId);
+  const { routine, path, schemaName } = useRoutine(archiveId);
   const data = routine.data;
   if (!data) {
     return null;
@@ -95,6 +103,11 @@ export function RoutineView({ archiveId }: { archiveId: string }) {
             label={t(`archive.routine.field.${field}`)}
             value={displayValue(data[field], t)}
             code={CODE_FIELDS.includes(field)}
+            edit={
+              EDITABLE.includes(field)
+                ? { path, field, location: [schemaName, data.name ?? ""] }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>
@@ -117,7 +130,7 @@ export function RoutineView({ archiveId }: { archiveId: string }) {
 /** One parameter of a routine with all its fields, as the desktop's parameter form. */
 export function ParameterView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const { routine, parameter } = useRoutine(archiveId);
+  const { routine, parameter, path, schemaName } = useRoutine(archiveId);
   const data = routine.data?.parameters[parameter];
   if (!data) {
     return null;
@@ -131,6 +144,19 @@ export function ParameterView({ archiveId }: { archiveId: string }) {
             key={field}
             label={t(`archive.parameter.field.${field}`)}
             value={displayValue(data[field], t)}
+            edit={
+              field === "description"
+                ? {
+                    path: `${path}/parameters/${parameter}`,
+                    field,
+                    location: [
+                      schemaName,
+                      routine.data?.name ?? "",
+                      data.name ?? "",
+                    ],
+                  }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>

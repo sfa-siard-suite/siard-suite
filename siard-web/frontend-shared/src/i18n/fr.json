@@ -276,6 +276,55 @@
     },
     "records": {
       "title": "Enregistrements"
+    },
+    "edit": {
+      "changed": "modifié",
+      "mandatory": "Champ obligatoire",
+      "siard10": "Les archives SIARD 1.0 ne peuvent pas être modifiées.",
+      "changedCount": "Champs modifiés : {{count}}",
+      "discard": "Annuler les modifications",
+      "saveAs": "Enregistrer sous",
+      "save": "Enregistrer",
+      "fillMandatory": "Remplissez tous les champs obligatoires.",
+      "notWritable": "Le fichier ne peut pas être écrit. Utilisez « Enregistrer sous ».",
+      "cancel": "Annuler",
+      "ok": "OK",
+      "saving": "Enregistrement…",
+      "discardAndReload": "Annuler et recharger",
+      "overwrite": {
+        "title": "Écraser {{fileName}} ?",
+        "text": "Vos modifications sont écrites dans le fichier d'archive {{fileName}}. Ses métadonnées précédentes sont remplacées.",
+        "upgrade": "{{fileName}} est une archive SIARD 2.1. L'enregistrement la transforme en archive SIARD 2.2, ce qui est irréversible. En cas de doute, utilisez « Enregistrer sous ».",
+        "confirm": "Écraser"
+      },
+      "conflict": {
+        "title": "Le fichier d'archive a été modifié",
+        "text": "Le fichier d'archive a été modifié après son chargement, par exemple par un enregistrement dans un autre onglet. Vos modifications n'ont pas été enregistrées.",
+        "saveAs": "« Enregistrer sous » écrit un nouveau fichier : le contenu actuel du fichier d'archive avec vos modifications."
+      },
+      "explanation": {
+        "text": "Le fichier d'archive a été modifié après son chargement. Le nouveau fichier est créé à partir de son contenu actuel, avec vos modifications.",
+        "continue": "Continuer"
+      },
+      "error": {
+        "title": "L'archive n'a pas pu être enregistrée",
+        "unknown": "Les modifications n'ont pas pu être enregistrées.",
+        "notOpen": "L'archive n'est plus ouverte.",
+        "targetOpen": "{{name}} est ouvert dans SIARD Suite. Choisissez un autre nom.",
+        "damaged": "L'archive n'a pas pu être rouverte après l'enregistrement ; son fichier est peut-être endommagé.",
+        "cause": {
+          "read-only": "Le fichier est en lecture seule.",
+          "in-use": "Le fichier est ouvert dans un autre programme.",
+          "disk-full": "L'espace disque est insuffisant.",
+          "missing": "Le fichier a été déplacé ou supprimé.",
+          "other": "Une erreur s'est produite : {{detail}}"
+        }
+      },
+      "lost": {
+        "damaged": "L'enregistrement a échoué et le fichier d'archive est peut-être endommagé. Ouvrez une sauvegarde ou une copie de l'archive et saisissez à nouveau les modifications ci-dessous.",
+        "notOpen": "L'archive n'est plus ouverte. Ouvrez-la à nouveau et saisissez à nouveau les modifications ci-dessous.",
+        "changes": "Modifications non enregistrées"
+      }
     }
   },
   "archiveWizard": {

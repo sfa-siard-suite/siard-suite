@@ -24,8 +24,18 @@ const GROUPS = [
 
 type Field = (typeof GROUPS)[number][number];
 
+/** The fields the user may edit (design D3 of edit-archive-metadata). */
+const EDITABLE: readonly Field[] = [
+  "dbName",
+  "description",
+  "dataOwner",
+  "dataOriginTimespan",
+  "archiver",
+  "archiverContact",
+];
+
 /**
- * The archive's database metadata, read-only: the browse views' start page. Laid out like the
+ * The archive's database metadata: the browse views' start page, editable where the host enables it. Laid out like the
  * desktop app's form (a label above a framed value), but the values are text, not input fields.
  */
 export function ArchiveMetadataView({ archiveId }: { archiveId: string }) {
@@ -57,6 +67,11 @@ export function ArchiveMetadataView({ archiveId }: { archiveId: string }) {
                 key={field}
                 label={t(`archive.metadata.${field}`)}
                 value={value(field)}
+                edit={
+                  EDITABLE.includes(field)
+                    ? { path: "", field, location: [data.dbName ?? ""] }
+                    : undefined
+                }
               />
             ))}
           </MetadataFieldGroup>

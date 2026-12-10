@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 
 /**
@@ -15,6 +16,7 @@ export function SchemaFields({
   withName?: boolean;
 }) {
   const { t } = useTranslation();
+  const { s } = useParams();
   if (!schema) {
     return null;
   }
@@ -30,6 +32,11 @@ export function SchemaFields({
         <MetadataField
           label={t("archive.schema.field.description")}
           value={schema.description ?? ""}
+          edit={{
+            path: `/schemas/${s}`,
+            field: "description",
+            location: [schema.name ?? ""],
+          }}
         />
       </MetadataFieldGroup>
     </Box>

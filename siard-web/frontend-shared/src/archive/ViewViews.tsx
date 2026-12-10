@@ -6,7 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
-import { GroupOverview } from "./SchemaView";
+import { GroupOverview, useSchema } from "./SchemaView";
 
 const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
 
@@ -31,6 +31,8 @@ const VIEW_FIELDS = ["queryOriginal", "query", "rows", "description"] as const;
 
 const CODE_FIELDS: readonly string[] = ["queryOriginal", "query"];
 
+const EDITABLE: readonly string[] = ["query", "description"];
+
 const COLUMN_FIELDS = ["position", "name", "type", "cardinality"] as const;
 
 /**
@@ -48,6 +50,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
     },
   );
   useReportError(view.error);
+  const schemaName = useSchema(archiveId).data?.name ?? "";
   const data = view.data;
   if (!data) {
     return null;
@@ -63,6 +66,15 @@ export function ViewView({ archiveId }: { archiveId: string }) {
             label={t(`archive.view.field.${field}`)}
             value={displayValue(data[field], t)}
             code={CODE_FIELDS.includes(field)}
+            edit={
+              EDITABLE.includes(field)
+                ? {
+                    path: `/schemas/${s}/views/${v}`,
+                    field,
+                    location: [schemaName, data.name ?? ""],
+                  }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>

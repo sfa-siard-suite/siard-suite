@@ -48,10 +48,14 @@ components:
           type: boolean
         revision:
           type: string
+        fileName:
+          type: string
+          description: "The archive file's name, without its folder"
       required:
       - formatEditable
       - fileWritable
       - revision
+      - fileName
     AttributeDto:
       type: object
       properties:

@@ -1,5 +1,5 @@
 import Alert from "@mui/material/Alert";
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes, useLocation, useParams } from "react-router";
 import { coreApi } from "../api/core";
@@ -12,6 +12,12 @@ import {
 import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
 import { ArchiveMetadataView } from "./ArchiveMetadataView";
 import { ColumnView } from "./ColumnViews";
+import {
+  ArchiveEditor,
+  type DraftControls,
+  type SaveAsTarget,
+} from "./editing/ArchiveEditor";
+import { LostArchive } from "./editing/LostArchive";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { ParameterView, RoutinesView, RoutineView } from "./RoutineViews";
 import { SchemasView, SchemaView } from "./SchemaView";
@@ -25,6 +31,18 @@ export interface ArchiveBrowserProps {
   archiveId: string;
   /** Called when the API answers 401: the host app's session is gone. */
   onUnauthorized: () => void;
+  /**
+   * Makes the editable metadata fields text inputs, for an archive whose format allows it (design D1 of
+   * edit-archive-metadata). Without it the views are read-only.
+   */
+  editing?: boolean;
+  /** How the host saves to another file; without it there is no Save as. */
+  saveAs?: SaveAsTarget;
+  /**
+   * Renders the host's button row below the browser: `actions` holds the changed-fields count and Discard,
+   * Save as and Save while there are changes, else null; `controls` are for the host's own dialogs (design D13).
+   */
+  renderActions?: (actions: ReactNode, controls: DraftControls) => ReactNode;
 }
 
 /**
@@ -36,7 +54,11 @@ export interface ArchiveBrowserProps {
 export function ArchiveBrowser({
   archiveId,
   onUnauthorized,
+  editing = false,
+  saveAs,
+  renderActions,
 }: ArchiveBrowserProps) {
+  const mountPath = useMountPath();
   const [failure, setFailure] = useState<Failure | null>(null);
   // a lost session or a closed archive outranks a plain load error
   const report = useCallback((error: unknown) => {
@@ -49,12 +71,33 @@ export function ArchiveBrowser({
     }
   }, [failure, onUnauthorized]);
 
-  if (failure) {
-    return <FailureMessage failure={failure} />;
-  }
   return (
     <ReportErrorContext.Provider value={report}>
-      <Browser archiveId={archiveId} />
+      <ArchiveEditor
+        // one draft per archive (design D2)
+        key={archiveId}
+        archiveId={archiveId}
+        enabled={editing && !failure}
+        mountPath={mountPath}
+        saveAs={saveAs}
+        renderActions={renderActions}
+      >
+        {(lost) => {
+          if (failure) {
+            return <FailureMessage failure={failure} />;
+          }
+          if (lost) {
+            return <LostArchive kind={lost.kind} changes={lost.changes} />;
+          }
+          return (
+            <Browser
+              archiveId={archiveId}
+              mountPath={mountPath}
+              editing={editing}
+            />
+          );
+        }}
+      </ArchiveEditor>
     </ReportErrorContext.Provider>
   );
 }
@@ -86,9 +129,16 @@ function useMountPath() {
   return mount.endsWith("/") ? mount : `${mount}/`;
 }
 
-function Browser({ archiveId }: { archiveId: string }) {
+function Browser({
+  archiveId,
+  mountPath,
+  editing,
+}: {
+  archiveId: string;
+  mountPath: string;
+  editing: boolean;
+}) {
   const { t } = useTranslation();
-  const mountPath = useMountPath();
   const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
     params: { path: { archiveId } },
   });
@@ -103,6 +153,11 @@ function Browser({ archiveId }: { archiveId: string }) {
         />
       </TreePane>
       <ContentPane aria-label={t("archive.content")}>
+        {editing && archive.data?.formatEditable === false && (
+          <Alert severity="info" sx={{ mb: 2 }}>
+            {t("archive.edit.siard10")}
+          </Alert>
+        )}
         <Routes>
           <Route
             index

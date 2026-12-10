@@ -110,7 +110,8 @@ public class ArchiveResource {
                     md.getDatabaseProduct(), md.getConnection(), md.getDatabaseUser(),
                     md.getLobFolder() == null ? null : md.getLobFolder().toString(),
                     md.getMetaUsers().size(), md.getMetaRoles().size(), md.getMetaPrivileges().size(),
-                    schemas, ArchiveRegistry.formatEditable(archive), Files.isWritable(lease.file()), lease.revision());
+                    schemas, ArchiveRegistry.formatEditable(archive), Files.isWritable(lease.file()), lease.revision(),
+                    lease.file().getFileName().toString());
         }
     }
 

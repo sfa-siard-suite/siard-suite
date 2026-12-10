@@ -5,6 +5,9 @@ import { useReportError } from "./errors";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { displayValue } from "./metadataValue";
 import { PaneTitle } from "./PaneTitle";
+import { useSchema } from "./SchemaView";
+
+const EDITABLE: readonly string[] = ["mimeType", "description"];
 
 /** The column's fields in the desktop column form's order, without its name: the heading shows it. */
 const COLUMN_FIELDS = [
@@ -45,7 +48,12 @@ export function ColumnView({ archiveId }: { archiveId: string }) {
   );
   useReportError(table.error);
   useReportError(view.error);
-  const columns = onTable ? table.data?.columns : view.data?.columns;
+  const schemaName = useSchema(archiveId).data?.name ?? "";
+  const parent = onTable ? table.data : view.data;
+  const parentPath = onTable
+    ? `/schemas/${s}/tables/${params.t}`
+    : `/schemas/${s}/views/${params.v}`;
+  const columns = parent?.columns;
   const data = columns?.[Number(params.c)];
   if (!data) {
     return null;
@@ -59,6 +67,15 @@ export function ColumnView({ archiveId }: { archiveId: string }) {
             key={field}
             label={t(`archive.column.field.${field}`)}
             value={displayValue(data[field], t)}
+            edit={
+              EDITABLE.includes(field)
+                ? {
+                    path: `${parentPath}/columns/${params.c}`,
+                    field,
+                    location: [schemaName, parent?.name ?? "", data.name ?? ""],
+                  }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>

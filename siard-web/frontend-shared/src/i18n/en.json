@@ -276,6 +276,55 @@
     },
     "records": {
       "title": "Records"
+    },
+    "edit": {
+      "changed": "changed",
+      "mandatory": "Mandatory field",
+      "siard10": "SIARD 1.0 archives cannot be edited.",
+      "changedCount": "Changed fields: {{count}}",
+      "discard": "Discard",
+      "saveAs": "Save as",
+      "save": "Save",
+      "fillMandatory": "Fill in all mandatory fields.",
+      "notWritable": "The file cannot be written. Use Save as.",
+      "cancel": "Cancel",
+      "ok": "OK",
+      "saving": "Saving…",
+      "discardAndReload": "Discard and reload",
+      "overwrite": {
+        "title": "Overwrite {{fileName}}?",
+        "text": "Your changes are written into the archive file {{fileName}}. Its previous metadata is replaced.",
+        "upgrade": "{{fileName}} is a SIARD 2.1 archive. Saving turns it into a SIARD 2.2 archive, which cannot be undone. If in doubt, use Save as.",
+        "confirm": "Overwrite"
+      },
+      "conflict": {
+        "title": "The archive file has changed",
+        "text": "The archive file was changed after it was loaded, for example by a save in another tab. Your changes were not saved.",
+        "saveAs": "Save as writes a new file: the current content of the archive file with your changes applied."
+      },
+      "explanation": {
+        "text": "The archive file was changed after it was loaded. The new file is made from its current content with your changes applied.",
+        "continue": "Continue"
+      },
+      "error": {
+        "title": "The archive could not be saved",
+        "unknown": "The changes could not be saved.",
+        "notOpen": "The archive is no longer open.",
+        "targetOpen": "{{name}} is open in SIARD Suite. Choose another name.",
+        "damaged": "The archive could not be opened again after saving; its file may be damaged.",
+        "cause": {
+          "read-only": "The file is read-only.",
+          "in-use": "The file is open in another program.",
+          "disk-full": "There is not enough disk space.",
+          "missing": "The file was moved or deleted.",
+          "other": "An error occurred: {{detail}}"
+        }
+      },
+      "lost": {
+        "damaged": "Saving failed and the archive file may be damaged. Open a backup or copy of the archive and enter the changes below again.",
+        "notOpen": "The archive is no longer open. Open it again and enter the changes below again.",
+        "changes": "Unsaved changes"
+      }
     }
   },
   "archiveWizard": {

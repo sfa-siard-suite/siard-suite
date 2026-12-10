@@ -51,13 +51,22 @@ See proposal.md for the motivation and specs/ for the behaviour.
 
 ### D1 Editing is a capability the host app switches on
 
-- `ArchiveBrowser` gets an `editing` option. With it, the host app may pass an optional `onSaveAs`
-  that chooses a target and calls its own endpoint.
+- `ArchiveBrowser` gets an `editing` option, an optional `saveAs` and an optional `renderActions`:
+  - `saveAs` (`SaveAsTarget`) is how the host saves to another file: `choose()` asks for the
+    target (the local chooser), `save(target, request)` calls the host's own endpoint and resolves
+    with the new archive id, and `onSaved(id)` continues with the new archive.
+  - The shared views run the whole Save and Save as sequence with all its dialogs (D10): the host only
+    supplies the target and the endpoint. So every save dialog lives in one place, the remote app can
+    reuse them, and Discard and reload stays with the draft.
+  - `renderActions(actions, controls)` renders the host's button row below the browser: `actions` holds
+    the count and Discard, Save as and Save while there are changes (D13), and `controls` (count,
+    lost state, `discard`, `save`, `saveAs`, the latter two resolving to whether they saved) serve the
+    host's own dialogs, such as the leave dialog (D8).
 - Without the option, the views stay exactly as today, so the existing browse requirements and tests
   hold unchanged.
 - Why: the remote app (change `add-remote-web-app-setup`) will also allow editing, but not yet:
   what Save overwrites there and how Save as chooses its target (no local file chooser) are still
-  open. The switch lets each app enable editing when its saving works; `onSaveAs` lets each app
+  open. The switch lets each app enable editing when its saving works; `saveAs` lets each app
   supply its own target, and `frontend-shared` stays independent of the local chooser (module
   boundary).
 - Alternative: editing always on in the shared views. Rejected, because the remote app would offer
@@ -233,7 +242,9 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
 
 ### D10 Dialog sequence
 
-- Save opens the overwrite dialog: Cancel, Save as, Overwrite, plus the 2.1 warning.
+- Save opens the overwrite dialog: Cancel, Save as, Overwrite, plus the 2.1 warning. It names the
+  archive file by `fileName`, which `ArchiveDto` carries for this: the file's name only, never its
+  folder (in the remote app it would be the uploaded name).
 - The leave dialog's Save opens the same overwrite dialog, so every overwrite is confirmed in the same
   place.
 - Every other save error (400, 404, 422, 500, and 409 for a target that is open in the app) turns
@@ -243,6 +254,8 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
 - 409 on an initial Save as opens its variant, the explanation dialog: Cancel, Discard and reload,
   Continue.
 - All dialogs use the existing MUI `Dialog` pattern of the local app.
+- Test check (task 4.1): no unit or e2e test asserts the look of a metadata field (background,
+  border), so the read-only fields' move to `#f5f7fa` changes no existing test.
 
 ### D11 The draft keeps its archive registered
 
