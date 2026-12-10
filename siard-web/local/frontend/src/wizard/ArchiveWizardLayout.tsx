@@ -11,7 +11,11 @@ import StepLabel from "@mui/material/StepLabel";
 import Stepper from "@mui/material/Stepper";
 import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useNavigate } from "react-router";
-import { archiveSteps, resolveArchiveStep } from "./archiveSteps";
+import {
+  archiveSteps,
+  FORM_MAX_WIDTH,
+  resolveArchiveStep,
+} from "./archiveSteps";
 import {
   WizardActionsContext,
   type PrimaryAction,
@@ -59,7 +63,7 @@ export default function ArchiveWizardLayout() {
           sx={{
             minWidth: 0,
             width: "100%",
-            maxWidth: wide ? "none" : 960,
+            maxWidth: wide ? "none" : FORM_MAX_WIDTH,
             mx: "auto",
           }}
         >
