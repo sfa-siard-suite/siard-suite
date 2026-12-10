@@ -1,5 +1,6 @@
 package ch.admin.bar.siardsuite.localwebapp.agent;
 
+import ch.admin.bar.siardsuite.webcore.archive.ArchiveRegistry;
 import io.quarkus.runtime.StartupEvent;
 import io.vertx.core.Vertx;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,13 +17,15 @@ import java.time.Instant;
  * Counts the open authorized event streams, one per browser window (design D5). When the
  * count drops to 0 the exit timer starts; a new stream cancels it. If no window connects
  * before the launch token has expired (plus the grace period), nobody can obtain a session
- * any more, so the agent exits as well. Both apply only while idle exit is enabled.
+ * any more, so the agent exits as well. Both apply only while idle exit is enabled. While a save
+ * of an archive runs, the idle exit waits for it to end (design D14 of edit-archive-metadata).
  */
 @ApplicationScoped
 public class Presence {
 
     private static final Logger LOG = LoggerFactory.getLogger(Presence.class);
     private static final Duration FIRST_WINDOW_CHECK_INTERVAL = Duration.ofSeconds(1);
+    private static final Duration RUNNING_SAVE_CHECK_INTERVAL = Duration.ofMillis(500);
 
     @Inject
     Vertx vertx;
@@ -35,6 +38,9 @@ public class Presence {
 
     @Inject
     AgentShutdown shutdown;
+
+    @Inject
+    ArchiveRegistry archives;
 
     private int openStreams;
     private Long exitTimer;
@@ -85,6 +91,10 @@ public class Presence {
 
     private synchronized void exitIfStillIdle(long timerId) {
         if (exitTimer != null && exitTimer == timerId) {
+            if (archives.runningSaves() > 0) {
+                exitTimer = vertx.setTimer(RUNNING_SAVE_CHECK_INTERVAL.toMillis(), this::exitIfStillIdle);
+                return;
+            }
             exitTimer = null;
             LOG.info("No SIARD Suite window connected; exiting");
             shutdown.exit();

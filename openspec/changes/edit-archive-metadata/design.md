@@ -130,16 +130,26 @@ See proposal.md for the motivation and specs/ for the behaviour.
 
 ### D6 Save as in the local backend
 
-`POST /api/archives/{archiveId}/save-as` (local backend), under the source's lock:
+`POST /api/archive-files/{archiveId}/save-as` (local backend), under the source's lock. It is not
+under `/api/archives`, whose paths in the local app must equal the core's (archive-browsing,
+"App description carries the shared API"); it sits next to `POST /api/archive-files`, which opens a
+local file. The registry's `saveAs` does the work, so it runs under the archive's lock like Save.
 
-1. Validate the target: absolute, not the source file, not another registered archive (compared by
-   real path, case-insensitively on Windows and macOS).
+1. Validate the target: absolute and not a folder (400), not the source file (422), not another
+   registered archive (409, problem type `urn:siard-suite:target-open`). Files are compared with
+   `Files.isSameFile`, which follows the file system's own rules for names, such as case-insensitive
+   names on Windows and usually on macOS.
 2. `Files.copy` to `<target>.part`.
 3. Apply the changes as in D5 to the `.part` file.
-4. Rename the `.part` file to the target. If the target exists (the user agreed to replace it in
+4. Open the `.part` file read-only once to check that it is a readable archive, so a broken copy
+   never replaces an existing target. Then rename the `.part` file to the target. If the target exists (the user agreed to replace it in
    the chooser), it is replaced (`REPLACE_EXISTING`); where the file system allows it, in one step
    (`ATOMIC_MOVE`), so the target is always either the old file or the complete new one.
-5. Register the target, close the source and add the target to the recent files.
+5. Open the target in the source's place: the registry gives it a new entry and id, which do not
+   count against the per-scope limit because the source leaves at the same time, and closes the
+   source only after the target opened. If the target cannot be opened, the source stays open and
+   the answer is 500 with a cause. This avoids a 429 after writing when the limit is reached, and a
+   lost archive. Then add the target to the recent files.
 
 - **Error** (the agent keeps running, e.g. a full disk or a write error): the `.part` file is
   deleted, and an existing target keeps its bytes.
@@ -148,13 +158,17 @@ See proposal.md for the motivation and specs/ for the behaviour.
   file.
 - The `.part` step costs nothing extra, since Save as writes a copy anyway (unlike idea 2 for Save).
 - The revision is checked as for Save (409, problem type `urn:siard-suite:archive-changed`), so an
-  initial Save as on a changed file does not silently merge. With `acceptChanged: true` the check is
+  initial Save as on a changed file does not silently merge. With `acceptChangedFile: true` the check is
   skipped and the changes are applied to the current content. The app sets the flag after the user
   continues in the explanation dialog, and directly when Save as is chosen in the conflict dialog,
   whose text already explains the merge.
 - The problem type tells a changed file apart from the other 409 (the target is another open
   archive).
 - After Save as the app works on the new file, as editors usually do.
+- Save as without changes copies the file unchanged, so a SIARD 2.1 copy stays 2.1: siard-api writes
+  the metadata, and with it the 2.2 upgrade, only when a value changed. The app offers Save as only
+  while the draft has changes; the copy of an edited 2.1 archive becomes 2.2, while the original
+  stays 2.1, so it needs no upgrade warning.
 
 ### D7 Which archives are editable
 

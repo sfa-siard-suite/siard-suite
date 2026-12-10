@@ -467,6 +467,27 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RowDto"
+    SaveAsRequest:
+      description: A Save as request
+      type: object
+      required:
+      - path
+      - revision
+      - changes
+      properties:
+        path:
+          type: string
+          description: Absolute path of the new file
+        revision:
+          type: string
+          description: The archive's revision the changes were made on
+        acceptChangedFile:
+          type: boolean
+          description: Write even if the archive file changed on disk since revision
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChangeDto"
     SaveConnectionRequest:
       type: object
       properties:
@@ -752,6 +773,64 @@ paths:
           description: Too many open archives
       tags:
       - Archive Files Resource
+  /api/archive-files/{archiveId}/save-as:
+    post:
+      summary: Write an open archive with metadata changes to a new file and open
+        that file instead
+      parameters:
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveAsRequest"
+        required: true
+      responses:
+        "201":
+          description: Written and opened; the source archive is closed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenedArchive"
+        "400":
+          description: "Malformed request, relative path or a folder"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: No such archive
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: "Type urn:siard-suite:archive-changed: the file changed and\
+            \ acceptChangedFile is not set; type urn:siard-suite:target-open: the\
+            \ target is another open archive"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: "SIARD 1.0, an invalid change, the archive's own file as the\
+            \ target, or cause read-only"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: "Writing or opening the copy failed, with a cause"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      tags:
+      - Save As Resource
   /api/archives/{archiveId}:
     parameters:
     - name: archiveId

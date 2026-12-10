@@ -16,8 +16,10 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.time.Clock;
 import java.time.Duration;
@@ -67,10 +69,15 @@ public class ArchiveRegistry {
         }
     }
 
+    /** Problem type of a Save as whose target is another open archive. */
+    public static final String TARGET_OPEN = "urn:siard-suite:target-open";
+
     private final Map<ArchiveId, Entry> entries = new ConcurrentHashMap<>();
     // registrations counted against the limits while their archive is being opened
     private final Map<ArchiveScope, Integer> pending = new ConcurrentHashMap<>();
     private final AtomicLong recordsRead = new AtomicLong();
+    // saves (Save and Save as) that have not ended; guarded by this registry's monitor (design D14)
+    private int runningSaves;
 
     @Inject
     Clock clock;
@@ -180,7 +187,13 @@ public class ArchiveRegistry {
      */
     public String saveMetadata(ArchiveScope scope, ArchiveId id, String revision, List<ChangeDto> changes) {
         Entry entry = find(scope, id);
-        lock(entry);
+        saveStarted();
+        try {
+            lock(entry);
+        } catch (ProblemException e) {
+            saveEnded();
+            throw e;
+        }
         try {
             if (entries.get(id) != entry) {
                 throw notFound();
@@ -198,6 +211,72 @@ public class ArchiveRegistry {
             return write(entry, changes);
         } finally {
             entry.lock.release();
+            saveEnded();
+        }
+    }
+
+    /**
+     * Writes the archive with metadata changes to {@code target} and opens the target in the archive's place
+     * (design D6 of the change edit-archive-metadata). The archive file is only read. The copy is written as
+     * {@code <target>.part} and renamed to {@code target} when complete, so an existing target keeps its bytes until
+     * then and after a failure. The target replaces the archive in the registry, so it is not counted against the
+     * limits; the archive is closed only once the target is open, and stays open on any failure.
+     *
+     * @param acceptChangedFile whether to write even if the archive file changed on disk since {@code revision}
+     * @return the target's archive id
+     * @throws ProblemException 404 if there is no such archive in the scope; 422 for a SIARD 1.0 archive, an
+     *                          invalid change, or the archive's own file as the target; 409 if the target is another
+     *                          open archive, or with the type {@code archive-changed} if the file changed since
+     *                          {@code revision}; 422 or 500 with a cause if writing or opening the target failed
+     */
+    public ArchiveId saveAs(ArchiveScope scope, ArchiveId id, String revision, boolean acceptChangedFile,
+                            List<ChangeDto> changes, Path target) {
+        Entry entry = find(scope, id);
+        saveStarted();
+        try {
+            lock(entry);
+        } catch (ProblemException e) {
+            saveEnded();
+            throw e;
+        }
+        try {
+            if (entries.get(id) != entry) {
+                throw notFound();
+            }
+            entry.lastUsed = clock.instant();
+            if (!formatEditable(entry.archive)) {
+                throw new ProblemException(422, "A SIARD 1.0 archive cannot be edited");
+            }
+            MetadataEdits.validate(entry.archive, changes);
+            checkTarget(entry, target);
+            if (!acceptChangedFile) {
+                checkUnchanged(entry, revision);
+            }
+            writeCopy(entry.file, target, changes);
+            return replace(entry, target);
+        } finally {
+            entry.lock.release();
+            saveEnded();
+        }
+    }
+
+    /** Number of saves (Save and Save as) that have not ended (design D14 of edit-archive-metadata). */
+    public synchronized int runningSaves() {
+        return runningSaves;
+    }
+
+    private synchronized void saveStarted() {
+        runningSaves++;
+    }
+
+    private synchronized void saveEnded() {
+        runningSaves--;
+        notifyAll();
+    }
+
+    private synchronized void awaitSavesEnded() throws InterruptedException {
+        while (runningSaves > 0) {
+            wait();
         }
     }
 
@@ -223,6 +302,104 @@ public class ArchiveRegistry {
             throw new ProblemException(409, SaveFailures.ARCHIVE_CHANGED,
                     "The archive file changed since it was loaded", null);
         }
+    }
+
+    /**
+     * The target must not be a file an archive is open from: the archive's own file is a 422, another open archive
+     * a 409. {@code isSameFile} follows the file system's own rules, such as case-insensitive names on Windows and
+     * usually on macOS; a target that does not exist yet cannot be an open archive.
+     */
+    private void checkTarget(Entry source, Path target) {
+        if (!Files.exists(target)) {
+            return;
+        }
+        if (sameFile(source.file, target)) {
+            throw new ProblemException(422, "The target is the archive's own file; use Save");
+        }
+        for (Entry other : entries.values()) {
+            if (sameFile(other.file, target)) {
+                throw new ProblemException(409, TARGET_OPEN, "The target file is open in SIARD Suite", null);
+            }
+        }
+    }
+
+    private static boolean sameFile(Path a, Path b) {
+        try {
+            return Files.isSameFile(a, b);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Copies {@code source} to {@code <target>.part}, writes the changes into it, checks that it opens as an archive
+     * and only then renames it to {@code target} (replacing a file there, in one step where the file system allows
+     * it). On failure the part file is deleted, so an existing target keeps its bytes.
+     */
+    private void writeCopy(Path source, Path target, List<ChangeDto> changes) {
+        Path part = target.resolveSibling(target.getFileName() + ".part");
+        try {
+            Files.copy(source, part, StandardCopyOption.REPLACE_EXISTING);
+            writer.write(part, changes);
+            checkOpens(part);
+            try {
+                Files.move(part, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Saving a copy of an archive failed", e);
+            // classified before the part file is deleted, so its size and folder can still be checked
+            ProblemException failure = SaveFailures.failed(Files.exists(part) ? part : target, e, Phase.WRITING);
+            try {
+                Files.deleteIfExists(part);
+            } catch (IOException deleteFailure) {
+                LOG.warn("The incomplete copy could not be deleted", deleteFailure);
+            }
+            throw failure;
+        }
+    }
+
+    /** Opens the file read-only and closes it again; fails if it is not a readable archive. */
+    private static void checkOpens(Path file) throws IOException {
+        Archive archive = ArchiveImpl.newInstance();
+        archive.openReadOnly(file.toFile());
+        archive.close();
+    }
+
+    /**
+     * Opens {@code target} read-only in {@code source}'s place: a new entry of the same scope, which does not count
+     * against the limits because the source leaves at the same time. If opening fails, the source stays open.
+     */
+    private ArchiveId replace(Entry source, Path target) {
+        Archive archive = ArchiveImpl.newInstance();
+        String revision;
+        try {
+            archive.openReadOnly(target.toFile());
+            revision = revision(target);
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("The saved copy could not be opened", e);
+            try {
+                archive.close();
+            } catch (IOException | RuntimeException closeFailure) {
+                // it was not opened
+            }
+            throw SaveFailures.failed(target, e, Phase.WRITING);
+        }
+        ArchiveId id = ArchiveId.random();
+        synchronized (this) {
+            entries.put(id, new Entry(id, source.scope, target, archive, revision, source.onRelease, clock.instant(),
+                    recordsRead));
+            entries.remove(source.id, source);
+        }
+        // the target's entry took over onRelease, so only the archive itself is closed here
+        try {
+            source.cursors.closeAll();
+            source.archive.close();
+        } catch (IOException | RuntimeException e) {
+            LOG.warn("Archive {} could not be closed cleanly", source.id, e);
+        }
+        return id;
     }
 
     /**
@@ -292,11 +469,16 @@ public class ArchiveRegistry {
     }
 
     /**
-     * Closes every open archive. Waits at most {@code lock-timeout} per archive for a running
-     * request; an archive still locked after that is closed anyway (design D3), so a lock that was
-     * never released cannot keep shutdown from completing.
+     * Closes every open archive. First waits until no save runs (design D14 of edit-archive-metadata), then at
+     * most {@code lock-timeout} per archive for a running request; an archive still locked after that is closed
+     * anyway (design D3), so a lock that was never released cannot keep shutdown from completing.
      */
     public void closeAll() {
+        try {
+            awaitSavesEnded();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
         for (Entry entry : List.copyOf(entries.values())) {
             boolean locked = false;
             try {

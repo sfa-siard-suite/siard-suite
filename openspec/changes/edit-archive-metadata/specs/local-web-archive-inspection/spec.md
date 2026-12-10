@@ -65,7 +65,7 @@ Choosing a `.siard` file in the chooser started from the `/open` page, or select
 
 ### Requirement: Save as writes a new archive file
 
-`POST /api/archives/{archiveId}/save-as` with `{"path": <absolute path>, "revision", "changes": [...]}` SHALL copy the current archive file to `path` with the suffix `.part`, write the changes into the copy, rename it to `path`, register the copy, add it to the recent files and answer 201 with its `archiveId`. The original file SHALL only be read; its archive SHALL be closed. The changes are checked as for Save.
+`POST /api/archive-files/{archiveId}/save-as` with `{"path": <absolute path>, "revision", "changes": [...]}` SHALL copy the current archive file to `path` with the suffix `.part`, write the changes into the copy, rename it to `path`, open the copy in the original archive's place, add it to the recent files and answer 201 with its `archiveId`. The original file SHALL only be read; its archive SHALL be closed once the copy is open. The changes are checked as for Save.
 
 #### Scenario: Save as a new file
 - **GIVEN** a valid local session and an opened copy of `sample.siard` at `a.siard`, with a changed database description
@@ -78,6 +78,11 @@ Choosing a `.siard` file in the chooser started from the `/open` page, or select
 - **WHEN** a save-as request to `b.siard` is running, and when it fails after the copy has started
 - **THEN** while it runs, `b.siard.part` exists and `b.siard` still has its old bytes
 - **AND** after the failure, `b.siard.part` does not exist and `b.siard` still has its old bytes
+
+#### Scenario: Copy that cannot be opened
+- **GIVEN** an opened archive at `a.siard` with a change
+- **WHEN** a save-as request writes `b.siard`, which then cannot be opened as an archive
+- **THEN** the agent answers 500 with a cause and `a.siard`'s archive stays open
 
 #### Scenario: Unusable target
 - **GIVEN** an opened archive at `a.siard` and another opened archive at `c.siard`
@@ -97,18 +102,18 @@ Choosing a `.siard` file in the chooser started from the `/open` page, or select
 
 ### Requirement: Save as tells when the file changed meanwhile
 
-When the archive file changed since `revision`, save-as SHALL answer 409 with the problem type `urn:siard-suite:archive-changed` and write nothing, unless the request sets `"acceptChanged": true`. The app SHALL then explain that the new file is made from the current content with the user's changes applied, and offer Cancel, Discard and reload, and Continue. Save as chosen in the conflict dialog SHALL set `acceptChanged` directly.
+When the archive file changed since `revision`, save-as SHALL answer 409 with the problem type `urn:siard-suite:archive-changed` and write nothing, unless the request sets `"acceptChangedFile": true`. The app SHALL then explain that the new file is made from the current content with the user's changes applied, and offer Cancel, Discard and reload, and Continue. Save as chosen in the conflict dialog SHALL set `acceptChangedFile` directly.
 
 #### Scenario: Continue after the explanation
 - **GIVEN** tab A saved a change of the database description, and tab B has a changed table description and its old `revision`
 - **WHEN** the user activates Save as in tab B, chooses `b.siard`, and then activates Continue in the explanation dialog
 - **THEN** the first request is answered 409 with the problem type `urn:siard-suite:archive-changed` and `b.siard` does not exist
-- **AND** the second request sets `acceptChanged` and is answered 201, and `b.siard` holds A's database description and B's table description
+- **AND** the second request sets `acceptChangedFile` and is answered 201, and `b.siard` holds A's database description and B's table description
 
 #### Scenario: From the conflict dialog, and cancel
 - **GIVEN** tab B shows the conflict dialog after a refused Save
 - **WHEN** the user activates Save as and chooses `b.siard`, or in another run cancels the explanation dialog of an initial Save as
-- **THEN** the first case sends one save-as request with `acceptChanged` true and shows no explanation dialog
+- **THEN** the first case sends one save-as request with `acceptChangedFile` true and shows no explanation dialog
 - **AND** in the second case no file is written and the draft is unchanged
 
 #### Scenario: Unchanged file needs no explanation, and a lost session

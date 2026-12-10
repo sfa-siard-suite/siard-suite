@@ -91,11 +91,15 @@ public class ArchiveFilesResource {
         } catch (IOException e) {
             throw new ProblemException(422, NOT_AN_ARCHIVE);
         }
-        openedFiles.put(file, id);
         return created(file, id);
     }
 
-    private Response created(Path file, ArchiveId id) {
+    /**
+     * Remembers {@code id} as the archive opened from {@code file}, records the file as recent and answers 201;
+     * also for the target of a Save as, which is opened in the source's place.
+     */
+    Response created(Path file, ArchiveId id) {
+        openedFiles.put(file, id);
         try {
             recentFiles.record(file);
         } catch (RecentFileStoreException e) {
