@@ -100,6 +100,20 @@ class PostgresPreviewTest {
     }
 
     @Test
+    void readyPreviewHoldsNoTableLock() throws Exception {
+        awaitReady();
+        assertEquals(1, previewConnections());
+
+        try (Connection connection = adminConnection();
+             Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery("SELECT count(*) FROM pg_locks"
+                     + " WHERE relation = 'public.customer'::regclass AND pid <> pg_backend_pid()")) {
+            result.next();
+            assertEquals(0, result.getInt(1), "the preview's row count still locks the table");
+        }
+    }
+
+    @Test
     void wrongPassword() throws Exception {
         String wrong = "S3cret-preview!";
         LogCapture log = new LogCapture();

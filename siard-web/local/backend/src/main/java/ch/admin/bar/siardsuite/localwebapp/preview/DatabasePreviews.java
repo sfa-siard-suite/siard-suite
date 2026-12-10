@@ -31,7 +31,7 @@ public class DatabasePreviews {
     private final ExecutorService jobs = Executors.newVirtualThreadPerTaskExecutor();
 
     @Inject
-    PreviewLoader loader;
+    JdbcPreviewLoader loader;
 
     @Inject
     ArchiveRegistry registry;
@@ -92,7 +92,7 @@ public class DatabasePreviews {
     }
 
     private void run(Preview preview, DbmsConnectionData database, ArchiveScope scope) {
-        PreviewLoader.Loaded loaded;
+        JdbcPreviewLoader.Loaded loaded;
         try {
             loaded = loader.load(database, preview, preview::connected);
         } catch (Exception | Error e) {
