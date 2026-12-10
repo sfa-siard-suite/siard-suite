@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -8,6 +8,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { ArchiveBrowser } from "@siard-web/shared";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
 import type { components } from "../api/schema";
+import { FORM_MAX_WIDTH } from "../wizard/archiveSteps";
 import { useStepExit } from "../wizard/WizardActionsContext";
 import { asConnectionFormState, connectionPath } from "./connectionFormState";
 
@@ -75,32 +76,47 @@ export default function DatabasePreviewView() {
   }, [close, navigate, formState]);
   useStepExit({ onBack: back, onCancel: close });
 
-  switch (shown.state) {
-    case "loading":
-      return (
-        <Box sx={{ display: "grid", gap: 1 }}>
-          <Typography>{t("databasePreview.loading")}</Typography>
-          <LinearProgress
-            variant="determinate"
-            value={shown.percent}
-            aria-label={t("databasePreview.progress")}
-          />
-        </Box>
-      );
-    case "failed":
-      return (
-        <Alert severity="error">
-          {t(`databasePreview.problem.${shown.problem}`)}
-        </Alert>
-      );
-    case "session":
-      return <Alert severity="warning">{t("session.missing")}</Alert>;
-    case "ready":
-      return <PreviewBrowser archiveId={shown.archiveId} />;
-    default:
-      // cancelled elsewhere, closed or unknown
-      return <Alert severity="warning">{t("databasePreview.gone")}</Alert>;
+  if (shown.state === "ready") {
+    // only the archive browser uses the step's whole width
+    return <PreviewBrowser archiveId={shown.archiveId} />;
   }
+  return <FormWidth>{message(shown)}</FormWidth>;
+
+  function message(state: Exclude<Shown, { state: "ready" }>) {
+    switch (state.state) {
+      case "loading":
+        return (
+          <Box sx={{ display: "grid", gap: 1 }}>
+            <Typography>{t("databasePreview.loading")}</Typography>
+            <LinearProgress
+              variant="determinate"
+              value={state.percent}
+              aria-label={t("databasePreview.progress")}
+            />
+          </Box>
+        );
+      case "failed":
+        return (
+          <Alert severity="error">
+            {t(`databasePreview.problem.${state.problem}`)}
+          </Alert>
+        );
+      case "session":
+        return <Alert severity="warning">{t("session.missing")}</Alert>;
+      default:
+        // cancelled elsewhere, closed or unknown
+        return <Alert severity="warning">{t("databasePreview.gone")}</Alert>;
+    }
+  }
+}
+
+/** The connection form's centered width, for everything on this step but the browser. */
+function FormWidth({ children }: { children: ReactNode }) {
+  return (
+    <Box sx={{ width: "100%", maxWidth: FORM_MAX_WIDTH, mx: "auto" }}>
+      {children}
+    </Box>
+  );
 }
 
 function PreviewBrowser({ archiveId }: { archiveId: string }) {
@@ -114,10 +130,18 @@ function PreviewBrowser({ archiveId }: { archiveId: string }) {
   // a thrown ApiError, which the generated error type does not know
   const error: unknown = archive.error;
   if (sessionLost || isUnauthorized(error)) {
-    return <Alert severity="warning">{t("session.missing")}</Alert>;
+    return (
+      <FormWidth>
+        <Alert severity="warning">{t("session.missing")}</Alert>
+      </FormWidth>
+    );
   }
   if (error instanceof ApiError && error.status === 404) {
-    return <Alert severity="warning">{t("databasePreview.gone")}</Alert>;
+    return (
+      <FormWidth>
+        <Alert severity="warning">{t("databasePreview.gone")}</Alert>
+      </FormWidth>
+    );
   }
   return (
     <ArchiveBrowser

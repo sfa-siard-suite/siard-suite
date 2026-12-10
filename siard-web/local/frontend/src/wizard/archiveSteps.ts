@@ -4,6 +4,9 @@ export const archiveSteps = [
   { path: "/archive/preview", titleKey: "archiveWizard.preview" },
 ] as const;
 
+/** Content width of the form steps, and of the preview step's messages. */
+export const FORM_MAX_WIDTH = 960;
+
 export function resolveArchiveStep(pathname: string): number {
   return archiveSteps.reduce<number>((active, step, index) => {
     const matches =

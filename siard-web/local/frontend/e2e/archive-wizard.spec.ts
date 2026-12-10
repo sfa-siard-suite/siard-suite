@@ -295,9 +295,9 @@ for (const width of [1280, 360]) {
   });
 }
 
-// The preview step uses the whole window width for the archive browser, unlike the form steps
-// (above): with a faked stream that stays loading, its progress bar spans the page.
-test("preview step uses the whole width at 1600px", async ({ browser }) => {
+// The preview step gives only its archive browser the whole window width: with a faked stream
+// that stays loading, the progress bar keeps the form steps' centered 960 px width (above).
+test("preview progress keeps the form width at 1600px", async ({ browser }) => {
   const agent = await startAgent(10);
   const context = await browser.newContext({
     locale: "en",
@@ -320,8 +320,15 @@ test("preview step uses the whole width at 1600px", async ({ browser }) => {
       name: en.databasePreview.progress,
     });
     await expect(progress).toHaveAttribute("aria-valuenow", "40");
-    // only the page container's side padding is left
-    expect((await progress.boundingBox())!.width).toBeGreaterThan(1500);
+    const box = (await progress.boundingBox())!;
+    expect(Math.abs(box.width - 960)).toBeLessThanOrEqual(1);
+    // centered like the form steps; clientWidth leaves out a scrollbar
+    const pageWidth = await page
+      .locator("html")
+      .evaluate((element) => element.clientWidth);
+    expect(Math.abs(box.x + box.width / 2 - pageWidth / 2)).toBeLessThanOrEqual(
+      1,
+    );
   } finally {
     await context.close();
     agent.stop();
