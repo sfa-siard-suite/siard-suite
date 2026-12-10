@@ -15,11 +15,22 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.function.Consumer;
 
-/** Loads the structure as the desktop's preview does: metadata only, views not as tables. */
+/**
+ * Connects to a database and writes its structure, without table data, to a new archive file, as
+ * the desktop's preview does: metadata only, views not as tables.
+ */
 @ApplicationScoped
-public class JdbcPreviewLoader implements PreviewLoader {
+public class JdbcPreviewLoader {
 
-    @Override
+    /** The closed archive file and the still open connection. */
+    public record Loaded(Path file, Connection connection) {
+    }
+
+    /**
+     * @param connected called with the open connection before the structure is loaded, so a cancel
+     *                  can close it while a query runs
+     * @return the closed archive file and the still open connection; on failure both are released
+     */
     public Loaded load(DbmsConnectionData database, Progress progress, Consumer<Connection> connected)
             throws Exception {
         Class.forName(database.dbms().driverClassName());
@@ -49,6 +60,8 @@ public class JdbcPreviewLoader implements PreviewLoader {
                 throw e;
             }
             archive.close();
+            // ends the metadata transaction: its row counts lock every table until it ends
+            connection.rollback();
             return new Loaded(file, connection);
         } catch (Exception | Error e) {
             Releases.close(connection);
