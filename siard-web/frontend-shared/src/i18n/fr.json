@@ -400,5 +400,8 @@
     "remove": "Retirer {{name}} de la liste",
     "removeError": "L'entrée n'a pas pu être retirée de la liste.",
     "home": "Accueil"
+  },
+  "remoteStart": {
+    "openArchive": "Ouvrir une archive SIARD"
   }
 }
