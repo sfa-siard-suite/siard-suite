@@ -61,11 +61,11 @@
   - the tab-close and reload warning.
 
   Report the results. Not marked done without the user's report.
-- [ ] 7.3 Add a step "Backend tests (core, local app)" to the "Local web app" job in `.github/workflows/ci.yml` that runs `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test` when `runner.os != 'Linux'` (Linux already runs them through `:siard-web:check`). Check first that these tasks do not trigger the frontend's lint or Prettier checks, which fail on a Windows checkout with CRLF line endings. Verify with `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test` on Linux and by the CI run of 7.4.
-- [ ] 7.4 User step: open a draft pull request of this branch to `main` (`gh pr create --draft --base main`); CI runs on it and on every further push. Check that the jobs "Local web app (windows-latest)" and "Local web app (macos-latest)" pass, including the new backend step with the Windows-only `in-use` test and the Playwright tests of this change. Report the result. Not marked done without the user's report.
+- [x] 7.3 Add a step "Backend tests (core, local app)" to the "Local web app" job in `.github/workflows/ci.yml` that runs `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test` when `runner.os != 'Linux'` (Linux already runs them through `:siard-web:check`). Check first that these tasks do not trigger the frontend's lint or Prettier checks, which fail on a Windows checkout with CRLF line endings. Verify with `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test` on Linux and by the CI run of 7.4.
+- [x] 7.4 User step: open a draft pull request of this branch to `main` (`gh pr create --draft --base main`); CI runs on it and on every further push. Check that the jobs "Local web app (windows-latest)" and "Local web app (macos-latest)" pass, including the new backend step with the Windows-only `in-use` test and the Playwright tests of this change. Report the result. Not marked done without the user's report.
 - [x] 7.5 Run the openspec-verify-change skill on this change and fix any CRITICAL issue it reports.
 
 ## Workflow follow-up
 
-- Create the required follow-up change for converting SIARD 1.0 on Save as (design.md, follow-up 1).
+- Done: create Ticket for the required follow-up change for converting SIARD 1.0 on Save as (design.md, follow-up 1).
 - Archive this change after review.

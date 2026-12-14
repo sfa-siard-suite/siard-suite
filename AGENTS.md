@@ -67,6 +67,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 
 - `./gradlew :siard-web:check` does not run the Playwright tests. Layout and viewport scenarios (for example 360 px) need an e2e test in `siard-web/local/frontend/e2e/`; run `./gradlew :siard-web:local:e2eTest` separately, as its own command.
 - In the sandbox, Quarkus packaging (`openApiUpdate`, `e2eTest`) needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR`, because `/tmp` is read-only. The first `e2eTest` downloads its browser from `cdn.playwright.dev`.
+- CI also runs the backend tests on Windows, which refuses to delete a file that is open. A test closes every file, database and archive it opens before its temporary folder is removed, and never deletes or moves a file the app still holds open.
 
 ## Approach
 
