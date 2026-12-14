@@ -10,6 +10,7 @@ import io.restassured.path.json.JsonPath;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.DisabledOnOs;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
@@ -231,6 +232,8 @@ class SaveMetadataTest {
     // --- Save errors name their cause
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS,
+            disabledReason = "Windows refuses to delete a file that is open, and the registry holds the archive open")
     void missingFile() throws IOException {
         Path file = copy("sample.siard", folder);
         String archive = open(file);
@@ -265,7 +268,8 @@ class SaveMetadataTest {
         Path file = copy("sample.siard", folder);
         String archive = open(file);
         String revision = revision(archive);
-        Files.delete(file);
+        // with a session the save would fail with the cause read-only; without one nothing of it may show
+        assertTrue(file.toFile().setWritable(false), "the test needs a read-only file");
 
         given().contentType("application/json").body(body(revision, change("", "description", "x")))
                 .post(archive + "/metadata").then().statusCode(401)
