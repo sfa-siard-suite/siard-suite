@@ -296,7 +296,8 @@ for (const width of [1280, 360]) {
 }
 
 // The preview step gives only its archive browser the whole window width: with a faked stream
-// that stays loading, the progress bar keeps the form steps' centered 960 px width (above).
+// that stays loading, the progress bar keeps the form steps' centered 960 px width (above) and
+// the wizard frame the page width of the other steps.
 test("preview progress keeps the form width at 1600px", async ({ browser }) => {
   const agent = await startAgent(10);
   const context = await browser.newContext({
@@ -329,6 +330,9 @@ test("preview progress keeps the form width at 1600px", async ({ browser }) => {
     expect(Math.abs(box.x + box.width / 2 - pageWidth / 2)).toBeLessThanOrEqual(
       1,
     );
+    // the page's lg cap (1200 px with its padding), as on the connection step
+    const stepper = (await page.getByTestId("archive-stepper").boundingBox())!;
+    expect(stepper.width).toBeLessThanOrEqual(1200);
   } finally {
     await context.close();
     agent.stop();

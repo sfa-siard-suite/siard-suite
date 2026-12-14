@@ -1,4 +1,10 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -8,6 +14,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { ArchiveBrowser } from "@siard-web/shared";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
 import type { components } from "../api/schema";
+import { useWideContent } from "../wideContent";
 import { FORM_MAX_WIDTH } from "../wizard/archiveSteps";
 import { useStepExit } from "../wizard/WizardActionsContext";
 import { asConnectionFormState, connectionPath } from "./connectionFormState";
@@ -144,10 +151,16 @@ function PreviewBrowser({ archiveId }: { archiveId: string }) {
     );
   }
   return (
-    <ArchiveBrowser
+    <WideArchiveBrowser
       archiveId={archiveId}
       onUnauthorized={onUnauthorized}
       structureOnly
     />
   );
+}
+
+/** Only the browser itself widens the page; its messages keep the form width. */
+function WideArchiveBrowser(props: ComponentProps<typeof ArchiveBrowser>) {
+  useWideContent();
+  return <ArchiveBrowser {...props} />;
 }
