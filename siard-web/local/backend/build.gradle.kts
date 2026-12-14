@@ -78,10 +78,17 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+// a test picked by name (--tests, e.g. from an editor's gutter) runs even when it needs Docker
+val testsPickedByName = gradle.startParameter.taskRequests.any { request ->
+    request.args.any { it == "--tests" || it.startsWith("--tests=") }
+}
+
 tasks.test {
     useJUnitPlatform {
         // need Docker; run by databaseTest
-        excludeTags("database")
+        if (!testsPickedByName) {
+            excludeTags("database")
+        }
     }
     jvmArgs(siardJvmArgs)
     // the archive fixtures are read in place, never copied
