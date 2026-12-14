@@ -39,7 +39,7 @@ class PostgresPreviewTest {
 
     // the image siard-cmd's PostgreSQL tests use
     private static final PostgreSQLContainer<?> DATABASE =
-            new PostgreSQLContainer<>(DockerImageName.parse("postgres:13"));
+            new PostgreSQLContainer<>(DockerImageName.parse("postgres:18"));
 
     @Inject
     DatabasePreviews previews;
