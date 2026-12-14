@@ -81,6 +81,11 @@ jobs:
       - name: Check web modules (core, shared frontend, local and remote app)
         if: runner.os == 'Linux'
         run: ./gradlew :siard-web:check
+      # the backend tests hold platform-specific cases (e.g. a file in use on Windows); Linux runs them
+      # in the check above. They build the frontend but run no lint or Prettier check
+      - name: Backend tests (core, local app)
+        if: runner.os != 'Linux'
+        run: ./gradlew :siard-web:backend-core:test :siard-web:local:backend:test
       - name: Run Playwright browser tests (local app)
         run: ./gradlew :siard-web:local:e2eTest
       - name: Run Playwright browser tests (remote app)

@@ -19,7 +19,8 @@ const ARCHIVE_NOT_REOPENED = "urn:siard-suite:archive-not-reopened";
 /** The dialog the save flow shows (design D10, D13). */
 export type Dialog =
   | { kind: "overwrite" }
-  | { kind: "saving" }
+  /** `copy`: a Save as, which copies the whole archive file first. */
+  | { kind: "saving"; copy?: boolean }
   | { kind: "error"; error: unknown; target?: string }
   | { kind: "conflict" }
   | { kind: "explanation"; target: string };
@@ -61,11 +62,15 @@ export function SaveDialogs({
     return null;
   }
   const discardAndReload = (
-    <Button onClick={onDiscardAndReload}>
+    <Button variant="outlined" onClick={onDiscardAndReload}>
       {t("archive.edit.discardAndReload")}
     </Button>
   );
-  const cancel = <Button onClick={onCancel}>{t("archive.edit.cancel")}</Button>;
+  const cancel = (
+    <Button variant="outlined" onClick={onCancel}>
+      {t("archive.edit.cancel")}
+    </Button>
+  );
   switch (dialog.kind) {
     case "overwrite":
       return (
@@ -86,7 +91,9 @@ export function SaveDialogs({
           <DialogActions>
             {cancel}
             {canSaveAs && (
-              <Button onClick={onSaveAs}>{t("archive.edit.saveAs")}</Button>
+              <Button variant="outlined" onClick={onSaveAs}>
+                {t("archive.edit.saveAs")}
+              </Button>
             )}
             <Button variant="contained" onClick={onOverwrite}>
               {t("archive.edit.overwrite.confirm")}
@@ -100,6 +107,12 @@ export function SaveDialogs({
         <Dialog open aria-labelledby={titleId}>
           <DialogTitle id={titleId}>{t("archive.edit.saving")}</DialogTitle>
           <DialogContent>
+            {dialog.copy && (
+              // a large archive takes minutes: the user should not take the page for frozen and reload it
+              <DialogContentText>
+                {t("archive.edit.savingCopy")}
+              </DialogContentText>
+            )}
             <Stack sx={{ alignItems: "center", py: 1 }}>
               <CircularProgress aria-label={t("archive.edit.saving")} />
             </Stack>

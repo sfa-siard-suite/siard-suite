@@ -53,8 +53,8 @@
 
 ## 7. Integration and platforms
 
-- [ ] 7.1 Run `./gradlew :siard-web:check` and, as separate commands, `./gradlew :siard-web:local:e2eTest`, `:siard-api:test` and `:siard-suite-app:test`; all pass.
-- [ ] 7.2 User step: on Linux (Pop!_OS), start the local app from this branch (`./gradlew :siard-web:local:backend:quarkusDev`) and check on a copy of `sample.siard`:
+- [x] 7.1 Run `./gradlew :siard-web:check` and, as separate commands, `./gradlew :siard-web:local:e2eTest`, `:siard-api:test` and `:siard-suite-app:test`; all pass.
+- [x] 7.2 User step: on Linux (Pop!_OS), start the local app from this branch (`./gradlew :siard-web:local:backend:quarkusDev`) and check on a copy of `sample.siard`:
   - edit, Save (Overwrite) and Save as;
   - Save on a copy made read-only with `chmod a-w`, which keeps Save disabled with its tooltip; Save as works;
   - Close with changes and the leave dialog;
@@ -63,7 +63,7 @@
   Report the results. Not marked done without the user's report.
 - [ ] 7.3 Add a step "Backend tests (core, local app)" to the "Local web app" job in `.github/workflows/ci.yml` that runs `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test` when `runner.os != 'Linux'` (Linux already runs them through `:siard-web:check`). Check first that these tasks do not trigger the frontend's lint or Prettier checks, which fail on a Windows checkout with CRLF line endings. Verify with `./gradlew :siard-web:backend-core:test :siard-web:local:backend:test` on Linux and by the CI run of 7.4.
 - [ ] 7.4 User step: open a draft pull request of this branch to `main` (`gh pr create --draft --base main`); CI runs on it and on every further push. Check that the jobs "Local web app (windows-latest)" and "Local web app (macos-latest)" pass, including the new backend step with the Windows-only `in-use` test and the Playwright tests of this change. Report the result. Not marked done without the user's report.
-- [ ] 7.5 Run the openspec-verify-change skill on this change and fix any CRITICAL issue it reports.
+- [x] 7.5 Run the openspec-verify-change skill on this change and fix any CRITICAL issue it reports.
 
 ## Workflow follow-up
 

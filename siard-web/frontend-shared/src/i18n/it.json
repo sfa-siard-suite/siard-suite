@@ -290,6 +290,7 @@
       "cancel": "Annulla",
       "ok": "OK",
       "saving": "Salvataggio…",
+      "savingCopy": "Il salvataggio in un nuovo file copia l'intero archivio e può richiedere diversi minuti. Lasciare aperta questa finestra.",
       "discardAndReload": "Scarta e ricarica",
       "overwrite": {
         "title": "Sovrascrivere {{fileName}}?",

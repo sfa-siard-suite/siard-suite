@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
+import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -340,6 +341,11 @@ public class ArchiveRegistry {
         Path part = target.resolveSibling(target.getFileName() + ".part");
         try {
             Files.copy(source, part, StandardCopyOption.REPLACE_EXISTING);
+            // the copy keeps the source's permissions (POSIX mode, the Windows read-only attribute), but a read-only
+            // source is a reason to use Save as, so the new file must be writable
+            if (!part.toFile().setWritable(true, true)) {
+                throw new AccessDeniedException(part.toString(), null, "The copy could not be made writable");
+            }
             writer.write(part, changes);
             checkOpens(part);
             try {

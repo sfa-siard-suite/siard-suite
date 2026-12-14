@@ -290,6 +290,7 @@
       "cancel": "Abbrechen",
       "ok": "OK",
       "saving": "Speichern…",
+      "savingCopy": "Speichern unter einem neuen Namen kopiert das ganze Archiv und kann einige Minuten dauern. Lassen Sie dieses Fenster offen.",
       "discardAndReload": "Verwerfen und neu laden",
       "overwrite": {
         "title": "{{fileName}} überschreiben?",

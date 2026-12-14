@@ -273,9 +273,30 @@ describe("editable metadata fields", () => {
       await waitFor(() =>
         expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
       );
+      // keyboard focus shows the same tooltip
+      act(() => button.focus());
+      fireEvent.focus(button);
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        edit.fillMandatory,
+      );
+      expect(button).toHaveAccessibleDescription(edit.fillMandatory);
+      act(() => button.blur());
+      fireEvent.blur(button);
+      await waitFor(() =>
+        expect(screen.queryByRole("tooltip")).not.toBeInTheDocument(),
+      );
     }
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(posts(requests)).toEqual([]);
+
+    change(DB_NAME, "Filled again");
+
+    expect(screen.queryByText(edit.mandatory)).not.toBeInTheDocument();
+    for (const name of [edit.save, edit.saveAs]) {
+      expect(within(row()).getByRole("button", { name })).not.toHaveAttribute(
+        "aria-disabled",
+      );
+    }
   });
 
   it("shows a SIARD 1.0 archive read-only with a note", async () => {
@@ -284,6 +305,19 @@ describe("editable metadata fields", () => {
 
     expect(await screen.findByText(edit.siard10)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+  });
+
+  it("shows none of the editing fields as metadata", async () => {
+    editableArchive({ metadata: { revision: "rev-4711" } });
+    renderBrowser("");
+
+    await screen.findByText("Sample Database", { selector: "dd" });
+    for (const text of [/formatEditable/i, /fileWritable/i, /rev-4711/]) {
+      expect(screen.queryByText(text)).not.toBeInTheDocument();
+    }
+    expect(document.body).not.toHaveTextContent(
+      /rev-4711|formatEditable|fileWritable/i,
+    );
   });
 
   it("shows no input and no note without editing", async () => {
@@ -550,6 +584,7 @@ describe("Save", () => {
     );
 
     const saving = await screen.findByRole("dialog", { name: edit.saving });
+    expect(saving).not.toHaveTextContent(edit.savingCopy);
     fireEvent.keyDown(saving, { key: "Escape" });
     expect(screen.getByRole("dialog", { name: edit.saving })).toBeVisible();
 
@@ -707,6 +742,49 @@ describe("lost archive", () => {
     expect(requests).toHaveLength(count);
   });
 
+  it("lists the draft when the archive was closed elsewhere, without a save", async () => {
+    let open = true;
+    const requests = mockApi(async (path, query, sent) =>
+      !open && path === BASE
+        ? [404, { status: 404 }]
+        : archiveHandler({
+            tables: SAMPLE_TABLES,
+            views: SAMPLE_VIEWS,
+            types: SAMPLE_TYPES,
+            routines: SAMPLE_ROUTINES,
+          })(path, query, sent),
+    );
+    const { controls } = renderEditing();
+    await screen.findByRole("textbox", { name: DB_DESCRIPTION });
+    change(DB_DESCRIPTION, "db text");
+    // another tab closes the archive; this window gets the focus again
+    open = false;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    expect(await screen.findByText(edit.lost.notOpen)).toBeInTheDocument();
+    expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent(
+      `Sample Database > ${DB_DESCRIPTION}`,
+    );
+    expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent(
+      "db text",
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(controls.current?.lost).toBe("notOpen");
+    expect(row()).toBeEmptyDOMElement();
+    // the other reloads of the first focus may still be answered; only later requests count
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    const count = requests.length;
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(requests).toHaveLength(count);
+  });
+
   it("says the archive is no longer open after a 404", async () => {
     editableArchive({ onSave: () => [404, { status: 404 }] });
     renderEditing();
@@ -731,6 +809,39 @@ describe("lost archive", () => {
 });
 
 describe("Save as", () => {
+  it("shows Saving… with the copy hint until the answer, and nothing behind it can be used", async () => {
+    let answer: (id: string) => void = () => {};
+    const target = saveAsTarget(
+      () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    editableArchive();
+    renderEditing("", { saveAs: target });
+    await screen.findByRole("textbox", { name: DB_DESCRIPTION });
+    change(DB_DESCRIPTION, "new");
+
+    fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+
+    const saving = await screen.findByRole("dialog", { name: edit.saving });
+    expect(saving).toHaveTextContent(edit.savingCopy);
+    fireEvent.keyDown(saving, { key: "Escape" });
+    expect(screen.getByRole("dialog", { name: edit.saving })).toBeVisible();
+    // the modal dialog hides the fields and the button row from use
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: edit.save }),
+    ).not.toBeInTheDocument();
+
+    act(() => answer("a2"));
+
+    await waitFor(() => expect(target.onSaved).toHaveBeenCalledWith("a2"));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
   async function startSaveAs(saveAs: SaveAsTarget) {
     editableArchive();
     renderEditing("", { saveAs });

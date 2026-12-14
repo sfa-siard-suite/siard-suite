@@ -70,6 +70,7 @@ export interface DraftControls {
 export function ArchiveEditor({
   archiveId,
   enabled,
+  gone = false,
   mountPath,
   saveAs,
   renderActions,
@@ -78,6 +79,8 @@ export function ArchiveEditor({
   archiveId: string;
   /** The host enabled editing and the archive can be shown. */
   enabled: boolean;
+  /** A request of the archive was answered 404: it is no longer open. */
+  gone?: boolean;
   mountPath: string;
   saveAs?: SaveAsTarget;
   renderActions?: (actions: ReactNode, controls: DraftControls) => ReactNode;
@@ -86,24 +89,30 @@ export function ArchiveEditor({
   const queryClient = useQueryClient();
   // the browser's report function: a lost session replaces its content
   const report = useContext(ReportErrorContext);
+  const [lost, setLost] = useState<{ kind: Lost; changes: Change[] } | null>(
+    null,
+  );
+  // a lost archive is not requested again, also not when the window gets the focus (design D16)
   const archive = coreApi.useQuery(
     "get",
     "/api/archives/{archiveId}",
     { params: { path: { archiveId } } },
-    { enabled },
+    { enabled: enabled && !lost },
   );
-  useReportError(enabled ? archive.error : null);
+  useReportError(enabled && !lost ? archive.error : null);
   const [changes, setChanges] = useState<Map<string, Change>>(new Map());
   const [dialog, setDialog] = useState<Dialog | null>(null);
-  const [lost, setLost] = useState<{ kind: Lost; changes: Change[] } | null>(
-    null,
-  );
   // resolves the promise of the save the host started, once its dialogs end
   const [, setSettle] = useState<{
     resolve: (saved: boolean) => void;
   } | null>(null);
 
   const list = useMemo(() => [...changes.values()], [changes]);
+  // the archive was closed elsewhere while the draft has changes: list them for copying (design D16).
+  // Set while rendering, so the plain "no longer open" message never shows in between
+  if (gone && !lost && list.length > 0) {
+    setLost({ kind: "notOpen", changes: list });
+  }
   const editable = enabled && !lost && archive.data?.formatEditable === true;
 
   // a reload, e.g. when the tab gets the focus again, may bring a newer revision than the draft's values
@@ -227,7 +236,7 @@ export function ArchiveEditor({
       return;
     }
     const revision = baseRevision();
-    setDialog({ kind: "saving" });
+    setDialog({ kind: "saving", copy: true });
     let newId: string;
     try {
       newId = await saveAs.save(target, {

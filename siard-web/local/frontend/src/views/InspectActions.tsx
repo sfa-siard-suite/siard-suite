@@ -55,7 +55,7 @@ export default function InspectActions({
       proceed();
     }
   };
-  
+
   const saveAs = controls.saveAs;
 
   return (
@@ -89,10 +89,11 @@ export default function InspectActions({
           <DialogContentText>{t("inspect.leave.text")}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setLeaving(null)}>
+          <Button variant="outlined" onClick={() => setLeaving(null)}>
             {t("inspect.leave.stay")}
           </Button>
           <Button
+            variant="outlined"
             onClick={() => {
               const proceed = leaving;
               setLeaving(null);
@@ -103,7 +104,10 @@ export default function InspectActions({
             {t("archive.edit.discard")}
           </Button>
           {saveAs && (
-            <Button onClick={() => void saveAndLeave(saveAs)}>
+            <Button
+              variant="outlined"
+              onClick={() => void saveAndLeave(saveAs)}
+            >
               {t("archive.edit.saveAs")}
             </Button>
           )}

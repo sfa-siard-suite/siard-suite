@@ -283,6 +283,10 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
 - While a Save or Save as request runs, a "Saving…" dialog with an indeterminate progress indicator
   blocks the page. It cannot be closed and has no cancel, because Save as of a large archive copies the
   whole file and can take minutes. Cancelling a half-written copy is left out of this change.
+- For Save as the dialog also says that the whole archive is copied, that this can take several
+  minutes and that the window should stay open. A user who takes the page for frozen and reloads it
+  gets a misleading load error after up to 30 seconds, since the save holds the archive's lock, and
+  later "no longer open" without being told where the copy went (follow-ups 7 and 8).
 
 ### D14 The agent finishes running saves before exiting
 
@@ -323,8 +327,15 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
   | Case | Message |
   |---|---|
   | Save, could not be reopened | Saving failed and the file may be damaged; open a backup or copy of the archive and enter the changes again |
-  | 404, Save or Save as | The archive is no longer open; open it again and enter the changes |
+  | 404, Save or Save as, or any archive request while the draft has changes | The archive is no longer open; open it again and enter the changes |
 
+- The same view follows when any other request of the archive answers 404 while the draft has changes,
+  for example when the window gets the focus again after another tab closed the archive. Without it,
+  the "no longer open" message replaced the page and the unsaved texts were gone without notice. There
+  is no error dialog in this case, since the user did not start anything. Without changes, the plain
+  message stays.
+- The local app's archive page shows its own "no longer open" message (with the link back to the start
+  page) only for an archive it could never load; once loaded, a 404 is left to the views.
 - A Save as that fails otherwise keeps the source archive open (D6 closes the source only after the
   target is registered), so it ends in the normal error dialog with the draft intact.
 - The bottom row shows only Close, without the leave dialog, since nothing can be saved anymore. The
@@ -336,12 +347,15 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
 
 | Topic | Desktop | Web app | Reason |
 |---|---|---|---|
-| Unsaved changes | Apply/Discard per page; dialog on every page change; applied changes written into the file in place by Home, without asking | One draft per archive; dialog only when leaving; Save asks before overwriting | Fewer dialogs; no unasked overwrite |
+| Unsaved changes | Apply/Discard per page; dialog on every page change; Home drops unapplied changes and writes applied ones into the file in place, both without asking | One draft per archive; dialog only when leaving; Save asks before overwriting | Fewer dialogs; no unasked overwrite |
 | Save as | Not offered in the archive browser | Save as to a new file | The original file stays untouched |
 | SIARD 1.0 | Editable; saving produces a file with 2.2 metadata and 1.0 tables | Read-only | Avoid invalid files until follow-up 1 |
 | SIARD 2.1 | Upgraded to 2.2 on save without asking | Upgrade named in the overwrite dialog | The user decides |
 | Changed fields | Not marked, not counted | Accent border and dot, also in the tree; number of changed fields in the button row | Changes are visible across pages |
 | Concurrent saves | Last save wins | 409 with Cancel / Discard and reload / Save as | No silently lost edits |
+| Disabled Save | No disabled save; an empty mandatory field shows its error only after Apply | Save and Save as disabled with the reason as a tooltip on hover and keyboard focus | The user sees why before trying |
+| Saving indicator | No Save as; saving with Home shows no indicator | "Saving…" dialog until Save or Save as ends; Save as copies the whole file | The app is visibly still working |
+| Save errors | General "Unexpected error" dialog | Error dialog naming the cause; damage warning and list of unsaved changes | The user can fix the cause and keeps the texts |
 | View's original query, routine's source | Offered as editable, but saving fails with the generic field error, because siard-api refuses them in an existing archive | Read-only | Bug fix: the desktop offers an edit it cannot save |
 
 ## Risks / Trade-offs
@@ -408,3 +422,10 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
    - After the limit, the agent logs that the save was cut off and exits.
    - Issue: an in-place Save cut off this way can damage the file, as a hard stop does; a Save as only
      leaves its `.part` file.
+7. **Idea:** answer an archive request during a running save at once with 503 and its own problem type
+   (e.g. `urn:siard-suite:archive-saving`) instead of waiting up to the lock timeout, and show "This
+   archive is being saved. Reload the page when saving has ended." Changes the registry, the API
+   description and the browse views' messages.
+8. **Idea:** after a Save as, the agent remembers that the source's archive id was replaced by the copy;
+   a later request for the old id says "saved as `b.siard`" with a way to open it, instead of "no
+   longer open".

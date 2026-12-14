@@ -24,7 +24,7 @@ The structure tree of the shared browse views SHALL start with the archive's dat
 - **THEN** the LOB folder and description labels are shown with an empty value and no text `null` appears
 
 #### Scenario: Archive no longer open
-- **GIVEN** the metadata view is shown
+- **GIVEN** the metadata view is shown without unsaved changes (with changes, see "A lost archive keeps the unsaved changes readable" in `archive-metadata-editing`)
 - **WHEN** the metadata request is answered 404
 - **THEN** the views show the message that the archive is not or no longer open
 - **AND** no metadata value remains visible

@@ -290,6 +290,7 @@
       "cancel": "Annuler",
       "ok": "OK",
       "saving": "Enregistrement…",
+      "savingCopy": "L'enregistrement dans un nouveau fichier copie toute l'archive et peut prendre plusieurs minutes. Laissez cette fenêtre ouverte.",
       "discardAndReload": "Annuler et recharger",
       "overwrite": {
         "title": "Écraser {{fileName}} ?",

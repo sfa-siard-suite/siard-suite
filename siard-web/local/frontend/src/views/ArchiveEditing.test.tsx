@@ -1,4 +1,11 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { beforeEach, expect, test } from "vitest";
 import { i18n } from "@siard-web/shared";
 import en from "@siard-web/shared/i18n/en.json";
@@ -414,12 +421,101 @@ test("Close leaves the lost-archive view without the leave dialog", async () => 
   );
   expect(await screen.findByText(edit.lost.damaged)).toBeInTheDocument();
   expect(unloadCancelled()).toBe(false);
+  // coming back to the window, e.g. after copying a text, requests nothing and keeps the list
+  const count = requests.length;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(requests).toHaveLength(count);
+  expect(screen.getByText(edit.lost.damaged)).toBeInTheDocument();
 
   fireEvent.click(
     within(row()).getByRole("button", { name: en.inspect.close }),
   );
 
   await expectStartPage();
+  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+});
+
+test("a lost archive's list needs no session, and Close leaves on a 401", async () => {
+  let session = true;
+  const requests = stubRoutes({
+    "GET /api/archives/a1": () =>
+      session ? [200, archive("old")] : [401, { status: 401 }],
+    // the save damages the file, and the session ends meanwhile
+    "POST /api/archives/a1/metadata": () => {
+      session = false;
+      return [
+        500,
+        {
+          status: 500,
+          type: "urn:siard-suite:archive-not-reopened",
+          cause: "disk-full",
+        },
+      ];
+    },
+    "DELETE /api/archives/a1": [401, { status: 401 }],
+  });
+  await changeDescription();
+  fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+  fireEvent.click(screen.getByRole("button", { name: edit.overwrite.confirm }));
+  fireEvent.click(
+    within(
+      await screen.findByRole("dialog", { name: edit.error.title }),
+    ).getByRole("button", { name: edit.ok }),
+  );
+  await screen.findByText(edit.lost.damaged);
+  const count = requests.length;
+
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  expect(requests).toHaveLength(count);
+  expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent("mine");
+  expect(screen.queryByText(en.session.missing)).toBeNull();
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+
+  await expectStartPage();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  for (const request of requests) {
+    expect(request.url.search).not.toContain("token");
+  }
+});
+
+test("an archive closed in another tab shows the unsaved changes as a list, and Close leaves without asking", async () => {
+  let open = true;
+  const requests = stubRoutes({
+    "GET /api/archives/a1": () =>
+      open ? [200, archive("old")] : [404, { status: 404 }],
+    "DELETE /api/archives/a1": [404, { status: 404 }],
+  });
+  await changeDescription();
+  // tab A closed the archive; this tab gets the focus again
+  open = false;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+
+  expect(await screen.findByText(edit.lost.notOpen)).toBeInTheDocument();
+  expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent("mine");
+  expect(unloadCancelled()).toBe(false);
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+
+  await expectStartPage();
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(deleted(requests)).toEqual(["/api/archives/a1"]);
 });
 
@@ -438,14 +534,19 @@ test("the tab warns before closing only while there are changes", async () => {
   await waitFor(() => expect(unloadCancelled()).toBe(false));
 });
 
-test("the tab does not warn once a request was answered 401", async () => {
+test("after a 401 the tab does not warn and the draft is no longer shown", async () => {
   let session = true;
-  stubRoutes({
+  const requests = stubRoutes({
     "GET /api/archives/a1": () =>
       session ? [200, archive("old")] : [401, { status: 401 }],
     "GET /api/archives/a1/schemas/0": [401, { status: 401 }],
   });
   await changeDescription();
+  fireEvent.change(
+    screen.getByRole("textbox", { name: en.archive.metadata.archiver }),
+    { target: { value: "someone" } },
+  );
+  expect(row()).toHaveTextContent("Changed fields: 2");
   expect(unloadCancelled()).toBe(true);
   session = false;
 
@@ -457,4 +558,14 @@ test("the tab does not warn once a request was answered 401", async () => {
 
   expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
   expect(unloadCancelled()).toBe(false);
+  // spec archive-metadata-editing, "Draft after the session is lost", "Editing needs a session" and
+  // "Bar without a session": no input, no action bar, no metadata value and no save request
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(screen.queryByRole("group")).toBeNull();
+  expect(screen.queryByText("Sample Database")).toBeNull();
+  expect(requests.filter((request) => request.method === "POST")).toEqual([]);
+  expect(screen.queryByDisplayValue("mine")).toBeNull();
+  for (const request of requests) {
+    expect(request.url.search).not.toContain("token");
+  }
 });

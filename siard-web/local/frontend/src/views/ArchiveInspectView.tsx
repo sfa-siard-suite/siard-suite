@@ -21,10 +21,15 @@ export default function ArchiveInspectView() {
   const { archiveId = "" } = useParams();
   const [sessionLost, setSessionLost] = useState(false);
   const onUnauthorized = useCallback(() => setSessionLost(true), []);
-  // same query key as the browser's own archive query, so this sends no extra request
-  const archive = $api.useQuery("get", "/api/archives/{archiveId}", {
-    params: { path: { archiveId } },
-  });
+  // same query key as the browser's own archive query, so this sends no extra request. It only reads the
+  // browser's answers: it never refetches by itself, so a lost archive's list of unsaved changes is not
+  // replaced when the window gets the focus again (edit-archive-metadata design D16)
+  const archive = $api.useQuery(
+    "get",
+    "/api/archives/{archiveId}",
+    { params: { path: { archiveId } } },
+    { refetchOnWindowFocus: false, refetchOnReconnect: false },
+  );
 
   const { choose, chooser } = useFileChooser();
   // the archive shown now: Save as from the leave dialog replaces it before Close closes it
@@ -70,7 +75,10 @@ export default function ArchiveInspectView() {
   if (sessionLost || isUnauthorized(error)) {
     return <Alert severity="warning">{t("session.missing")}</Alert>;
   }
-  if (error instanceof ApiError && error.status === 404) {
+  // only for an archive this page could never load. Once loaded, a 404 is left to the browser: it shows the
+  // same message, and with unsaved changes also lists them for copying (edit-archive-metadata design D16);
+  // replacing the whole page here would drop that list
+  if (error instanceof ApiError && error.status === 404 && !archive.data) {
     return (
       <Alert severity="warning">
         {t("archive.notOpen")}{" "}

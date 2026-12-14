@@ -68,6 +68,11 @@ The shared views SHALL show text inputs only when the host app enables editing a
 - **WHEN** any page is shown
 - **THEN** the page contains no text input, no action bar and no SIARD 1.0 note
 
+#### Scenario: Editing without a session
+- **GIVEN** the local app and a window whose session is no longer valid
+- **WHEN** the user visits `/archives/{archiveId}` of an editable archive
+- **THEN** the archive request is answered 401, the page shows the session warning and no text input, and no launch token appears in the address bar or in any request
+
 ### Requirement: Look of editable, read-only and changed fields
 
 Like the desktop app, a read-only field SHALL have the light background `#f5f7fa` and an editable field a white one, both with the field border. A changed field SHALL additionally have a 2 px accent border and a dot next to its label with the accessible name "changed" in the interface language. A mandatory field's label SHALL end with `*`.
@@ -118,6 +123,11 @@ Edits SHALL be kept in the browser as one draft per open archive until saved or 
 - **GIVEN** a network-request recorder and an editable archive
 - **WHEN** the user changes three fields and moves between pages
 - **THEN** no request other than `GET` is sent
+
+#### Scenario: Draft after the session is lost
+- **GIVEN** the local app and an archive page with a changed field
+- **WHEN** the next request of the archive is answered 401
+- **THEN** the page shows the session warning and neither the fields nor the changed text, and no launch token appears in the address bar or in any request
 
 ### Requirement: Action bar for unsaved changes
 
@@ -228,6 +238,7 @@ While a Save or Save as request runs, the views SHALL show a "Saving…" dialog 
 - **GIVEN** an edited archive and a save-as request that takes 5 seconds to answer 201
 - **WHEN** the user confirms the target
 - **THEN** during those 5 seconds the "Saving…" dialog is shown, Escape does not close it and the fields and buttons behind it cannot be used
+- **AND** the dialog says in the interface language that Save as copies the whole archive, can take several minutes and that the window should stay open; for Save it does not
 - **AND** after the answer the dialog is closed and the new archive is shown
 
 #### Scenario: Save fails while saving
@@ -243,7 +254,7 @@ While a Save or Save as request runs, the views SHALL show a "Saving…" dialog 
 
 ### Requirement: A lost archive keeps the unsaved changes readable
 
-When a Save ends with `urn:siard-suite:archive-not-reopened`, or a Save or Save as with 404, the views SHALL, after the error dialog's OK, show instead of the archive a message for the case and the list of all unsaved changes (location, field, text), selectable for copying. They SHALL send no further request for the archive; the bottom row SHALL show only Close, without the leave dialog.
+When a save ends with `urn:siard-suite:archive-not-reopened` or 404, or another archive request with 404 while the draft has changes, the views SHALL show instead of the archive a message for the case and all unsaved changes (location, field, text), selectable for copying; after a save, once the error dialog is closed. They SHALL send no further archive request; the bottom row SHALL show only Close, without the leave dialog.
 
 #### Scenario: File may be damaged
 - **GIVEN** a draft with changes on two pages, the database description and table `TSIMPLE`'s description, and a Save answered 500 with `urn:siard-suite:archive-not-reopened`
@@ -256,10 +267,17 @@ When a Save ends with `urn:siard-suite:archive-not-reopened`, or a Save or Save 
 - **WHEN** the user closes the error dialog with OK
 - **THEN** the page says the archive is no longer open and the changes can be entered again after opening it, and lists the change with its text
 
+#### Scenario: Archive closed elsewhere while the draft has changes
+- **GIVEN** the local app shows an archive with a changed database description, and another tab closes the same archive
+- **WHEN** the window gets the focus again and the archive request is answered 404
+- **THEN** the page says that the archive is no longer open and lists `Sample Database > Description` with its text, instead of only the message
+- **AND** no further archive request follows and Close leaves without the leave dialog
+
 #### Scenario: Lost archive and lost session
-- **GIVEN** the page shows the list of unsaved changes of a lost archive
-- **WHEN** an app request such as the recent files is answered 401
-- **THEN** the page shows the session warning instead, and no launch token appears in the address bar
+- **GIVEN** the local app shows the list of unsaved changes of a lost archive and the session is no longer valid
+- **WHEN** the window gets the focus again, and then the user activates Close
+- **THEN** no request is sent on the focus and the list stays visible, since it lives in the browser and needs no session
+- **AND** on Close, `DELETE /api/archives/{archiveId}` is answered 401, the route becomes `/` without the leave dialog, and no launch token appears in the address bar or in any request
 
 ### Requirement: Save refuses a changed file
 

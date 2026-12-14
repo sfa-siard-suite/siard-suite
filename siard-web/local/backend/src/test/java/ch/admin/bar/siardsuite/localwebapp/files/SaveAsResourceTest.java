@@ -95,6 +95,24 @@ class SaveAsResourceTest {
     }
 
     @Test
+    void readOnlySourceGivesAWritableCopy() throws IOException {
+        // spec archive-metadata-editing, "File the agent may not write": Save is refused, Save as works
+        assertTrue(source.toFile().setWritable(false, false), "the fixture could not be made read-only");
+        byte[] sourceBytes = Files.readAllBytes(source);
+        String id = open(source);
+        Path target = dir.resolve("b.siard");
+
+        String newId = saveAs(id, target, revision(id), null, dbDescription("from a read-only file"))
+                .then().statusCode(201).extract().path("archiveId");
+
+        archive(newId).then().statusCode(200)
+                .body("description", equalTo("from a read-only file"))
+                .body("fileWritable", equalTo(true));
+        assertTrue(Files.isWritable(target), "the copy is read-only");
+        assertArrayEquals(sourceBytes, Files.readAllBytes(source), "the source file was changed");
+    }
+
+    @Test
     void existingTargetKeepsItsBytesWhileWriting() throws IOException {
         Path target = copy("sql2008_2_1.siard", "b.siard");
         byte[] targetBytes = Files.readAllBytes(target);

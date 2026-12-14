@@ -147,12 +147,20 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `archive-schema-overviews` (the name as heading since the first archive pages; the name field left out by a fix to `archive-tree-like-desktop`)
 - **Applies to:** all web apps
 
+### Read-only archive files can be opened
+
+- **Web app:** opens an archive file the user may only read, and shows it like any other. Editing it offers only Save as: Save is disabled with the reason "The file cannot be written. Use Save as."
+- **Desktop:** cannot open such a file: it shows the general "Unexpected error" dialog, because it opens every archive for writing.
+- **Reason:** browsing only reads the file, so read permission is enough, for example for an archive on a read-only share or one protected against changes on purpose.
+- **Change:** `add-archive-browsing-core` (opening read-only), extended by `edit-archive-metadata` (Save as instead of Save)
+- **Applies to:** all web apps
+
 ## Archive Editing
 
 ### Unsaved changes are kept per archive and saved on request
 
 - **Web app:** all changes to an archive's metadata form one draft, kept while moving between pages. Changed values are only written when the user chooses Save, which first asks before overwriting the file. A dialog asks only when leaving the archive with unsaved changes.
-- **Desktop:** each page has its own Apply and Discard, and a dialog asks on every page change with unapplied changes. Applied changes are written into the file in place when the user leaves the archive with Home, without asking.
+- **Desktop:** each page has its own Apply and Discard, and a dialog asks on every page change with unapplied changes. Leaving the archive with Home drops unapplied changes without asking; changes applied with Apply are written into the file in place, also without asking.
 - **Reason:** fewer dialogs, and the file is never overwritten without asking.
 - **Change:** `edit-archive-metadata`
 - **Applies to:** all web apps (the dialog when leaving: local app)
@@ -195,6 +203,30 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Web app:** when the file changed since the archive was loaded, for example by a save in another tab, Save is refused with a dialog offering Cancel, Discard and reload, and Save as.
 - **Desktop:** the last save wins and overwrites the other one.
 - **Reason:** no edits are lost without notice.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Save explains why it is disabled
+
+- **Web app:** a disabled Save or Save as stays reachable by keyboard and shows its reason on hover and on keyboard focus: "Fill in all mandatory fields." while a mandatory field is empty (Save and Save as), "The file cannot be written. Use Save as." when the app may not write the file (Save only).
+- **Desktop:** has no disabled save with a reason; an empty mandatory field shows its error only after Apply.
+- **Reason:** the user sees why saving is not possible before trying, also with the keyboard or a screen reader.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Saving is shown until it ends
+
+- **Web app:** while Save or Save as runs, a "Saving…" dialog with a progress indicator covers the page; it cannot be closed or cancelled. Save as copies the whole archive file and can take minutes for a large archive.
+- **Desktop:** has no Save as. Saving with Home shows no indicator.
+- **Reason:** the user sees that the app is still working and cannot change the draft while it is being written.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps (Save as: local app)
+
+### Save errors name their cause
+
+- **Web app:** a failed save shows an error dialog in the interface language that names the cause: the file is read-only, in use by another program, missing, or the disk is full; any other error shows the system's message. When the file could not be reopened after a failed write, the dialog also warns that the file may be damaged, and the page then lists all unsaved changes for copying.
+- **Desktop:** a failed save shows the general "Unexpected error" dialog without a cause.
+- **Reason:** the user can fix the cause (free space, close the other program, use Save as) and keeps the unsaved texts.
 - **Change:** `edit-archive-metadata`
 - **Applies to:** all web apps
 
