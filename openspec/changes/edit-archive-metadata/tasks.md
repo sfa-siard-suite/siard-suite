@@ -35,9 +35,9 @@
 
 ## 5. Frontend: local app wiring (local frontend)
 
-- [ ] 5.1 Enable editing on the inspect page, render the count and the Discard, Save as and Save actions in its bottom button row next to Close (D13), and pass the `saveAs` target: `choose` opens the chooser in save mode with `.siard`, `save` calls `POST /api/archive-files/{archiveId}/save-as`, and `onSaved` navigates to the new archive (D1, D6); the shared views already show the explanation dialog, set `acceptChangedFile` and name a target open in the app (D10). Verify with unit tests for the navigation, the chooser call and the scenarios of "Save as tells when the file changed meanwhile".
-- [ ] 5.2 Add the leave dialog with Stay, Discard, Save as and Save for Close and the app's own links, checked in their `onClick` (D8), and the `beforeunload` warning while dirty and not after a 401 (D12). Verify with unit tests for each scenario of "Leaving an archive with unsaved changes" and "The browser warns before a tab with unsaved changes is closed".
-- [ ] 5.3 Add Playwright tests in `local/frontend/e2e/` with a writable copy of `sample.siard`:
+- [x] 5.1 Enable editing on the inspect page, render the count and the Discard, Save as and Save actions in its bottom button row next to Close (D13), and pass the `saveAs` target: `choose` opens the chooser in save mode with `.siard`, `save` calls `POST /api/archive-files/{archiveId}/save-as`, and `onSaved` navigates to the new archive (D1, D6); the shared views already show the explanation dialog, set `acceptChangedFile` and name a target open in the app (D10). Verify with unit tests for the navigation, the chooser call and the scenarios of "Save as tells when the file changed meanwhile".
+- [x] 5.2 Add the leave dialog with Stay, Discard, Save as and Save for Close and the app's own links, checked in their `onClick` (D8), and the `beforeunload` warning while dirty and not after a 401 (D12). Verify with unit tests for each scenario of "Leaving an archive with unsaved changes" and "The browser warns before a tab with unsaved changes is closed".
+- [x] 5.3 Add Playwright tests in `local/frontend/e2e/` with a writable copy of `sample.siard`:
   - edit, Save with Overwrite, then reopen and see the value;
   - Save as to a new file, with the original unchanged;
   - Close with changes and Discard;
@@ -49,7 +49,7 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 Add the seven deviations of design.md's table to `docs/sad/web-app-differences-from-desktop.md` in its entry format (web app, desktop, reason, change, applies to); mark the read-only original query and source as a bug fix of the desktop app. Verify by reading the rendered file.
+- [x] 6.1 Add the seven deviations of design.md's table to `docs/sad/web-app-differences-from-desktop.md` in its entry format (web app, desktop, reason, change, applies to); mark the read-only original query and source as a bug fix of the desktop app. Verify by reading the rendered file.
 
 ## 7. Integration and platforms
 

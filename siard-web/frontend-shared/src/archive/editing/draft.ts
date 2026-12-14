@@ -28,6 +28,8 @@ export interface Change extends EditTarget {
   label: string;
   loaded: string;
   value: string;
+  /** The archive's revision when the field was first changed: the one its loaded value came from. */
+  revision: string;
 }
 
 /** What the editable views read and write. */

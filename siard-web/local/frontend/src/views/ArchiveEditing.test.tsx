@@ -1,0 +1,460 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, test } from "vitest";
+import { i18n } from "@siard-web/shared";
+import en from "@siard-web/shared/i18n/en.json";
+import { renderAt } from "../test/render";
+import {
+  type Answer,
+  HOME,
+  type RecordedRequest,
+  type Routes,
+  stubRoutes,
+} from "../test/routes";
+
+/**
+ * Spec local-web-archive-inspection, requirements "Save as tells when the file changed meanwhile", "Leaving an
+ * archive with unsaved changes" and "The browser warns before a tab with unsaved changes is closed", and the
+ * Save as wiring of "Save as writes a new archive file" (design D1, D6, D8, D12, D13 of edit-archive-metadata).
+ */
+
+const edit = en.archive.edit;
+const leave = en.inspect.leave;
+const DESCRIPTION = en.archive.metadata.description;
+const ARCHIVE_CHANGED = "urn:siard-suite:archive-changed";
+const TARGET = `${HOME}/b.siard`;
+
+beforeEach(async () => {
+  await i18n.changeLanguage("en");
+});
+
+function archive(description: string) {
+  return {
+    dbName: "Sample Database",
+    description,
+    dataOwner: "owner",
+    dataOriginTimespan: "2020",
+    schemas: [{ index: 0, name: "SampleSchema" }],
+    formatEditable: true,
+    fileWritable: true,
+    revision: "r1",
+    fileName: "a.siard",
+    version: "2.2",
+  };
+}
+
+/**
+ * Archive a1 with the description "old", and a2, the copy Save as makes, with "new". Saves and save-as requests
+ * are answered in turn by `saves` and `saveAs`; the chooser shows the home folder, where b.siard does not exist.
+ */
+function stubArchive({
+  saves = [[200, { revision: "r2" }]],
+  saveAs = [[201, { archiveId: "a2" }]],
+}: { saves?: Answer[]; saveAs?: Answer[] } = {}) {
+  const inTurn = (answers: Answer[]) => () =>
+    answers.shift() ?? [500, { status: 500 }];
+  const routes: Routes = {
+    "GET /api/archives/a1": [200, archive("old")],
+    "GET /api/archives/a2": [200, archive("new")],
+    "POST /api/archives/a1/metadata": inTurn(saves),
+    "POST /api/archive-files/a1/save-as": inTurn(saveAs),
+    "DELETE /api/archives/a1": [204],
+    "DELETE /api/archives/a2": [204],
+    "GET /api/files/places": [200, [{ kind: "home", path: HOME }]],
+    "GET /api/files": [
+      200,
+      { path: HOME, parent: "/home/me", truncated: false, entries: [] },
+    ],
+    "GET /api/files/entry": ({ url }) =>
+      url.searchParams.get("path") === HOME
+        ? [
+            200,
+            {
+              name: "My Data",
+              path: HOME,
+              parent: "/home/me",
+              folder: true,
+              writable: true,
+            },
+          ]
+        : [404, { status: 404 }],
+  };
+  return stubRoutes(routes);
+}
+
+/** Opens archive a1 and changes its description. */
+async function changeDescription() {
+  renderAt("/archives/a1");
+  const input = await screen.findByRole("textbox", { name: DESCRIPTION });
+  fireEvent.change(input, { target: { value: "mine" } });
+}
+
+const row = () => screen.getByRole("group");
+
+/** Chooses b.siard in the chooser's save mode, typed without its extension. */
+async function chooseTarget() {
+  const chooser = await screen.findByRole("dialog", {
+    name: en.fileChooser.titleSave,
+  });
+  await within(chooser).findByRole("list", { name: HOME });
+  fireEvent.change(
+    within(chooser).getByRole("textbox", { name: en.fileChooser.name }),
+    { target: { value: "b" } },
+  );
+  fireEvent.click(
+    within(chooser).getByRole("button", { name: en.fileChooser.save }),
+  );
+}
+
+/** The explanation dialog, once the chooser closed. */
+async function findExplanation() {
+  await screen.findByText(edit.explanation.text);
+  return screen.getByRole("dialog");
+}
+
+const saveAsBodies = (requests: RecordedRequest[]) =>
+  requests
+    .filter((request) => request.url.pathname.endsWith("/save-as"))
+    .map((request) => JSON.parse(request.body) as unknown);
+
+const deleted = (requests: RecordedRequest[]) =>
+  requests
+    .filter((request) => request.method === "DELETE")
+    .map((request) => request.url.pathname);
+
+/** Whether the page cancels a `beforeunload` event, so the browser asks before leaving. */
+function unloadCancelled() {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+async function expectStartPage() {
+  expect(
+    await screen.findByRole("region", { name: "SIARD" }),
+  ).toBeInTheDocument();
+}
+
+async function expectArchivePage(value: string) {
+  await waitFor(() =>
+    expect(screen.getByRole("textbox", { name: DESCRIPTION })).toHaveValue(
+      value,
+    ),
+  );
+  expect(screen.queryByRole("region", { name: "SIARD" })).toBeNull();
+}
+
+test("the bottom row has Close on the left and the draft's actions while there are changes", async () => {
+  stubArchive();
+  renderAt("/archives/a1");
+  await screen.findByRole("textbox", { name: DESCRIPTION });
+  expect(
+    within(row())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([en.inspect.close]);
+
+  fireEvent.change(screen.getByRole("textbox", { name: DESCRIPTION }), {
+    target: { value: "mine" },
+  });
+
+  expect(row()).toHaveTextContent("Changed fields: 1");
+  expect(
+    within(row())
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([en.inspect.close, edit.discard, edit.saveAs, edit.save]);
+});
+
+test("Save as chooses a .siard file in save mode and shows the new archive", async () => {
+  const requests = stubArchive();
+  await changeDescription();
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+
+  // the new archive, without changes and without any explanation dialog
+  await expectArchivePage("new");
+  expect(screen.queryByRole("img", { name: edit.changed })).toBeNull();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(saveAsBodies(requests)).toEqual([
+    {
+      path: TARGET,
+      revision: "r1",
+      changes: [{ path: "", field: "description", value: "mine" }],
+      acceptChangedFile: false,
+    },
+  ]);
+  // Close now closes the new archive
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  await expectStartPage();
+  expect(deleted(requests)).toEqual(["/api/archives/a2"]);
+});
+
+test("Save as of a changed file explains, and Continue sends it again accepting the change", async () => {
+  const requests = stubArchive({
+    saveAs: [
+      [409, { status: 409, type: ARCHIVE_CHANGED }],
+      [201, { archiveId: "a2" }],
+    ],
+  });
+  await changeDescription();
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+  const explanation = await findExplanation();
+  fireEvent.click(
+    within(explanation).getByRole("button", {
+      name: edit.explanation.continue,
+    }),
+  );
+
+  await expectArchivePage("new");
+  expect(
+    saveAsBodies(requests).map(
+      (body) => (body as { acceptChangedFile: boolean }).acceptChangedFile,
+    ),
+  ).toEqual([false, true]);
+});
+
+test("Save as from the conflict dialog accepts the changed file at once", async () => {
+  const requests = stubArchive({
+    saves: [[409, { status: 409, type: ARCHIVE_CHANGED }]],
+  });
+  await changeDescription();
+  fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+  fireEvent.click(screen.getByRole("button", { name: edit.overwrite.confirm }));
+  const conflict = await screen.findByRole("dialog", {
+    name: edit.conflict.title,
+  });
+
+  fireEvent.click(within(conflict).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+
+  await expectArchivePage("new");
+  expect(saveAsBodies(requests)).toHaveLength(1);
+  expect(saveAsBodies(requests)[0]).toMatchObject({ acceptChangedFile: true });
+});
+
+test("cancelling the explanation writes nothing and keeps the draft", async () => {
+  const requests = stubArchive({
+    saveAs: [[409, { status: 409, type: ARCHIVE_CHANGED }]],
+  });
+  await changeDescription();
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+  const explanation = await findExplanation();
+  fireEvent.click(
+    within(explanation).getByRole("button", { name: edit.cancel }),
+  );
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await expectArchivePage("mine");
+  expect(saveAsBodies(requests)).toHaveLength(1);
+  expect(row()).toHaveTextContent("Changed fields: 1");
+});
+
+test("Save as without a session shows the session warning, not the explanation", async () => {
+  stubArchive({ saveAs: [[401, { status: 401 }]] });
+  await changeDescription();
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+
+  expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Close with changes asks, and Discard closes the archive and goes home", async () => {
+  const requests = stubArchive();
+  await changeDescription();
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  const dialog = screen.getByRole("dialog", { name: leave.title });
+  expect(
+    within(dialog)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([leave.stay, edit.discard, edit.saveAs, edit.save]);
+  expect(deleted(requests)).toEqual([]);
+
+  fireEvent.click(within(dialog).getByRole("button", { name: edit.discard }));
+
+  await expectStartPage();
+  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  expect(requests.filter((request) => request.method === "POST")).toEqual([]);
+});
+
+test.each([
+  ["home link", "SIARD Suite"],
+  ["about link", en.menu.item.info],
+])("the app bar's %s asks, and Stay keeps the page", async (_, name) => {
+  const requests = stubArchive();
+  await changeDescription();
+
+  fireEvent.click(screen.getByRole("link", { name }));
+  const dialog = screen.getByRole("dialog", { name: leave.title });
+  fireEvent.click(within(dialog).getByRole("button", { name: leave.stay }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await expectArchivePage("mine");
+  expect(deleted(requests)).toEqual([]);
+});
+
+test("the app bar's link leaves after Discard", async () => {
+  stubArchive();
+  await changeDescription();
+
+  fireEvent.click(screen.getByRole("link", { name: "SIARD Suite" }));
+  fireEvent.click(screen.getByRole("button", { name: edit.discard }));
+
+  await expectStartPage();
+});
+
+test("Save in the leave dialog saves after Overwrite, then closes", async () => {
+  const requests = stubArchive();
+  await changeDescription();
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: edit.save }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: edit.overwrite.confirm }),
+  );
+
+  await expectStartPage();
+  expect(
+    requests
+      .filter((request) => request.method === "POST")
+      .map((request) => request.url.pathname),
+  ).toEqual(["/api/archives/a1/metadata"]);
+  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+});
+
+test("Save as in the leave dialog closes the new archive", async () => {
+  const requests = stubArchive();
+  await changeDescription();
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+
+  await expectStartPage();
+  expect(deleted(requests)).toEqual(["/api/archives/a2"]);
+});
+
+test("a save from the leave dialog answered 409 stays on the page", async () => {
+  const requests = stubArchive({
+    saves: [[409, { status: 409, type: ARCHIVE_CHANGED }]],
+  });
+  await changeDescription();
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: edit.save }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: edit.overwrite.confirm }),
+  );
+  const conflict = await screen.findByRole("dialog", {
+    name: edit.conflict.title,
+  });
+  fireEvent.click(within(conflict).getByRole("button", { name: edit.cancel }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await expectArchivePage("mine");
+  expect(deleted(requests)).toEqual([]);
+});
+
+test("a save from the leave dialog answered 401 shows the session warning and stays", async () => {
+  const requests = stubArchive({ saves: [[401, { status: 401 }]] });
+  await changeDescription();
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: edit.save }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: edit.overwrite.confirm }),
+  );
+
+  expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "SIARD" })).toBeNull();
+  expect(deleted(requests)).toEqual([]);
+  expect(unloadCancelled()).toBe(false);
+});
+
+test("Close leaves the lost-archive view without the leave dialog", async () => {
+  const requests = stubArchive({
+    saves: [
+      [
+        500,
+        {
+          status: 500,
+          type: "urn:siard-suite:archive-not-reopened",
+          cause: "disk-full",
+        },
+      ],
+    ],
+  });
+  await changeDescription();
+  fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+  fireEvent.click(screen.getByRole("button", { name: edit.overwrite.confirm }));
+  fireEvent.click(
+    within(
+      await screen.findByRole("dialog", { name: edit.error.title }),
+    ).getByRole("button", { name: edit.ok }),
+  );
+  expect(await screen.findByText(edit.lost.damaged)).toBeInTheDocument();
+  expect(unloadCancelled()).toBe(false);
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+
+  await expectStartPage();
+  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+});
+
+test("the tab warns before closing only while there are changes", async () => {
+  stubArchive();
+  renderAt("/archives/a1");
+  await screen.findByRole("textbox", { name: DESCRIPTION });
+  expect(unloadCancelled()).toBe(false);
+
+  fireEvent.change(screen.getByRole("textbox", { name: DESCRIPTION }), {
+    target: { value: "mine" },
+  });
+  expect(unloadCancelled()).toBe(true);
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.discard }));
+  await waitFor(() => expect(unloadCancelled()).toBe(false));
+});
+
+test("the tab does not warn once a request was answered 401", async () => {
+  let session = true;
+  stubRoutes({
+    "GET /api/archives/a1": () =>
+      session ? [200, archive("old")] : [401, { status: 401 }],
+    "GET /api/archives/a1/schemas/0": [401, { status: 401 }],
+  });
+  await changeDescription();
+  expect(unloadCancelled()).toBe(true);
+  session = false;
+
+  // the next request of the archive, here a page of the tree, is answered 401
+  fireEvent.click(
+    screen.getByRole("button", { name: "Show or hide Schemas (1)" }),
+  );
+  fireEvent.click(await screen.findByRole("link", { name: "SampleSchema" }));
+
+  expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+  expect(unloadCancelled()).toBe(false);
+});

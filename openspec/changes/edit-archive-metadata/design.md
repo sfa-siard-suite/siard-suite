@@ -106,6 +106,9 @@ See proposal.md for the motivation and specs/ for the behaviour.
 - `revision` is an opaque string built from the file's size and last-modified time in milliseconds.
 - It is read when the archive is registered and after every save, and checked under the archive's
   lock at save time.
+- The draft keeps with each change the revision its loaded value came from, and a save sends the
+  oldest. A reload of the archive while the draft has changes, for example when the tab gets the focus
+  again, can bring a newer revision; sending that one would overwrite another tab's save unnoticed.
 - Alternative: a content hash. Rejected, because hashing a multi-GB archive on every load and save is
   too slow.
 - The weakness is in Risks.
@@ -333,11 +336,11 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
 
 | Topic | Desktop | Web app | Reason |
 |---|---|---|---|
-| Unsaved changes | Apply/Discard per page; dialog on every page change; file written by the browser's last button without asking | One draft per archive; dialog only when leaving; Save asks before overwriting | Fewer dialogs; no unasked overwrite |
+| Unsaved changes | Apply/Discard per page; dialog on every page change; applied changes written into the file in place by Home, without asking | One draft per archive; dialog only when leaving; Save asks before overwriting | Fewer dialogs; no unasked overwrite |
 | Save as | Not offered in the archive browser | Save as to a new file | The original file stays untouched |
 | SIARD 1.0 | Editable; saving produces a file with 2.2 metadata and 1.0 tables | Read-only | Avoid invalid files until follow-up 1 |
 | SIARD 2.1 | Upgraded to 2.2 on save without asking | Upgrade named in the overwrite dialog | The user decides |
-| Changed fields | Not marked | Accent border and dot, also in the tree | Changes are visible across pages |
+| Changed fields | Not marked, not counted | Accent border and dot, also in the tree; number of changed fields in the button row | Changes are visible across pages |
 | Concurrent saves | Last save wins | 409 with Cancel / Discard and reload / Save as | No silently lost edits |
 | View's original query, routine's source | Offered as editable, but saving fails with the generic field error, because siard-api refuses them in an existing archive | Read-only | Bug fix: the desktop offers an edit it cannot save |
 

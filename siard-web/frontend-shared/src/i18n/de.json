@@ -435,7 +435,12 @@
     "cannotOpen": "Die Datei kann nicht als SIARD-Archiv geöffnet werden.",
     "tooMany": "Es sind zu viele Archive geöffnet. Schliessen Sie eines und versuchen Sie es erneut.",
     "openFailed": "Das Archiv konnte nicht geöffnet werden.",
-    "backToStart": "Zurück zur Startseite"
+    "backToStart": "Zurück zur Startseite",
+    "leave": {
+      "title": "Geänderte Metadaten",
+      "text": "Das Archiv hat ungespeicherte Änderungen. Vor dem Verlassen speichern?",
+      "stay": "Bleiben"
+    }
   },
   "button": {
     "next": "Weiter"

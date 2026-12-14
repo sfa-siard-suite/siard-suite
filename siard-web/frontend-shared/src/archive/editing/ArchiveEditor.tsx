@@ -106,6 +106,12 @@ export function ArchiveEditor({
   const list = useMemo(() => [...changes.values()], [changes]);
   const editable = enabled && !lost && archive.data?.formatEditable === true;
 
+  // a reload, e.g. when the tab gets the focus again, may bring a newer revision than the draft's values
+  // came from; the save must still send the older one, so a change made meanwhile is noticed (design D4)
+  const loadedRevision = archive.data?.revision ?? "";
+  /** The revision the draft is based on: the oldest of its changes'. */
+  const baseRevision = () => list[0]?.revision ?? loadedRevision;
+
   const set = useCallback(
     (target: EditTarget, label: string, loaded: string, value: string) => {
       setChanges((current) => {
@@ -114,12 +120,18 @@ export function ArchiveEditor({
         if (value === loaded) {
           next.delete(key);
         } else {
-          next.set(key, { ...target, label, loaded, value });
+          next.set(key, {
+            ...target,
+            label,
+            loaded,
+            value,
+            revision: current.get(key)?.revision ?? loadedRevision,
+          });
         }
         return next;
       });
     },
-    [],
+    [loadedRevision],
   );
   const draft: DraftState = useMemo(
     () => ({
@@ -193,7 +205,7 @@ export function ArchiveEditor({
   };
 
   const sendSave = async () => {
-    const revision = archive.data?.revision ?? "";
+    const revision = baseRevision();
     setDialog({ kind: "saving" });
     try {
       await coreFetchClient.POST("/api/archives/{archiveId}/metadata", {
@@ -214,7 +226,7 @@ export function ArchiveEditor({
     if (!saveAs) {
       return;
     }
-    const revision = archive.data?.revision ?? "";
+    const revision = baseRevision();
     setDialog({ kind: "saving" });
     let newId: string;
     try {

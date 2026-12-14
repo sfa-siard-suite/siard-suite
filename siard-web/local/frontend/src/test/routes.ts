@@ -1,8 +1,17 @@
 import { vi } from "vitest";
 import { jsonResponse } from "@siard-web/shared/test";
 
-/** Answers `"METHOD /path"` with [status, body]; unknown routes answer 404. */
-export type Routes = Record<string, [number, unknown?]>;
+/** An answer: [status, body]. */
+export type Answer = [number, unknown?];
+
+/**
+ * Answers `"METHOD /path"` with [status, body], or with what a function returns for the request; unknown routes
+ * answer 404.
+ */
+export type Routes = Record<
+  string,
+  Answer | ((request: RecordedRequest) => Answer)
+>;
 
 export interface RecordedRequest {
   method: string;
@@ -17,15 +26,17 @@ export function stubRoutes(routes: Routes) {
     "fetch",
     vi.fn(async (request: Request) => {
       const url = new URL(request.url);
-      requests.push({
+      const recorded = {
         method: request.method,
         url,
         body: request.body ? await request.clone().text() : "",
-      });
-      const [status, body] = routes[`${request.method} ${url.pathname}`] ?? [
-        404,
-        { status: 404 },
-      ];
+      };
+      requests.push(recorded);
+      const route = routes[`${request.method} ${url.pathname}`];
+      const [status, body] =
+        typeof route === "function"
+          ? route(recorded)
+          : (route ?? [404, { status: 404 }]);
       return status === 204
         ? new Response(null, { status })
         : jsonResponse(status, body);

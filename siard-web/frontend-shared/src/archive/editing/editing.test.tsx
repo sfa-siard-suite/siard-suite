@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import en from "../../i18n/en.json";
@@ -49,13 +50,15 @@ afterEach(() => {
  * - a database field (path `""`) goes into the archive metadata;
  * - the description of the first table (path `/schemas/0/tables/0`) goes into that table.
  * Every other change is answered with `onSave`'s answer but not stored. A successful save also moves the revision
- * to `r2`.
+ * to `r2`; `revision`, if given, answers the revision instead, on each request.
  */
 function editableArchive({
   metadata = {},
+  revision,
   onSave = () => [200, { revision: "r2" }],
 }: {
   metadata?: Record<string, unknown>;
+  revision?: () => string;
   onSave?: (sent: Sent) => [number, unknown] | Promise<[number, unknown]>;
 } = {}) {
   let saved: Record<string, unknown> = { ...metadata };
@@ -83,7 +86,7 @@ function editableArchive({
       views: SAMPLE_VIEWS,
       types: SAMPLE_TYPES,
       routines: SAMPLE_ROUTINES,
-      metadata: saved,
+      metadata: revision ? { ...saved, revision: revision() } : saved,
     })(path, query);
   };
   return mockApi(handler);
@@ -443,6 +446,40 @@ describe("Save", () => {
         },
       ]),
     );
+  });
+
+  it("sends the revision the changed values came from, also after a reload brought a newer one", async () => {
+    const sent: unknown[] = [];
+    let revision = "r1";
+    const requests = editableArchive({
+      revision: () => revision,
+      onSave: ({ body }) => {
+        sent.push((body as { revision: string }).revision);
+        return [409, { status: 409, type: ARCHIVE_CHANGED }];
+      },
+    });
+    renderEditing();
+    await screen.findByRole("textbox", { name: DB_DESCRIPTION });
+    change(DB_DESCRIPTION, "new");
+    const loads = () => requests.filter((r) => r.pathname === BASE).length;
+    const before = loads();
+    // another tab saved, and this tab reloads the archive when it gets the focus again
+    revision = "r9";
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(loads()).toBeGreaterThan(before));
+
+    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      screen.getByRole("button", { name: edit.overwrite.confirm }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: edit.conflict.title }),
+    ).toBeInTheDocument();
+    expect(sent).toEqual(["r1"]);
   });
 
   it("warns about the SIARD 2.1 upgrade, and Cancel sends nothing", async () => {
