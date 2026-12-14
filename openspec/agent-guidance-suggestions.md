@@ -1,5 +1,14 @@
 ## Harness Suggestions
 
+Suggestion: [add-local-web-database-preview] in AGENTS.md
+Reason: A web form must take its required fields and validators from the desktop form (`Validator.*` in the FXML presenter), not only its layout. The details form left the password optional although the desktop requires it; an empty password then reached the driver and showed as "No database answers at this host and port".
+
+Suggestion: [add-local-web-database-preview] in openspec/config.yaml
+Reason: Add to `rules.design`: when a design holds a JDBC connection open beyond the request that opened it, state its transaction state and the locks it keeps. The preview kept the metadata load's transaction open (autocommit off, `COUNT(*)` on every table) for up to 30 minutes; only the review found the table locks.
+
+Suggestion: [add-local-web-database-preview] in openspec/config.yaml
+Reason: Add to `rules.specs`: a page with several states (loading, failure, content) states its width and frame per state, with an e2e scenario for each. The preview step's full width was specified for the route, so the loading and failure screens were wider than the other steps until the user noticed it.
+
 ## Processed
 
 - [local-web-archive-wizard] authorization scenario for the local web app: config.yaml `rules.specs` now names the missing/invalid session case (2026-11-20).
