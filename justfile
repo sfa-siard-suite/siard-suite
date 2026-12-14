@@ -8,7 +8,6 @@ alias ar := app-run
 app-run:
     ./gradlew :siard-suite-app:run
 
-
 alias wd := web-dev
 [doc("Run the SIARD Suite local web app in dev mode (Quarkus :8080 + Vite :5173, opens the launch URL, Ctrl+C stops both)")]
 [group('SIARD Suite Web Application')]
@@ -141,13 +140,11 @@ alias cb := cli-build
 cli-build:
     ./gradlew :siard-cmd:installDist
 
-
 alias ci := cli-image
 [doc("Build the runtime-bundled CLI image zip (no Java needed to run)")]
 [group('SIARD Suite CLI')]
 cli-image:
     ./gradlew :siard-cmd:runtimeZip
-
 
 alias cp := cli-package
 [doc("Build the native CLI installer for the current OS")]
@@ -155,27 +152,23 @@ alias cp := cli-package
 cli-package:
     ./gradlew :siard-cmd:jpackage
 
-
 alias ta := test-all
 [doc("Run all tests (go get a coffee!)")]
 [group('Testing')]
 test-all:
     ./gradlew test
 
-
 alias t := test
 [doc("Run tests for a module, e.g. just test siard-api")]
 [group('Testing')]
 test module:
-    ./gradlew :{{module}}:test
-
+    ./gradlew :{{ module }}:test
 
 alias it := integration-test
 [doc("Run integration tests for a database, e.g. just integration-test postgres (requires Docker)")]
 [group('Testing')]
 integration-test db:
-    ./gradlew :siard-cmd:integrationTest{{capitalize(db)}}
-
+    ./gradlew :siard-cmd:integrationTest{{ capitalize(db) }}
 
 alias cv := current-version
 [doc("Check current version")]
@@ -183,15 +176,24 @@ alias cv := current-version
 current-version:
     ./gradlew currentVersion
 
-
 [doc("Create a release tag and push to remote (see release guide)")]
 [group('Releasing')]
 release:
     ./gradlew release
-
 
 alias um := user-manual-pdf
 [doc("Create User Manual PDF")]
 [group('Documentation')]
 user-manual-pdf:
     ./gradlew :siard-suite-app:asciidoctorPdf
+
+alias pgs := pg-db-sample
+[doc("Start a Postgres DB with sample data")]
+[group("Sample DBs")]
+pg-db-sample:
+    (cd docker && docker compose up -d postgres)
+
+[doc("Stop all running containers")]
+[group("Sample DBs")]
+down:
+    (cd docker && docker compose down)
