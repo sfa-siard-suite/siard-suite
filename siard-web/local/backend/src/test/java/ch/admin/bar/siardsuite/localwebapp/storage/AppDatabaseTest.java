@@ -40,10 +40,15 @@ class AppDatabaseTest {
         }
 
         AppDatabase database = new AppDatabase(file);
-        assertTrue(new SqliteRecentFileStore(database, Clock.systemUTC()).list().isEmpty());
-        List<SavedConnection> connections = new SqliteConnectionStore(database, Clock.systemUTC()).list();
-        assertEquals(1, connections.size());
-        assertEquals("Archive A", connections.get(0).name());
-        assertEquals("postgresql", connections.get(0).dbmsId());
+        try {
+            assertTrue(new SqliteRecentFileStore(database, Clock.systemUTC()).list().isEmpty());
+            List<SavedConnection> connections = new SqliteConnectionStore(database, Clock.systemUTC()).list();
+            assertEquals(1, connections.size());
+            assertEquals("Archive A", connections.get(0).name());
+            assertEquals("postgresql", connections.get(0).dbmsId());
+        } finally {
+            // Windows cannot delete the temp folder while the database file is open
+            database.close();
+        }
     }
 }

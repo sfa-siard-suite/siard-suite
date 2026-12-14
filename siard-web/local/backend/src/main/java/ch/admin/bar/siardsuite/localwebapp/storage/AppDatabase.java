@@ -97,8 +97,9 @@ public class AppDatabase {
         }
     }
 
+    /** Closes the connection; the next use opens it again. Public so tests can release the file (Windows). */
     @PreDestroy
-    void close() {
+    public void close() {
         synchronized (this) {
             closeQuietly(connection);
             connection = null;

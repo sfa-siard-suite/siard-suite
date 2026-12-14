@@ -1,5 +1,8 @@
 package ch.admin.bar.siardsuite.localwebapp.connections;
 
+import java.util.ArrayList;
+import org.junit.jupiter.api.AfterEach;
+import ch.admin.bar.siardsuite.localwebapp.storage.AppDatabase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,10 +34,24 @@ class SqliteConnectionStoreTest {
     private SqliteConnectionStore store;
     private Path databaseFile;
 
+    // Windows cannot delete the temp folder while a database file in it is open
+    private final List<AppDatabase> databases = new ArrayList<>();
+
+    private AppDatabase database(Path file) {
+        AppDatabase database = new AppDatabase(file);
+        databases.add(database);
+        return database;
+    }
+
+    @AfterEach
+    void closeDatabases() {
+        databases.forEach(AppDatabase::close);
+    }
+
     @BeforeEach
     void setUp() {
         databaseFile = tempDir.resolve(ConnectionPaths.DATABASE_FILE);
-        store = new SqliteConnectionStore(databaseFile, Clock.systemUTC());
+        store = new SqliteConnectionStore(database(databaseFile), Clock.systemUTC());
     }
 
     @Test
@@ -70,7 +87,7 @@ class SqliteConnectionStoreTest {
         SavedConnection saved = store.create(newConnection("Archive A"));
 
         // a new store on the same file stands for a restarted agent
-        SqliteConnectionStore restarted = new SqliteConnectionStore(databaseFile, Clock.systemUTC());
+        SqliteConnectionStore restarted = new SqliteConnectionStore(database(databaseFile), Clock.systemUTC());
 
         List<SavedConnection> listed = restarted.list();
         assertEquals(1, listed.size());
@@ -142,7 +159,7 @@ class SqliteConnectionStoreTest {
         // a directory where the database file should be makes the open fail
         Path blocked = tempDir.resolve("blocked.db");
         Files.createDirectory(blocked);
-        SqliteConnectionStore blockedStore = new SqliteConnectionStore(blocked, Clock.systemUTC());
+        SqliteConnectionStore blockedStore = new SqliteConnectionStore(database(blocked), Clock.systemUTC());
 
         assertThrows(ConnectionStoreException.class, blockedStore::list);
 
@@ -181,7 +198,7 @@ class SqliteConnectionStoreTest {
     void timestampsComeFromTheClock() {
         Instant fixed = Instant.parse("2026-01-02T03:04:05Z");
         SqliteConnectionStore fixedClockStore =
-                new SqliteConnectionStore(tempDir.resolve("fixed.db"), Clock.fixed(fixed, java.time.ZoneOffset.UTC));
+                new SqliteConnectionStore(database(tempDir.resolve("fixed.db")), Clock.fixed(fixed, java.time.ZoneOffset.UTC));
 
         SavedConnection saved = fixedClockStore.create(newConnection("Timed"));
         assertEquals(fixed, saved.createdAt());

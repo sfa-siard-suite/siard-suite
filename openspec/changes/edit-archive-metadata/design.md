@@ -343,6 +343,20 @@ local file. The registry's `saveAs` does the work, so it runs under the archive'
 - Why a list rather than the last page's fields: the edits may be on several pages, and showing pages
   would need requests to an archive that no longer exists.
 
+### D17 Backend tests on Windows and macOS
+
+- CI runs the core and local backend tests on Windows and macOS too (task 7.3). This change adds Windows-only cases (a
+  file in use) and file handling that differs between the systems.
+- Windows refuses to delete a file that is open. The first run showed two kinds of test failures
+  that Linux never shows:
+  - Two tests of this change deleted an archive file the registry held open. `errorsNeedSession` now
+    uses a read-only file instead, and `missingFile` does not run on Windows, where an open archive
+    cannot go missing this way.
+  - Side fix in tests of earlier changes (saved connections, recent files): they never closed their
+    SQLite database, so JUnit could not delete the temporary folder. They now close every database
+    after each test; `AppDatabase.close()` became public for that. The app itself was not affected,
+    since it opens the database once and closes it on exit.
+
 ### Deviations from the desktop app (for `docs/sad/web-app-differences-from-desktop.md`)
 
 | Topic | Desktop | Web app | Reason |
