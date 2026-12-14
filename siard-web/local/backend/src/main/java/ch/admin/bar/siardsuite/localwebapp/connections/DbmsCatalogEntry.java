@@ -43,7 +43,8 @@ public record DbmsCatalogEntry(
             new FieldDescriptor("port", FieldDescriptor.TYPE_TEXT, true),
             new FieldDescriptor("dbName", FieldDescriptor.TYPE_TEXT, true),
             new FieldDescriptor("user", FieldDescriptor.TYPE_TEXT, true),
-            new FieldDescriptor("password", FieldDescriptor.TYPE_PASSWORD, false),
+            // required to connect, as in the desktop; a saved profile still never holds it
+            new FieldDescriptor("password", FieldDescriptor.TYPE_PASSWORD, true),
             new FieldDescriptor("options", FieldDescriptor.TYPE_TEXT, false));
 
     public static DbmsCatalogEntry of(ServerBasedDbms dbms) {

@@ -46,6 +46,8 @@ On a failed connect or load, walk the cause chain: `UnknownHostException` → `u
 ### D7 Password transport
 The password is sent once in the `POST` body over the loopback connection, which carries the session cookie already. It is excluded from `toString` of the request record, never put in `Preview`, never in problem details. The frontend keeps it only in the form state; the values carried back to the form via router state exclude it.
 
+The password is a required field, as in the desktop form (`ServerBasedDbmsConnectionPropertiesForm`, `IS_NOT_EMPTY_STRING_VALIDATOR`): the catalog marks it required, so the form blocks Connect, and `POST /api/database-previews` answers 400 for an empty one. Without this, PostgreSQL's driver reports a missing password as a connection error (SQLState `08004`), which D6 shows as `unreachable`.
+
 ### D8 Routes and form round trip
 One route `/archive/preview/:previewId` shows the loading page until `ready`, then the shared `ArchiveBrowser` with `structureOnly` mounted at that route (archiveId from the `ready` event; after a reload the first event repeats it). Connect navigates there with router state `{dbmsId, connectionId?, values-without-password, name}`; Back sends `DELETE` and navigates to `/archive/connection?…` with that state, which the form uses as initial values. Alternative separate `/archive/loading` route: rejected, an extra step with no own title in the desktop either.
 

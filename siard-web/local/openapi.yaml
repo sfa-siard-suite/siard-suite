@@ -367,6 +367,7 @@ components:
       - port
       - dbName
       - user
+      - password
       properties:
         dbmsId:
           type: string

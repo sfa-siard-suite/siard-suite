@@ -8,7 +8,7 @@ Lets the user of the local web app connect to a database from the archive wizard
 
 ### Requirement: Start a database preview
 
-`POST /api/database-previews` SHALL accept a server-based DBMS identifier, the connection fields of the details form and an optional password, start loading the database's structure in the background and answer `202` with a `previewId` of at least 22 URL-safe characters. The request SHALL be answered before the database is contacted. At most one preview SHALL exist per agent: starting one SHALL close the earlier preview as `DELETE` would.
+`POST /api/database-previews` SHALL accept a server-based DBMS identifier, the connection fields of the details form and a non-empty password, start loading the database's structure in the background and answer `202` with a `previewId` of at least 22 URL-safe characters. The request SHALL be answered before the database is contacted. At most one preview SHALL exist per agent: starting one SHALL close the earlier preview as `DELETE` would.
 
 #### Scenario: Preview starts
 - **GIVEN** a valid local session and a reachable PostgreSQL database
@@ -24,7 +24,7 @@ Lets the user of the local web app connect to a database from the archive wizard
 
 #### Scenario: Malformed request
 - **GIVEN** a valid local session
-- **WHEN** `POST /api/database-previews` is sent with an unknown `dbmsId`, a missing required field or a port that is not a number between 1 and 65535
+- **WHEN** `POST /api/database-previews` is sent with an unknown `dbmsId`, a missing required field, an empty or missing password or a port that is not a number between 1 and 65535
 - **THEN** the response status is 400 with content type `application/problem+json`
 - **AND** no database is contacted
 

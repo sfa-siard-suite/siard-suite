@@ -46,7 +46,7 @@ The connection details form SHALL offer a password field for server-based profil
 
 ### Requirement: Connection details page connects
 
-The `/archive/connection` route SHALL show a responsive form for the selected DBMS, prefilled with editable defaults or saved values and an empty password, under a heading naming the fixed DBMS. Its primary action Connect SHALL save the profile when a name is given, then start a database preview and open its page. Unknown identifiers SHALL show an error state. Defaults and layout SHALL match the scenarios below.
+The `/archive/connection` route SHALL show a responsive form for the selected DBMS, prefilled with editable defaults or saved values and an empty password, under a heading naming the fixed DBMS. Its primary action Connect SHALL require a password, as the desktop app does, SHALL save the profile when a name is given, then start a database preview and open its page. Unknown identifiers SHALL show an error state. Defaults and layout SHALL match the scenarios below.
 
 #### Scenario: New connection defaults for each DBMS
 - **GIVEN** a valid local session and a new-connection choice for each supported server-based DBMS
@@ -118,6 +118,12 @@ The `/archive/connection` route SHALL show a responsive form for the selected DB
 - **GIVEN** the details page for a new connection
 - **WHEN** the user activates Connect with a required field empty or a port that is not a number between 1 and 65535
 - **THEN** inline validation messages appear on the invalid fields
+- **AND** no save request and no preview request is sent
+
+#### Scenario: Connect requires a password
+- **GIVEN** the details page for a new PostgreSQL connection with host, port, database name and user filled in
+- **WHEN** the user activates Connect with an empty password
+- **THEN** the password field shows the localized required message
 - **AND** no save request and no preview request is sent
 
 #### Scenario: Save and connect

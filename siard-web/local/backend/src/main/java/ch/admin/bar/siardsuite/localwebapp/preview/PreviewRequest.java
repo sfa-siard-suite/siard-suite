@@ -22,11 +22,15 @@ public record PreviewRequest(
         @Schema(required = true) String dbName,
         @Schema(required = true) String user,
         String options,
-        @Schema(description = "Used only to connect; never stored, logged or returned") String password) {
+        @Schema(required = true, description = "Used only to connect; never stored, logged or returned")
+        String password) {
 
     /** The problem detail for the first invalid field, or empty when the request is valid. */
     Optional<String> problem() {
-        return ConnectionFields.problem(dbmsId, host, port, dbName, user);
+        return ConnectionFields.problem(dbmsId, host, port, dbName, user)
+                // not trimmed: blanks can be part of a password; required as in the desktop
+                .or(() -> password == null || password.isEmpty()
+                        ? Optional.of("password is required") : Optional.empty());
     }
 
     /** Only for a request without {@link #problem()}. */
@@ -37,7 +41,7 @@ public record PreviewRequest(
                 port.trim(),
                 dbName.trim(),
                 user.trim(),
-                password == null ? "" : password,
+                password,
                 Optional.ofNullable(ConnectionFields.trimmed(options))));
     }
 

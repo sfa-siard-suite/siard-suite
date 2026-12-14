@@ -11,7 +11,7 @@ const serverFields = [
   { key: "port", type: "text", required: true },
   { key: "dbName", type: "text", required: true },
   { key: "user", type: "text", required: true },
-  { key: "password", type: "password", required: false },
+  { key: "password", type: "password", required: true },
   { key: "options", type: "text", required: false },
 ];
 
@@ -275,6 +275,29 @@ test("validation blocks submit with inline messages and no request", async () =>
   expect(postCalls(fetchMock)).toHaveLength(0);
   expect(previewCalls(fetchMock)).toHaveLength(0);
 });
+// the desktop requires the password too; without it the database answers with a misleading error
+test("connect without a password asks for it and sends nothing", async () => {
+  const fetchMock = respondApi(okApi);
+
+  renderAt("/archive/connection?dbms=postgresql");
+  await screen.findByLabelText(/^Host/);
+  fill(/^Host/, "db.example.org");
+  fill(/^Database \*/, "archive");
+  fill(/^User/, "archivist");
+  fill(/^Connection name/, "Archive B");
+  fireEvent.click(
+    within(screen.getByTestId("wizard-actions")).getByRole("button", {
+      name: en.connections.connect,
+    }),
+  );
+
+  expect(await screen.findByLabelText(/^Password/)).toHaveAccessibleDescription(
+    en.connections.required,
+  );
+  expect(screen.getAllByText(en.connections.required)).toHaveLength(1);
+  expect(postCalls(fetchMock)).toHaveLength(0);
+  expect(previewCalls(fetchMock)).toHaveLength(0);
+});
 
 // Spec scenario "Details step action bar" (local-web-archive-wizard)
 test("the details action bar shows Back, Cancel and Connect and no Next", async () => {
@@ -369,6 +392,7 @@ test("connect without a name does not save and opens the preview", async () => {
 
   renderAt("/archive/connection?dbms=postgresql");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
 
   fill(/^Host/, "db.example.org");
   fill(/^Port/, "5432");
@@ -396,6 +420,7 @@ test("Connect is disabled while pending and gone on the preview step", async () 
   });
   renderAt("/archive/connection?connection=7");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
   const save = within(screen.getByTestId("wizard-actions")).getByRole(
     "button",
     { name: en.connections.connect },
@@ -423,6 +448,7 @@ test("the form submit path still validates and saves without the visible button"
   });
   renderAt("/archive/connection?connection=7");
   const host = await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
   const form = host.closest("form")!;
   expect(
     within(form).getByRole("button", { name: en.connections.showPassword }),
@@ -444,6 +470,7 @@ test("saving an opened saved connection updates it instead of creating a copy", 
   });
   renderAt("/archive/connection?connection=7");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
 
   fill(/^Connection name/, "Archive Renamed");
   clickSave();
@@ -460,6 +487,7 @@ test("clearing the name of a saved connection asks for a name instead of droppin
   const fetchMock = respondApi(okApi);
   renderAt("/archive/connection?connection=7");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
 
   fill(/^Port/, "5433");
   fill(/^Connection name/, "");
@@ -504,6 +532,7 @@ test("a taken name is shown on the name field and cleared on the next submit", a
   });
   renderAt("/archive/connection?dbms=postgresql");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
   fill(/^Database \*/, "archive");
   fill(/^User/, "archivist");
   fill(/^Connection name/, "Archive A");
@@ -537,6 +566,7 @@ test("a failed save shows the generic error until the next submit", async () => 
   });
   renderAt("/archive/connection?dbms=postgresql");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
   fill(/^Database \*/, "archive");
   fill(/^User/, "archivist");
   fill(/^Connection name/, "Archive B");
@@ -856,7 +886,9 @@ test("values are kept on return from the preview, without the password", async (
     callsTo(fetchMock, "DELETE", "/api/database-previews/p1"),
   ).toHaveLength(1);
 
-  // connecting again updates the profile saved before instead of creating a copy
+  // connecting again, with the password entered again, updates the profile saved before
+  // instead of creating a copy
+  fill(/^Password/, "s3cret!");
   clickSave();
   await expectPreviewPage();
   expect(postCalls(fetchMock)).toHaveLength(1);
@@ -871,6 +903,7 @@ test("a failed preview start shows an error and keeps the values", async () => {
   });
   renderAt("/archive/connection?dbms=postgresql");
   await screen.findByLabelText(/^Host/);
+  fill(/^Password/, "s3cret");
   fill(/^Host/, "db.example.org");
   fill(/^Database \*/, "shop");
   fill(/^User/, "clerk");

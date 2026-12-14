@@ -27,6 +27,14 @@ class PreviewRequestTest {
         assertEquals(detail, request.problem().orElseThrow());
     }
 
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {"null", "''"})
+    void passwordIsRequired(String password) {
+        PreviewRequest request = new PreviewRequest("postgresql", "localhost", "5432", "shop", "admin", null, password);
+
+        assertEquals("password is required", request.problem().orElseThrow());
+    }
+
     @Test
     void validRequestBuildsTheJdbcUrl() {
         PreviewRequest request = new PreviewRequest(

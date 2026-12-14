@@ -30,7 +30,7 @@ const catalog = [
       field("port"),
       field("dbName"),
       field("user"),
-      field("password", "password", false),
+      field("password", "password", true),
       field("options", "text", false),
     ],
     examples: { host: "db.exampleHost", port: "5432", dbName: "archive" },
