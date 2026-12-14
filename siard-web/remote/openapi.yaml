@@ -21,10 +21,52 @@ components:
           $ref: "#/components/schemas/LocalDate"
         version:
           type: string
+        databaseProduct:
+          type: string
+        connection:
+          type: string
+        databaseUser:
+          type: string
+        lobFolder:
+          type: string
+        userCount:
+          type: integer
+          format: int32
+        roleCount:
+          type: integer
+          format: int32
+        privilegeCount:
+          type: integer
+          format: int32
         schemas:
           type: array
           items:
             $ref: "#/components/schemas/SchemaRef"
+    AttributeDto:
+      type: object
+      properties:
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+        type:
+          type: string
+        typeSchema:
+          type: string
+        typeName:
+          type: string
+        typeOriginal:
+          type: string
+        nullable:
+          type: boolean
+        defaultValue:
+          type: string
+        cardinality:
+          type: integer
+          format: int32
+        description:
+          type: string
     CellDto:
       oneOf:
       - $ref: "#/components/schemas/NullCell"
@@ -40,15 +82,30 @@ components:
     ColumnDto:
       type: object
       properties:
-        index:
+        position:
           type: integer
           format: int32
         name:
           type: string
         type:
           type: string
+        typeSchema:
+          type: string
+        typeName:
+          type: string
+        typeOriginal:
+          type: string
         nullable:
           type: boolean
+        defaultValue:
+          type: string
+        cardinality:
+          type: integer
+          format: int32
+        lobFolder:
+          type: string
+        mimeType:
+          type: string
         description:
           type: string
         lob:
@@ -66,6 +123,96 @@ components:
       - 2022-03-10
     NullCell:
       type: object
+    ParameterDto:
+      type: object
+      properties:
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+        mode:
+          type: string
+        type:
+          type: string
+        typeSchema:
+          type: string
+        typeName:
+          type: string
+        typeOriginal:
+          type: string
+        cardinality:
+          type: integer
+          format: int32
+        description:
+          type: string
+    PrivilegeDto:
+      type: object
+      properties:
+        type:
+          type: string
+        object:
+          type: string
+        grantor:
+          type: string
+        grantee:
+          type: string
+        option:
+          type: string
+        description:
+          type: string
+    RoleDto:
+      type: object
+      properties:
+        name:
+          type: string
+        admin:
+          type: string
+        description:
+          type: string
+    RoutineDto:
+      type: object
+      properties:
+        index:
+          type: integer
+          format: int32
+        name:
+          type: string
+        specificName:
+          type: string
+        characteristics:
+          type: string
+        returnType:
+          type: string
+        source:
+          type: string
+        body:
+          type: string
+        description:
+          type: string
+        parameters:
+          type: array
+          items:
+            $ref: "#/components/schemas/ParameterDto"
+      required:
+      - parameters
+    RoutineRef:
+      type: object
+      properties:
+        index:
+          type: integer
+          format: int32
+        name:
+          type: string
+        specificName:
+          type: string
+        characteristics:
+          type: string
+        returnType:
+          type: string
+        parameterCount:
+          type: integer
+          format: int32
     RowDto:
       type: object
       properties:
@@ -107,6 +254,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ViewRef"
+        types:
+          type: array
+          items:
+            $ref: "#/components/schemas/TypeRef"
+        routines:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoutineRef"
+      required:
+      - tables
+      - views
+      - types
+      - routines
     SchemaRef:
       type: object
       properties:
@@ -148,6 +308,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ColumnDto"
+      required:
+      - columns
     TableRef:
       type: object
       properties:
@@ -159,6 +321,9 @@ components:
         rows:
           type: integer
           format: int64
+        columnCount:
+          type: integer
+          format: int32
     TextCell:
       type: object
       properties:
@@ -166,6 +331,58 @@ components:
           type: string
         truncated:
           type: boolean
+    TypeDto:
+      type: object
+      properties:
+        index:
+          type: integer
+          format: int32
+        name:
+          type: string
+        category:
+          type: string
+        instantiable:
+          type: boolean
+        final:
+          type: boolean
+        base:
+          type: string
+        description:
+          type: string
+        attributes:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttributeDto"
+      required:
+      - attributes
+    TypeRef:
+      type: object
+      properties:
+        index:
+          type: integer
+          format: int32
+        name:
+          type: string
+        category:
+          type: string
+        instantiable:
+          type: boolean
+        final:
+          type: boolean
+        base:
+          type: string
+        description:
+          type: string
+        attributeCount:
+          type: integer
+          format: int32
+    UserDto:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
     ViewDto:
       type: object
       properties:
@@ -178,10 +395,17 @@ components:
           type: string
         query:
           type: string
+        queryOriginal:
+          type: string
+        rows:
+          type: integer
+          format: int64
         columns:
           type: array
           items:
             $ref: "#/components/schemas/ColumnDto"
+      required:
+      - columns
     ViewRef:
       type: object
       properties:
@@ -190,6 +414,12 @@ components:
           format: int32
         name:
           type: string
+        columnCount:
+          type: integer
+          format: int32
+        rows:
+          type: integer
+          format: int64
 paths:
   /api/archives/{archiveId}:
     parameters:
@@ -216,6 +446,46 @@ paths:
       summary: Archive
       tags:
       - Archive Resource
+  /api/archives/{archiveId}/privileges:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PrivilegeDto"
+      summary: Privileges
+      tags:
+      - Archive Resource
+  /api/archives/{archiveId}/roles:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleDto"
+      summary: Roles
+      tags:
+      - Archive Resource
   /api/archives/{archiveId}/schemas/{s}:
     parameters:
     - name: archiveId
@@ -239,6 +509,37 @@ paths:
               schema:
                 $ref: "#/components/schemas/SchemaDto"
       summary: Schema
+      tags:
+      - Archive Resource
+  /api/archives/{archiveId}/schemas/{s}/routines/{r}:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      parameters:
+      - name: r
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: s
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoutineDto"
+      summary: Routine
       tags:
       - Archive Resource
   /api/archives/{archiveId}/schemas/{s}/tables/{t}:
@@ -395,6 +696,37 @@ paths:
       summary: Search
       tags:
       - Archive Resource
+  /api/archives/{archiveId}/schemas/{s}/types/{t}:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      parameters:
+      - name: s
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      - name: t
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TypeDto"
+      summary: Type
+      tags:
+      - Archive Resource
   /api/archives/{archiveId}/schemas/{s}/views/{v}:
     parameters:
     - name: archiveId
@@ -424,6 +756,26 @@ paths:
               schema:
                 $ref: "#/components/schemas/ViewDto"
       summary: View
+      tags:
+      - Archive Resource
+  /api/archives/{archiveId}/users:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    get:
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserDto"
+      summary: Users
       tags:
       - Archive Resource
 info:
