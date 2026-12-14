@@ -33,7 +33,7 @@
 ## 6. Manual checks
 
 - [x] 6.1 User step: start `just web-dev`, connect to a local PostgreSQL instance (e.g. `docker run -e POSTGRES_PASSWORD=… -p 5432:5432 postgres`), watch progress, browse schemas, tables and columns, try Back, Cancel, a wrong password, an unknown host and a closed port, and compare with the desktop app. The agent does not mark this done without the user's report.
-- [ ] 6.2 User step: on Windows and macOS, run the same preview once and check that the temporary `.siard` file is gone after Back (Windows file locking). The agent does not mark this done without the user's report. (deferred - cannot be tested now; covered by a separate ticket)
+- [x] 6.2 User step: on Windows and macOS, run the same preview once and check that the temporary `.siard` file is gone after Back (Windows file locking). The agent does not mark this done without the user's report. (Windows: checked by the user on 2026-12-14. macOS: deferred, no machine available; covered by an existing separate story.)
 
 ## Workflow follow-up
 
