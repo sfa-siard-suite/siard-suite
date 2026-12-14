@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { startAgent } from "./agent";
+import { openSample } from "./sample";
 
 // Spec scenario "Narrow viewport" of local-web-archive-wizard: the step indicator and the
 // action bar stay reachable at 360 by 800 CSS pixels without horizontal page scrolling. Also
@@ -333,6 +334,37 @@ test("preview progress keeps the form width at 1600px", async ({ browser }) => {
     // the page's lg cap (1200 px with its padding), as on the connection step
     const stepper = (await page.getByTestId("archive-stepper").boundingBox())!;
     expect(stepper.width).toBeLessThanOrEqual(1200);
+  } finally {
+    await context.close();
+    agent.stop();
+  }
+});
+
+// Once ready, the archive browser takes the whole window, wider than the other wizard pages: the
+// faked stream's "ready" event names an archive the agent already has open (sample.siard).
+test("preview browser uses the whole width at 1600px", async ({ browser }) => {
+  const agent = await startAgent(10);
+  const context = await browser.newContext({
+    locale: "en",
+    viewport: { width: 1600, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await openSample(page, agent.launchUrl);
+    const archiveId = new URL(page.url()).pathname.split("/")[2];
+    await page.route("**/api/database-previews/p1/events", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: `event: state\ndata: {"state":"ready","archiveId":"${archiveId}"}\n\n`,
+      }),
+    );
+    await page.goto(`http://127.0.0.1:${agent.port}/archive/preview/p1`);
+
+    await expect(page.getByRole("navigation")).toBeVisible();
+    // wider than the lg cap (1200 px) of the other steps: only the page padding is left
+    const stepper = (await page.getByTestId("archive-stepper").boundingBox())!;
+    expect(stepper.width).toBeGreaterThan(1500);
   } finally {
     await context.close();
     agent.stop();

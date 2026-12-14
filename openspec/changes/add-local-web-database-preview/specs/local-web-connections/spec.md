@@ -98,6 +98,7 @@ The `/archive/connection` route SHALL show a responsive form for the selected DB
 - **THEN** both pages use the wizard's centered content container with a maximum width of 960 CSS pixels
 - **AND** their headings have the same left edge
 - **AND** the container shrinks to the available width on narrow screens and DBMS choices wrap as needed
+- **AND** the preview step's loading page and messages keep the 960 CSS pixel content width inside the same frame, and only a ready preview's archive browser uses the whole window width
 
 #### Scenario: Connection details are separated from the profile name
 - **GIVEN** the connection details page
