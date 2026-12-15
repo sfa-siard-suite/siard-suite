@@ -124,7 +124,7 @@
 
 - `ArchiveBrowser` renders the file name at the top of `TreePane` as a small, muted label: theme
   `text.secondary`, the body text size and `overflowWrap: "anywhere"`, so long names wrap. The `nav`
-  gets `aria-labelledby` pointing to the label.
+  gets the same name as `aria-label`.
 - It is shown only once the archive response has data. With a 404 or 401 there's no title.
 - It must not look like `PaneTitle`, the content pane's heading, so it is not a heading element.
 - **Deviation from the desktop:** the desktop shows the file name in one line as the tree's top node.

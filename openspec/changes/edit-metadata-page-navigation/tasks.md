@@ -18,9 +18,9 @@
 
 ## 4. File name above the tree (design D7)
 
-- [ ] 4.1 In `frontend-shared` `ArchiveBrowser.tsx`, render `fileName` as a muted, wrapping label at the top of `TreePane` once the archive data is there, and label the `nav` with `aria-labelledby`. Verify: tests in `ArchiveBrowser.test.tsx` for "Title above the tree" (text `sample.siard`, navigation region named `sample.siard`, top node `Sample Database`), "Archive not open" (404: no title) and "Title without a session" (401: no title, callback called).
-- [ ] 4.2 Add an e2e test for "Long file name at 360 px" (a copy of `sample.siard` with an 80-character name; the whole name visible and `document.documentElement.scrollWidth <= 360`), and check that after Save as from the action bar the title shows the new name. Verify: `./gradlew :siard-web:local:e2eTest` passes.
-- [ ] 4.3 Update the entry "The tree's top node shows the database name" in `docs/sad/web-app-differences-from-desktop.md`: the file name is now the tree's title, and a long name wraps, while the desktop shows it in one line, scrolls the tree sideways and cuts it with "…" without showing it on hover. Verify: the entry names this change and the desktop behaviour.
+- [x] 4.1 In `frontend-shared` `ArchiveBrowser.tsx`, render `fileName` as a muted, wrapping label at the top of `TreePane` once the archive data is there, and name the `nav` with `aria-label`. Verify: tests in `ArchiveBrowser.test.tsx` for "Title above the tree" (text `sample.siard`, navigation region named `sample.siard`, top node `Sample Database`), "Archive not open" (404: no title) and "Title without a session" (401: no title, callback called).
+- [x] 4.2 Add an e2e test for "Long file name at 360 px" (a copy of `sample.siard` with an 80-character name; the whole name visible and `document.documentElement.scrollWidth <= 360`), and check that after Save as from the action bar the title shows the new name. Verify: `./gradlew :siard-web:local:e2eTest` passes.
+- [x] 4.3 Update the entry "The tree's top node shows the database name" in `docs/sad/web-app-differences-from-desktop.md`: the file name is now the tree's title, and a long name wraps, while the desktop shows it in one line, scrolls the tree sideways and cuts it with "…" without showing it on hover. Verify: the entry names this change and the desktop behaviour.
 
 ## 5. Verification
 

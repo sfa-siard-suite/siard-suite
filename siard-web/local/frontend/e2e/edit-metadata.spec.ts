@@ -20,8 +20,8 @@ import { type Agent, startAgent } from "./agent";
 
 // Spec archive-metadata-editing and local-web-archive-inspection (change edit-archive-metadata), against the
 // packaged agent and real files: Save, Save as, the leave dialog, two tabs on one file, a SIARD 1.0 archive
-// and the action bar at 360 px; and of change edit-metadata-page-navigation: back, reload and leaving in
-// another tab.
+// and the action bar at 360 px; and of change edit-metadata-page-navigation: back, reload, leaving in
+// another tab and the tree's title.
 
 const TEST_FILES = "../../../../siard-api/src/test/resources/testfiles/";
 const SAMPLE = fileURLToPath(
@@ -139,6 +139,10 @@ test("Save as writes a new file and leaves the original unchanged", async ({
     await expect(page.getByRole("dialog")).toBeHidden();
     await expect(description(page)).toHaveValue("Saved as by e2e");
     await expect(page.getByText(/^Changed fields/)).toBeHidden();
+    // the tree's title names the new file (edit-metadata-page-navigation)
+    await expect(
+      page.getByRole("navigation", { name: "copy.siard" }),
+    ).toBeVisible();
     expect(existsSync(join(folder, "copy.siard")), "copy.siard").toBe(true);
     expect(existsSync(join(folder, "copy.siard.part")), "no .part").toBe(false);
     expect(readFileSync(archive).equals(readFileSync(SAMPLE))).toBe(true);
@@ -300,6 +304,42 @@ test("a SIARD 1.0 archive is shown read-only with a note", async ({
 
     await expect(page.getByText(edit.siard10)).toBeVisible();
     await expect(page.getByRole("textbox")).toHaveCount(0);
+  } finally {
+    await tearDown(setup);
+  }
+});
+
+test("a long file name wraps in the tree's title at 360 px", async ({
+  browser,
+}) => {
+  const width = 360;
+  const setup = await setUp(browser, width);
+  const { page, agent, folder } = setup;
+  const name = `${"customs-declarations-of-the-federal-office-".padEnd(74, "x")}.siard`;
+  expect(name).toHaveLength(80);
+  const archive = join(folder, name);
+  copyFileSync(SAMPLE, archive);
+  try {
+    await open(page, agent.port, archive);
+
+    const title = page
+      .getByRole("navigation", { name })
+      .getByText(name, { exact: true });
+    await expect(title).toBeVisible();
+    const box = (await title.boundingBox())!;
+    expect(box.x, "left").toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width, "right").toBeLessThanOrEqual(width);
+    // the top node, in the same text size, takes one line
+    const line = (await page
+      .getByRole("link", { name: "Sample Database" })
+      .boundingBox())!;
+    expect(box.height, "wrapped over several lines").toBeGreaterThan(
+      1.5 * line.height,
+    );
+    expect(
+      await page.locator("html").evaluate((element) => element.scrollWidth),
+      "scroll width",
+    ).toBeLessThanOrEqual(width);
   } finally {
     await tearDown(setup);
   }

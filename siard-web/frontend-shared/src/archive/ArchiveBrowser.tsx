@@ -1,4 +1,5 @@
 import Alert from "@mui/material/Alert";
+import Typography from "@mui/material/Typography";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes, useLocation, useParams } from "react-router";
@@ -154,6 +155,7 @@ function Browser({
     params: { path: { archiveId } },
   });
   useReportError(archive.error);
+  const fileName = archive.data?.fileName;
   return (
     <>
       {editing && archive.data?.formatEditable === false && (
@@ -163,7 +165,18 @@ function Browser({
         </Alert>
       )}
       <BrowserCard>
-        <TreePane>
+        <TreePane aria-label={fileName}>
+          {fileName && (
+            // the tree's title, the file name (D7 of edit-metadata-page-navigation). Not a heading, so it does
+            // not look like the content pane's title; long names wrap like the tree's entries
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ px: 2, pt: 1.5, overflowWrap: "anywhere" }}
+            >
+              {fileName}
+            </Typography>
+          )}
           <StructureTree
             structureOnly={structureOnly}
             mountPath={mountPath}

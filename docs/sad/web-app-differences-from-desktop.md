@@ -117,10 +117,10 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### The tree's top node shows the database name
 
-- **Web app:** the top node of the structure tree shows the database name from the archive's metadata, e.g. "Sample Database".
-- **Desktop:** shows the archive's file name, e.g. `sample.siard`.
-- **Reason:** the node stands for the archived database and opens its metadata; the database name stays the same when the file is renamed. An archive whose metadata holds a placeholder shows that placeholder (`sfdboe.siard`: "(...)").
-- **Change:** `archive-tree-like-desktop` (the database name above the tree since the first archive pages)
+- **Web app:** the top node of the structure tree shows the database name from the archive's metadata, e.g. "Sample Database". The file name, e.g. `sample.siard`, is the tree's title above it; a long name wraps over several lines, so it stays visible as a whole without scrolling, even at 360 px.
+- **Desktop:** shows the archive's file name as the top node, in one line. A long name makes the tree scroll sideways and is cut with "…"; hovering does not show the whole name.
+- **Reason:** the node stands for the archived database and opens its metadata; the database name stays the same when the file is renamed. An archive whose metadata holds a placeholder shows that placeholder (`sfdboe.siard`: "(...)"). The title keeps the file name in view, as the desktop did; it wraps like the tree's other entries.
+- **Change:** `archive-tree-like-desktop` (the database name above the tree since the first archive pages); the file name as the tree's title: `edit-metadata-page-navigation`
 - **Applies to:** all web apps
 
 ### "Schemas (n)" opens a schemas overview

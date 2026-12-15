@@ -439,7 +439,23 @@ describe("ArchiveBrowser", () => {
     expect(document.body.textContent).not.toMatch(/null/);
   });
 
-  // spec requirement "Database metadata view", scenario "Archive no longer open"
+  // spec requirement "The file name is the structure tree's title", scenario "Title above the tree"
+  it("shows the file name as the tree's title", async () => {
+    mockApi(archiveHandler());
+    renderBrowser();
+
+    const tree = await screen.findByRole("navigation", {
+      name: "sample.siard",
+    });
+    expect(within(tree).getByText("sample.siard")).toBeInTheDocument();
+    // the top node stays the database name
+    expect(within(tree).getAllByRole("link")[0]).toHaveAccessibleName(
+      "Sample Database",
+    );
+  });
+
+  // spec requirement "Database metadata view", scenario "Archive no longer open"; and "The file name is the
+  // structure tree's title", scenario "Archive not open"
   it("shows that the archive is no longer open instead of its metadata", async () => {
     mockApi(() => [404, { status: 404 }]);
     renderBrowser();
@@ -447,17 +463,20 @@ describe("ArchiveBrowser", () => {
     expect(
       await screen.findByText(/not or no longer open/),
     ).toBeInTheDocument();
+    expect(screen.queryByText("sample.siard")).not.toBeInTheDocument();
     expect(screen.queryByText("Sample Database")).not.toBeInTheDocument();
     expect(screen.queryByText("Hartwig Thomas")).not.toBeInTheDocument();
   });
 
-  // spec requirement "Database metadata view", scenario "Session lost"
+  // spec requirement "Database metadata view", scenario "Session lost"; and "The file name is the structure
+  // tree's title", scenario "Title without a session"
   it("reports a lost session instead of showing the metadata", async () => {
     mockApi(() => [401, { status: 401 }]);
     const onUnauthorized = vi.fn();
     renderBrowser("", onUnauthorized);
 
     await waitFor(() => expect(onUnauthorized).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText("sample.siard")).not.toBeInTheDocument();
     expect(screen.queryByText("Sample Database")).not.toBeInTheDocument();
     expect(screen.queryByText("Hartwig Thomas")).not.toBeInTheDocument();
   });
