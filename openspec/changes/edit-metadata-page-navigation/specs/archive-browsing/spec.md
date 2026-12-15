@@ -1,0 +1,28 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: The file name is the structure tree's title
+
+Above the structure tree, the shared browse views SHALL show the archive file's name from the archive metadata response (`fileName`, without its folder) as the tree's title, and SHALL use it as the accessible name of the tree's navigation region. The tree's top node SHALL stay the database name. A long name SHALL wrap inside the tree's pane. Until the archive response has arrived, or when it failed, no title SHALL be shown.
+
+#### Scenario: Title above the tree
+- **GIVEN** an app mounts the browse views for `sample.siard`
+- **WHEN** the archive response has arrived
+- **THEN** the text `sample.siard` is shown above the structure tree, and the tree's navigation region has the accessible name `sample.siard`
+- **AND** the tree's top node is `Sample Database`
+
+#### Scenario: Long file name at 360 px
+- **GIVEN** the local app shows a copy of `sample.siard` whose file name has 80 characters, in a window 360 px wide
+- **WHEN** the archive page is shown
+- **THEN** the whole name is visible, wrapped over several lines, and the page's `scrollWidth` is at most 360 px
+
+#### Scenario: Archive not open
+- **GIVEN** an app mounts the browse views for an archive id
+- **WHEN** the archive request is answered 404
+- **THEN** no tree title is shown, and the views show the message that the archive is not or no longer open
+
+#### Scenario: Title without a session
+- **GIVEN** an app mounts the browse views and its session is no longer valid
+- **WHEN** the archive request is answered 401
+- **THEN** the views report it to the host app through a callback, and neither a tree title nor any other archive data is shown
