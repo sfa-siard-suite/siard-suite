@@ -103,7 +103,7 @@
 
 ### D6 Save checks in `ArchiveEditor`
 
-- `DraftControls` gets `saveReason` and `saveAsReason`: the tooltip text, or `null`. They are the same
+- `DraftControls` gets `saveDisabledReason` and `saveAsDisabledReason`: the tooltip text, or `null`. They are the same
   texts `DraftActions` shows today ("Fill in all mandatory fields.", "The file cannot be written. Use
   Save as.").
 - `start` (behind `controls.save` and `controls.saveAs`) and `chooseAndSaveAs` (called by the Save as

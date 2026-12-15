@@ -934,6 +934,55 @@ describe("Save as", () => {
     await expect(saved).resolves.toBe(false);
   });
 
+  it("refuses the host's Save and Save as without a request while a mandatory field is empty", async () => {
+    const saveAs = saveAsTarget(async () => "a2");
+    const requests = editableArchive();
+    const { controls } = renderEditing("", { saveAs });
+    await screen.findByRole("textbox", { name: DB_NAME });
+    change(DB_NAME, "  ");
+
+    expect(controls.current?.saveDisabledReason).toBe(edit.fillMandatory);
+    expect(controls.current?.saveAsDisabledReason).toBe(edit.fillMandatory);
+    let saved: Promise<boolean> | undefined;
+    act(() => {
+      saved = controls.current?.save();
+    });
+    await expect(saved).resolves.toBe(false);
+    act(() => {
+      saved = controls.current?.saveAs?.();
+    });
+    await expect(saved).resolves.toBe(false);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(saveAs.choose).not.toHaveBeenCalled();
+    expect(saveAs.save).not.toHaveBeenCalled();
+    expect(posts(requests)).toEqual([]);
+  });
+
+  it("refuses the host's Save without a request for a file that cannot be written, but not Save as", async () => {
+    const saveAs = saveAsTarget(async () => "a2");
+    const requests = editableArchive({ metadata: { fileWritable: false } });
+    const { controls } = renderEditing("", { saveAs });
+    await screen.findByRole("textbox", { name: DB_DESCRIPTION });
+    change(DB_DESCRIPTION, "new");
+
+    expect(controls.current?.saveDisabledReason).toBe(edit.notWritable);
+    expect(controls.current?.saveAsDisabledReason).toBeNull();
+    let saved: Promise<boolean> | undefined;
+    act(() => {
+      saved = controls.current?.save();
+    });
+    await expect(saved).resolves.toBe(false);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(posts(requests)).toEqual([]);
+
+    act(() => {
+      saved = controls.current?.saveAs?.();
+    });
+    await expect(saved).resolves.toBe(true);
+    expect(saveAs.save).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the draft when the chooser is cancelled", async () => {
     const saveAs = saveAsTarget(async () => "a2");
     vi.mocked(saveAs.choose).mockResolvedValue(null);

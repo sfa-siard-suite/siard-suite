@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, isUnauthorized } from "../../api/client";
 import { coreApi, coreFetchClient } from "../../api/core";
 import { ReportErrorContext, useReportError } from "../errors";
@@ -57,10 +58,14 @@ export interface DraftControls {
   /** Set when a save lost the archive; nothing can be saved anymore. */
   lost: Lost | null;
   discard: () => void;
-  /** Runs Save with its dialogs; true once saved. */
+  /** Runs Save with its dialogs; true once saved, false without a request while `saveDisabledReason` is set. */
   save: () => Promise<boolean>;
-  /** Runs Save as with its dialogs, if the host provides it; true once saved. */
+  /** Runs Save as with its dialogs, if the host provides it; true once saved, false while `saveAsDisabledReason` is set. */
   saveAs?: () => Promise<boolean>;
+  /** Why Save cannot run, as the text for its tooltip; null when it can (edit-metadata-page-navigation D6). */
+  saveDisabledReason: string | null;
+  /** Why Save as cannot run; null when it can. */
+  saveAsDisabledReason: string | null;
 }
 
 /**
@@ -180,6 +185,8 @@ export function ArchiveEditor({
     [queryClient, archiveId],
   );
 
+  const { t } = useTranslation();
+
   const end = (saved: boolean) => {
     setDialog(null);
     // through the updater: a flow started by controls.saveAs runs in a render from before its resolver was set
@@ -214,6 +221,10 @@ export function ArchiveEditor({
   };
 
   const sendSave = async () => {
+    if (saveDisabledReason) {
+      end(false);
+      return;
+    }
     const revision = baseRevision();
     setDialog({ kind: "saving" });
     try {
@@ -233,6 +244,10 @@ export function ArchiveEditor({
 
   const sendSaveAs = async (target: string, acceptChangedFile: boolean) => {
     if (!saveAs) {
+      return;
+    }
+    if (saveAsDisabledReason) {
+      end(false);
       return;
     }
     const revision = baseRevision();
@@ -257,6 +272,10 @@ export function ArchiveEditor({
     if (!saveAs) {
       return;
     }
+    if (saveAsDisabledReason) {
+      end(false);
+      return;
+    }
     setDialog(null);
     const target = await saveAs.choose();
     if (target === null) {
@@ -266,33 +285,47 @@ export function ArchiveEditor({
     await sendSaveAs(target, acceptChangedFile);
   };
 
-  const start = (open: () => void) =>
-    new Promise<boolean>((resolve) => {
-      setSettle((current) => {
-        current?.resolve(false);
-        return { resolve };
-      });
-      open();
-    });
+  /** Starts a Save or Save as flow; while `reason` is set it sends nothing and resolves false. */
+  const start = (reason: string | null, open: () => void) =>
+    reason
+      ? Promise.resolve(false)
+      : new Promise<boolean>((resolve) => {
+          setSettle((current) => {
+            current?.resolve(false);
+            return { resolve };
+          });
+          open();
+        });
 
   const blocked = list.some(
     (change) =>
       isMandatory(change.path, change.field) && change.value.trim() === "",
   );
   const data = archive.data;
+  // the same reasons for every Save and Save as button: the action bar's, the host's and the dialogs'
+  // (edit-metadata-page-navigation design D6)
+  const saveAsDisabledReason = blocked ? t("archive.edit.fillMandatory") : null;
+  const saveDisabledReason =
+    saveAsDisabledReason ??
+    (data?.fileWritable === false ? t("archive.edit.notWritable") : null);
   const controls: DraftControls = {
     changedCount: list.length,
     lost: lost?.kind ?? null,
     discard,
-    save: () => start(() => setDialog({ kind: "overwrite" })),
-    saveAs: saveAs ? () => start(() => void chooseAndSaveAs(false)) : undefined,
+    save: () =>
+      start(saveDisabledReason, () => setDialog({ kind: "overwrite" })),
+    saveAs: saveAs
+      ? () => start(saveAsDisabledReason, () => void chooseAndSaveAs(false))
+      : undefined,
+    saveDisabledReason,
+    saveAsDisabledReason,
   };
   const actions =
     dirty && editable && data ? (
       <DraftActions
         count={list.length}
-        saveBlocked={blocked}
-        fileWritable={data.fileWritable}
+        saveDisabledReason={saveDisabledReason}
+        saveAsDisabledReason={saveAsDisabledReason}
         onDiscard={discard}
         onSave={() => void controls.save()}
         onSaveAs={controls.saveAs ? () => void controls.saveAs?.() : undefined}

@@ -6,7 +6,7 @@
 
 ## 2. Save checks in one place (design D6)
 
-- [ ] 2.1 In `frontend-shared` `ArchiveEditor`, add `saveReason` and `saveAsReason` to `DraftControls`, make `start` and `chooseAndSaveAs` return `false` without a request while their reason applies, take `DraftActions`' reasons from the same values, and export `ReasonedButton`. Verify: new tests in `editing.test.tsx` show that `controls.save()` and `controls.saveAs()` with an empty mandatory field, and `controls.save()` with `fileWritable` false, resolve `false` and send no request; the existing action-bar tooltip tests still pass.
+- [x] 2.1 In `frontend-shared` `ArchiveEditor`, add `saveDisabledReason` and `saveAsDisabledReason` to `DraftControls`, make `start` and `chooseAndSaveAs` return `false` without a request while their reason applies, take `DraftActions`' reasons from the same values, and export `ReasonedButton`. Verify: new tests in `editing.test.tsx` show that `controls.save()` and `controls.saveAs()` with an empty mandatory field, and `controls.save()` with `fileWritable` false, resolve `false` and send no request; the existing action-bar tooltip tests still pass.
 
 ## 3. Blocker, leave dialog and closing (design D2-D5)
 
