@@ -2,7 +2,7 @@
 
 ## 1. Data router (design D1)
 
-- [ ] 1.1 Switch `local/frontend/src/main.tsx` to `createBrowserRouter` and `RouterProvider`, with `App.tsx` exporting its existing route tree through `createRoutesFromElements` (paths and layouts unchanged); switch `src/test/render.tsx` (`renderAt`) to `createMemoryRouter` with the same routes. Verify: all local frontend unit tests pass unchanged (`./gradlew :siard-web:check`) and `./gradlew :siard-web:local:e2eTest` passes.
+- [x] 1.1 Switch `local/frontend/src/main.tsx` to `createBrowserRouter` and `RouterProvider`, with `App.tsx` exporting its existing route tree through `createRoutesFromElements` (paths and layouts unchanged); switch `src/test/render.tsx` (`renderAt`) to `createMemoryRouter` with the same routes. Verify: all local frontend unit tests pass unchanged (`./gradlew :siard-web:check`) and `./gradlew :siard-web:local:e2eTest` passes.
 
 ## 2. Save checks in one place (design D6)
 

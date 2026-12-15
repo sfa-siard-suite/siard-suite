@@ -1,7 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
-import { type InitialEntry, MemoryRouter } from "react-router";
-import App from "../App";
+import {
+  createMemoryRouter,
+  type InitialEntry,
+  RouterProvider,
+} from "react-router";
+import { routes } from "../App";
 
 export { respondWith } from "@siard-web/shared/test";
 
@@ -10,11 +14,10 @@ export function renderAt(path: InitialEntry) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const router = createMemoryRouter(routes, { initialEntries: [path] });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }

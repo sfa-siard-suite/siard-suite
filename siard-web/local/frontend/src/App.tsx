@@ -6,7 +6,13 @@ import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { ThemeProvider } from "@mui/material/styles";
 import { useState } from "react";
-import { Link, Outlet, Route, Routes, useMatch } from "react-router";
+import {
+  createRoutesFromElements,
+  Link,
+  Outlet,
+  Route,
+  useMatch,
+} from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
 import { LeaveGuardProvider, useGuardedClick } from "./leave/LeaveGuard";
@@ -83,33 +89,32 @@ function ConnectedLayout() {
   );
 }
 
-export default function App() {
+function Root() {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <Routes>
-        <Route element={<ConnectedLayout />}>
-          <Route index element={<StartView />} />
-          <Route path="about" element={<AboutView />} />
-          <Route path="open" element={<OpenView />} />
-          <Route
-            path="archives/:archiveId/*"
-            element={<ArchiveInspectView />}
-          />
-          <Route path="archive" element={<ArchiveWizardLayout />}>
-            <Route index element={<ArchiveView />} />
-            <Route path="connection" element={<ConnectionDetailsView />} />
-            <Route
-              path="preview/:previewId/*"
-              element={<DatabasePreviewView />}
-            />
-          </Route>
-        </Route>
-        {/* no session here, so no event stream and no navigation into the app */}
-        <Route element={<Layout navigation={false} />}>
-          <Route path="launch-failed" element={<LaunchFailedView />} />
-        </Route>
-      </Routes>
+      <Outlet />
     </ThemeProvider>
   );
 }
+
+/** The app's routes, for the data router (`createBrowserRouter`, in tests `createMemoryRouter`). */
+export const routes = createRoutesFromElements(
+  <Route element={<Root />}>
+    <Route element={<ConnectedLayout />}>
+      <Route index element={<StartView />} />
+      <Route path="about" element={<AboutView />} />
+      <Route path="open" element={<OpenView />} />
+      <Route path="archives/:archiveId/*" element={<ArchiveInspectView />} />
+      <Route path="archive" element={<ArchiveWizardLayout />}>
+        <Route index element={<ArchiveView />} />
+        <Route path="connection" element={<ConnectionDetailsView />} />
+        <Route path="preview/:previewId/*" element={<DatabasePreviewView />} />
+      </Route>
+    </Route>
+    {/* no session here, so no event stream and no navigation into the app */}
+    <Route element={<Layout navigation={false} />}>
+      <Route path="launch-failed" element={<LaunchFailedView />} />
+    </Route>
+  </Route>,
+);
