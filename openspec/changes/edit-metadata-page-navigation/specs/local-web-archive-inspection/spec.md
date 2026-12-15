@@ -94,6 +94,6 @@ The leave dialog's Save and Save as SHALL be disabled for the same reasons, and 
 - **AND** Save as is enabled and writes the new file
 
 #### Scenario: No dialog without a session
-- **GIVEN** an archive page with a changed field whose last request was answered 401
-- **WHEN** the user activates Close
-- **THEN** no leave dialog is shown and no save request is sent, the route becomes `/` and no launch token appears in the address bar
+- **GIVEN** an archive page with a changed field whose last request was answered 401, so it shows the session warning and no Close
+- **WHEN** the user goes back in the browser
+- **THEN** no leave dialog is shown and no save request is sent, the route changes and no launch token appears in the address bar

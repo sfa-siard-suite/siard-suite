@@ -45,23 +45,32 @@ export interface SaveAsTarget {
   choose: () => Promise<string | null>;
   /** Sends the request; resolves with the new archive's id, or rejects with an ApiError. */
   save: (target: string, request: SaveAsRequest) => Promise<string>;
-  /** Called after a successful Save as, e.g. to show the new archive. */
-  onSaved: (archiveId: string) => void;
+  /**
+   * Called after a successful Save as with the new archive's id. `open` is false when the host started the save to
+   * leave the page (`SaveOptions`): it then only takes note of the id, e.g. to close that archive on leaving.
+   */
+  onSaved: (archiveId: string, options: { open: boolean }) => void;
+}
+
+/** How the host starts a save (edit-metadata-page-navigation design D5). */
+export interface SaveOptions {
+  /** False when the host leaves the page once saved: a Save as then does not show the new archive. Default true. */
+  openNewArchive?: boolean;
 }
 
 /** Why the archive can no longer be shown after a save (design D16). */
 export type Lost = "damaged" | "notOpen";
 
-/** What the host page gets for its own controls, e.g. the leave dialog (design D8, D13). */
+/** What the host page gets for its own controls, e.g. the leave dialog (design D13; edit-metadata-page-navigation D2, D6). */
 export interface DraftControls {
   changedCount: number;
   /** Set when a save lost the archive; nothing can be saved anymore. */
   lost: Lost | null;
   discard: () => void;
   /** Runs Save with its dialogs; true once saved, false without a request while `saveDisabledReason` is set. */
-  save: () => Promise<boolean>;
+  save: (options?: SaveOptions) => Promise<boolean>;
   /** Runs Save as with its dialogs, if the host provides it; true once saved, false while `saveAsDisabledReason` is set. */
-  saveAs?: () => Promise<boolean>;
+  saveAs?: (options?: SaveOptions) => Promise<boolean>;
   /** Why Save cannot run, as the text for its tooltip; null when it can (edit-metadata-page-navigation D6). */
   saveDisabledReason: string | null;
   /** Why Save as cannot run; null when it can. */
@@ -186,6 +195,9 @@ export function ArchiveEditor({
   );
 
   const { t } = useTranslation();
+  // whether a Save as in the running flow shows the new archive; set when the host starts the flow. Passed on
+  // explicitly where the flow continues before React renders it (edit-metadata-page-navigation design D5)
+  const [openNewArchive, setOpenNewArchive] = useState(true);
 
   const end = (saved: boolean) => {
     setDialog(null);
@@ -242,7 +254,11 @@ export function ArchiveEditor({
     end(true);
   };
 
-  const sendSaveAs = async (target: string, acceptChangedFile: boolean) => {
+  const sendSaveAs = async (
+    target: string,
+    acceptChangedFile: boolean,
+    open = openNewArchive,
+  ) => {
     if (!saveAs) {
       return;
     }
@@ -265,10 +281,13 @@ export function ArchiveEditor({
     }
     discard();
     end(true);
-    saveAs.onSaved(newId);
+    saveAs.onSaved(newId, { open });
   };
 
-  const chooseAndSaveAs = async (acceptChangedFile: boolean) => {
+  const chooseAndSaveAs = async (
+    acceptChangedFile: boolean,
+    open = openNewArchive,
+  ) => {
     if (!saveAs) {
       return;
     }
@@ -282,7 +301,7 @@ export function ArchiveEditor({
       end(false);
       return;
     }
-    await sendSaveAs(target, acceptChangedFile);
+    await sendSaveAs(target, acceptChangedFile, open);
   };
 
   /** Starts a Save or Save as flow; while `reason` is set it sends nothing and resolves false. */
@@ -312,10 +331,19 @@ export function ArchiveEditor({
     changedCount: list.length,
     lost: lost?.kind ?? null,
     discard,
-    save: () =>
-      start(saveDisabledReason, () => setDialog({ kind: "overwrite" })),
+    save: (options) => {
+      setOpenNewArchive(options?.openNewArchive ?? true);
+      return start(saveDisabledReason, () => setDialog({ kind: "overwrite" }));
+    },
     saveAs: saveAs
-      ? () => start(saveAsDisabledReason, () => void chooseAndSaveAs(false))
+      ? (options) => {
+          const open = options?.openNewArchive ?? true;
+          setOpenNewArchive(open);
+          return start(
+            saveAsDisabledReason,
+            () => void chooseAndSaveAs(false, open),
+          );
+        }
       : undefined,
     saveDisabledReason,
     saveAsDisabledReason,

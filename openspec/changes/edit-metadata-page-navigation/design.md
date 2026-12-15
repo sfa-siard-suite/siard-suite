@@ -61,6 +61,8 @@
 - Close only navigates to `/`; the app bar's links become plain links. `LeaveGuard.tsx`,
   `useGuardedClick` and `LeaveGuardProvider` are removed. This replaces edit-archive-metadata D8.
 - After a lost session or archive, `dirty` is false, so nothing asks.
+- While a Save or Save as started from the leave dialog runs, the blocker stays "blocked". A local
+  `saving` flag hides the leave dialog meanwhile, so only the save's own dialogs show.
 - **Alternative:** keep the onClick checks for Close and the links, and use the blocker only for back
   and forward. Rejected: two paths for the same dialog, and Close would still close before asking (D4).
 
@@ -88,6 +90,9 @@
   the old archive's address after a Save as, keeps the route element. When the route's `archiveId`
   differs from `current`, the page closes `current` and takes the new id as `current`. After a Save as
   both are equal already, so nothing is closed.
+- Closing also removes the archive's cached answers from the query cache. Otherwise, going forward
+  to its address again finds the old data, and the page shows the views' message instead of its own
+  "no longer open" with the link to the start page (spec "Back without changes closes the archive").
 - Close no longer sends the `DELETE` itself; it only navigates (D2).
 - **Alternative:** close from a location watcher in the layout. Rejected: the watcher only sees paths,
   not the `current` ref. After Save as in the leave dialog the path never shows the new id, so it would
@@ -95,9 +100,12 @@
 
 ### D5 Save as in the leave dialog ends at the target
 
-- `controls.saveAs` takes an option to not open the result. `ArchiveEditor` passes it to
-  `onSaved(newId, { open })`. The host sets `current` either way and navigates to `/archives/{newId}`
-  only when `open` is true.
+- `controls.save` and `controls.saveAs` take `{ openNewArchive: false }` (`SaveOptions`). Save needs
+  it too: after a Save from the leave dialog, the conflict dialog can still offer Save as. `ArchiveEditor`
+  keeps the flag in state for the dialogs of the flow and passes it on directly where the flow continues
+  before React renders (a ref would be read during render, which the React Compiler lint forbids).
+  `onSaved(newId, { open })` gets it. The host sets `current` either way and navigates to
+  `/archives/{newId}` only when `open` is true.
 - From the leave dialog the option is false. The dialog then calls `proceed()`, the page unmounts and
   D4 closes the copy. Save from the leave dialog continues the same way and closes the original.
 
@@ -133,7 +141,12 @@
 - **No test is removed.** The tests of the leave dialog in `ArchiveEditing.test.tsx` and
   `e2e/edit-metadata.spec.ts` stay and are adapted. "The app bar's link leaves after Discard" now also
   expects the `DELETE`. No coverage-equivalence matrix is needed.
-- **Unit tests** use `createMemoryRouter`, and `router.navigate(-1)` stands for back.
+- **Unit tests** use `createMemoryRouter`, and `router.navigate(-1)` stands for back. `renderAt` takes
+  history entries before the path and an optional `StrictMode`. Because the close is deferred (D4),
+  the test setup unmounts after each test and waits one timer tick, so the `DELETE` does not reach the
+  next test's fetch stub.
+- **e2e, other tab:** headless Chromium sends no focus or visibility event on `bringToFront`, so the
+  test dispatches the `visibilitychange` that TanStack Query listens to on `window`.
 - **e2e:** `page.goBack()` covers the real `popstate` path, `page.reload()` the reload, and two pages
   of one context the other tab. The long file name is tested at 360 px.
 

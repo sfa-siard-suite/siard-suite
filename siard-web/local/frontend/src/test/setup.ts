@@ -1,5 +1,6 @@
 import "@siard-web/shared/test/setup";
-import { beforeEach, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
+import { afterEach, beforeEach, vi } from "vitest";
 
 /**
  * jsdom has no EventSource; the app shell opens one for presence and the preview page one for
@@ -62,4 +63,11 @@ export class FakeEventSource {
 beforeEach(() => {
   FakeEventSource.instances = [];
   vi.stubGlobal("EventSource", FakeEventSource);
+});
+
+// leaving the archive page closes its archive after a timeout (edit-metadata-page-navigation design D4): unmount
+// here and let that request go out, so it does not reach the next test's fetch stub
+afterEach(async () => {
+  cleanup();
+  await new Promise((resolve) => setTimeout(resolve));
 });

@@ -15,7 +15,6 @@ import {
 } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
-import { LeaveGuardProvider, useGuardedClick } from "./leave/LeaveGuard";
 import { theme } from "@siard-web/shared";
 import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
@@ -35,9 +34,6 @@ function Layout({ navigation }: { navigation: boolean }) {
   const browsing = useMatch("/archives/*");
   const [wideContent, setWideContent] = useState(false);
   const fullWidth = browsing !== null || wideContent;
-  // the archive page asks before these links leave unsaved changes (edit-archive-metadata design D8)
-  const toHome = useGuardedClick("/");
-  const toAbout = useGuardedClick("/about");
   return (
     <>
       <AppBar position="static" elevation={0}>
@@ -45,18 +41,12 @@ function Layout({ navigation }: { navigation: boolean }) {
           <Typography
             component={navigation ? Link : "span"}
             to="/"
-            onClick={navigation ? toHome : undefined}
             sx={{ flexGrow: 1, color: "inherit", textDecoration: "none" }}
           >
             SIARD Suite
           </Typography>
           {navigation && (
-            <Button
-              color="inherit"
-              component={Link}
-              to="/about"
-              onClick={toAbout}
-            >
+            <Button color="inherit" component={Link} to="/about">
               {t("menu.item.info")}
             </Button>
           )}
@@ -82,11 +72,7 @@ function Layout({ navigation }: { navigation: boolean }) {
 // application pages: this window counts as connected while one of them is shown
 function ConnectedLayout() {
   useAgentEvents();
-  return (
-    <LeaveGuardProvider>
-      <Layout navigation />
-    </LeaveGuardProvider>
-  );
+  return <Layout navigation />;
 }
 
 function Root() {

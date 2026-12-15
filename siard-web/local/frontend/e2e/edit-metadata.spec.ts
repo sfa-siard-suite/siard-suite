@@ -20,7 +20,8 @@ import { type Agent, startAgent } from "./agent";
 
 // Spec archive-metadata-editing and local-web-archive-inspection (change edit-archive-metadata), against the
 // packaged agent and real files: Save, Save as, the leave dialog, two tabs on one file, a SIARD 1.0 archive
-// and the action bar at 360 px.
+// and the action bar at 360 px; and of change edit-metadata-page-navigation: back, reload and leaving in
+// another tab.
 
 const TEST_FILES = "../../../../siard-api/src/test/resources/testfiles/";
 const SAMPLE = fileURLToPath(
@@ -161,6 +162,97 @@ test("Close with changes and Discard leaves the file unchanged", async ({
 
     await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
     expect(readFileSync(archive).equals(readFileSync(SAMPLE))).toBe(true);
+  } finally {
+    await tearDown(setup);
+  }
+});
+
+// --- change edit-metadata-page-navigation: the browser's back, reload, and leaving in another tab
+
+test("back with changes asks; Stay keeps the page, Discard goes back and leaves the file unchanged", async ({
+  browser,
+}) => {
+  const setup = await setUp(browser);
+  const { page, agent, archive } = setup;
+  try {
+    await open(page, agent.port, archive);
+    const archiveUrl = page.url();
+    await description(page).fill("Discarded by e2e");
+
+    await page.goBack();
+    const dialog = page.getByRole("dialog", { name: en.inspect.leave.title });
+    await dialog.getByRole("button", { name: en.inspect.leave.stay }).click();
+    await expect(dialog).toBeHidden();
+    expect(page.url()).toBe(archiveUrl);
+    await expect(description(page)).toHaveValue("Discarded by e2e");
+
+    await page.goBack();
+    await dialog.getByRole("button", { name: edit.discard }).click();
+
+    await expect(page).toHaveURL(/\/open$/);
+    expect(readFileSync(archive).equals(readFileSync(SAMPLE))).toBe(true);
+  } finally {
+    await tearDown(setup);
+  }
+});
+
+test("a reload without changes shows the archive again", async ({
+  browser,
+}) => {
+  const setup = await setUp(browser);
+  const { page, agent, archive } = setup;
+  try {
+    await open(page, agent.port, archive);
+    await expect(description(page)).toHaveValue(ORIGINAL);
+
+    await page.reload();
+
+    await expect(description(page)).toHaveValue(ORIGINAL);
+  } finally {
+    await tearDown(setup);
+  }
+});
+
+test("leaving in another tab closes the archive; this tab lists its change and leaves without asking", async ({
+  browser,
+}) => {
+  const setup = await setUp(browser);
+  const { page, context, agent, archive } = setup;
+  try {
+    await open(page, agent.port, archive);
+    const other = await context.newPage();
+    await other.goto(page.url());
+    await description(other).fill("Kept for copying");
+
+    // tab A has no changes: back leaves without a dialog and closes the archive
+    await page.bringToFront();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/open$/);
+    await expect(
+      page.getByRole("dialog", { name: en.inspect.leave.title }),
+    ).toHaveCount(0);
+
+    // tab B notices when it gets the focus again. Headless Chromium sends no focus or visibility event on
+    // bringToFront, so the test sends the one the app listens to, until A's close has gone out
+    await other.bringToFront();
+    await expect(async () => {
+      // a string: the e2e code is type-checked without the browser's types
+      await other.evaluate(
+        'window.dispatchEvent(new Event("visibilitychange"))',
+      );
+      await expect(other.getByText(edit.lost.notOpen)).toBeVisible({
+        timeout: 500,
+      });
+    }).toPass();
+    await expect(other.getByLabel(edit.lost.changes)).toContainText(
+      "Kept for copying",
+    );
+    const archiveUrl = other.url();
+    await other.goBack();
+    await expect(
+      other.getByRole("dialog", { name: en.inspect.leave.title }),
+    ).toHaveCount(0);
+    expect(other.url()).not.toBe(archiveUrl);
   } finally {
     await tearDown(setup);
   }

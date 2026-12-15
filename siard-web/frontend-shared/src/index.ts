@@ -19,5 +19,6 @@ export { ReasonedButton } from "./archive/editing/DraftActions";
 export type {
   DraftControls,
   SaveAsRequest,
+  SaveOptions,
   SaveAsTarget,
 } from "./archive/editing/ArchiveEditor";

@@ -159,10 +159,10 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### Unsaved changes are kept per archive and saved on request
 
-- **Web app:** all changes to an archive's metadata form one draft, kept while moving between pages. Changed values are only written when the user chooses Save, which first asks before overwriting the file. A dialog asks only when leaving the archive with unsaved changes.
+- **Web app:** all changes to an archive's metadata form one draft, kept while moving between pages. Changed values are only written when the user chooses Save, which first asks before overwriting the file. A dialog asks only when leaving the archive with unsaved changes: with Close, the app's links, or the browser's back and forward buttons. Every way of leaving the archive page inside the app closes the archive, like the desktop's Home; closing or reloading the browser tab does not.
 - **Desktop:** each page has its own Apply and Discard, and a dialog asks on every page change with unapplied changes. Leaving the archive with Home drops unapplied changes without asking; changes applied with Apply are written into the file in place, also without asking.
 - **Reason:** fewer dialogs, and the file is never overwritten without asking.
-- **Change:** `edit-archive-metadata`
+- **Change:** `edit-archive-metadata`; back and forward, and closing on every way of leaving: `edit-metadata-page-navigation`
 - **Applies to:** all web apps (the dialog when leaving: local app)
 
 ### Save as writes a new file
