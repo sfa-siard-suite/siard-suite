@@ -26,3 +26,12 @@ Above the structure tree, the shared browse views SHALL show the archive file's 
 - **GIVEN** an app mounts the browse views and its session is no longer valid
 - **WHEN** the archive request is answered 401
 - **THEN** the views report it to the host app through a callback, and neither a tree title nor any other archive data is shown
+
+### Requirement: Another archive starts without the previous archive's errors
+
+When a host app moves the browse views to another archive id without leaving them, for example after Save as, the views SHALL show the new archive and SHALL NOT keep an error message of the previous archive.
+
+#### Scenario: Save as after a load error
+- **GIVEN** the browse views for archive `a1` show "The archive content could not be loaded.", because a request of `a1` failed while a save held the archive
+- **WHEN** the host app moves them to archive `a2`, the copy written by Save as
+- **THEN** the views show `a2`'s content, without the error message

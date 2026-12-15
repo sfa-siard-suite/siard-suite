@@ -158,6 +158,19 @@
   - the unsaved-changes entry adds that back and forward ask too, and that leaving the archive page
     closes the archive. The desktop's Home also closed it.
 
+### D10 A new archive id starts clean in the browse views
+
+- `ArchiveBrowser` keeps the failure of its requests (no longer open, no session, load error) in its own
+  state, and nothing clears it. Only its `ArchiveEditor` was keyed by the archive id. After Save as from
+  the action bar, the inspect page moves to the copy without unmounting the browser, so a load error of
+  the source, for example from a refetch that waited for the save's lock, stayed on the copy (review
+  feedback).
+- `ArchiveBrowser` now renders its content keyed by `archiveId`, so failure, draft and all state start
+  fresh for each archive. The fix is in the shared component, so the remote app gets it without each
+  host having to remember a `key`.
+- **Alternative:** `key={archiveId}` on `<ArchiveBrowser>` in `ArchiveInspectView`. Rejected: it fixes
+  only the local app.
+
 ## Risks / Trade-offs
 
 - **[Risk] Back flickers the address:** on back, the browser changes the address first, and React
@@ -173,3 +186,14 @@
   in edit-archive-metadata).
 - **[Risk] Only one `useBlocker` per router:** React Router warns at a second one. → The inspect page
   is the only user. A later page that holds a draft must share it or replace it.
+
+## Follow-ups
+
+1. **Idea:** a load error should not hide a draft for good (review feedback). Today every failure other than
+   404 and 401 becomes "load": it replaces the whole content, switches editing off and is never cleared,
+   so a 5xx on any page, for example a refetch on focus that waits for a running save's lock (up to
+   `siard.archives.lock-timeout`, 30 s), hides unsaved changes without the list for copying that "no
+   longer open" shows. Proposal: clear "load" once a request of the archive succeeds again and keep the
+   draft visible meanwhile, rather than showing `LostArchive`, whose text says the archive is gone. Fits
+   with idea 7 of edit-archive-metadata (an immediate 503 "being saved"), which without this would make
+   the error more frequent, not less.

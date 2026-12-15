@@ -57,7 +57,13 @@ export interface ArchiveBrowserProps {
  * in the archive lives in the URL. The app provides the router, the QueryClientProvider and the
  * shared theme (its colours, e.g. `palette.border`).
  */
-export function ArchiveBrowser({
+export function ArchiveBrowser(props: ArchiveBrowserProps) {
+  // each archive starts fresh: one draft per archive (edit-archive-metadata design D2), and no failure of the
+  // previous one, e.g. after Save as (edit-metadata-page-navigation design D10)
+  return <ArchiveBrowserOf key={props.archiveId} {...props} />;
+}
+
+function ArchiveBrowserOf({
   archiveId,
   onUnauthorized,
   editing = false,
@@ -81,8 +87,6 @@ export function ArchiveBrowser({
   return (
     <ReportErrorContext.Provider value={report}>
       <ArchiveEditor
-        // one draft per archive (design D2)
-        key={archiveId}
         archiveId={archiveId}
         enabled={editing && !failure}
         gone={failure === "notOpen"}

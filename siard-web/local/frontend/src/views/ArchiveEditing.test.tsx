@@ -711,6 +711,30 @@ test("moving in the tree and Save as from the action bar close nothing", async (
   expect(deleted(requests)).toEqual([]);
 });
 
+// spec archive-browsing "Another archive starts without the previous archive's errors" (design D10): the
+// browser stays mounted when the page moves to another archive, as after Save as
+test("moving to another archive drops the load error of the previous one", async () => {
+  stubRoutes({
+    "GET /api/archives/a1": [200, archive("old")],
+    "GET /api/archives/a1/schemas/0": [500, { status: 500 }],
+    "GET /api/archives/a2": [200, archive("new")],
+    "DELETE /api/archives/a1": [204],
+  });
+  const { router } = renderAt("/archives/a1/schemas/0");
+  expect(
+    await screen.findByText(en.archive.contentLoadError),
+  ).toBeInTheDocument();
+
+  act(() => {
+    void router.navigate("/archives/a2");
+  });
+
+  expect(await screen.findByRole("textbox", { name: DESCRIPTION })).toHaveValue(
+    "new",
+  );
+  expect(screen.queryByText(en.archive.contentLoadError)).toBeNull();
+});
+
 test("leaving goes ahead when closing is answered 404", async () => {
   const requests = stubRoutes({
     "GET /api/archives/a1": [200, archive("old")],

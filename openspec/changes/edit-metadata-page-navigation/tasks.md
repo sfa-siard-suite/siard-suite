@@ -22,6 +22,10 @@
 - [x] 4.2 Add an e2e test for "Long file name at 360 px" (a copy of `sample.siard` with an 80-character name; the whole name visible and `document.documentElement.scrollWidth <= 360`), and check that after Save as from the action bar the title shows the new name. Verify: `./gradlew :siard-web:local:e2eTest` passes.
 - [x] 4.3 Update the entry "The tree's top node shows the database name" in `docs/sad/web-app-differences-from-desktop.md`: the file name is now the tree's title, and a long name wraps, while the desktop shows it in one line, scrolls the tree sideways and cuts it with "…" without showing it on hover. Verify: the entry names this change and the desktop behaviour.
 
+## 4b. A new archive id starts clean (design D10, review feedback)
+
+- [x] 4b.1 In `frontend-shared` `ArchiveBrowser.tsx`, render the browser's content keyed by `archiveId`, so a failure of the previous archive does not stay. Verify: a test in `ArchiveEditing.test.tsx` for "Save as after a load error": a page of `a1` answered 500 shows the load error; moving to `/archives/a2` shows `a2`'s description; the test fails without the key.
+
 ## 5. Verification
 
 - [x] 5.1 Run `./gradlew :siard-web:check`, then `./gradlew :siard-web:local:e2eTest` as its own command, and `openspec validate edit-metadata-page-navigation --strict`. Verify: all three pass.
