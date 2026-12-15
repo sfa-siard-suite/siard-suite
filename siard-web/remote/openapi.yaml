@@ -42,6 +42,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/SchemaRef"
+        formatEditable:
+          type: boolean
+        fileWritable:
+          type: boolean
+        revision:
+          type: string
+        fileName:
+          type: string
+          description: "The archive file's name, without its folder"
+      required:
+      - formatEditable
+      - fileWritable
+      - revision
+      - fileName
     AttributeDto:
       type: object
       properties:
@@ -79,6 +93,15 @@ components:
           text: "#/components/schemas/TextCell"
           lob: "#/components/schemas/LobCell"
       type: object
+    ChangeDto:
+      type: object
+      properties:
+        path:
+          type: string
+        field:
+          type: string
+        value:
+          type: string
     ColumnDto:
       type: object
       properties:
@@ -161,6 +184,30 @@ components:
           type: string
         description:
           type: string
+    ProblemDetail:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        cause:
+          type: string
+          enum:
+          - missing
+          - read-only
+          - disk-full
+          - in-use
+          - other
     RoleDto:
       type: object
       properties:
@@ -236,6 +283,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RowDto"
+    SaveMetadataRequest:
+      type: object
+      properties:
+        revision:
+          type: string
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChangeDto"
+    SavedDto:
+      type: object
+      required:
+      - revision
+      properties:
+        revision:
+          type: string
     SchemaDto:
       type: object
       properties:
@@ -446,6 +509,61 @@ paths:
       summary: Archive
       tags:
       - Archive Resource
+  /api/archives/{archiveId}/metadata:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SaveMetadataRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SavedDto"
+        "400":
+          description: Malformed request
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: No such archive
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: "Type urn:siard-suite:archive-changed: the file changed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: "SIARD 1.0, an invalid change, or cause read-only"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "500":
+          description: "The save failed, with a cause; type urn:siard-suite:archive-not-reopened\
+            \ if the archive was closed"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      summary: Save
+      tags:
+      - Metadata Resource
   /api/archives/{archiveId}/privileges:
     parameters:
     - name: archiveId
