@@ -38,7 +38,7 @@
   6. Open an archive with a long file name → the name is above the tree, wrapped, and the tree's top node is still the database name; same check at 360 px window width.
   7. Reload the archive page without changes → the archive is still shown.
   Report each step's result; the agent marks this task done only after the report.
-- [ ] 5.3 User step: push the branch and check that the CI jobs "Local web app (ubuntu-22.04)", "(windows-latest)" and "(macos-latest)" pass. Report the result; the agent marks this task done only after the report.
+- [x] 5.3 User step: push the branch and check that the CI jobs "Local web app (ubuntu-22.04)", "(windows-latest)" and "(macos-latest)" pass. Report the result; the agent marks this task done only after the report.
 
 ## Workflow follow-up
 

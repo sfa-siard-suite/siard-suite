@@ -735,6 +735,36 @@ test("moving to another archive drops the load error of the previous one", async
   expect(screen.queryByText(en.archive.contentLoadError)).toBeNull();
 });
 
+// the same requirement, scenarios "The new archive is not open" and "The new archive without a session"
+test.each([
+  [404, en.archive.notOpen],
+  [401, en.session.missing],
+])(
+  "moving to another archive answered %i shows its own message, not the previous load error",
+  async (status, message) => {
+    stubRoutes({
+      "GET /api/archives/a1": [200, archive("old")],
+      "GET /api/archives/a1/schemas/0": [500, { status: 500 }],
+      "GET /api/archives/a2": [status, { status }],
+      "DELETE /api/archives/a1": [204],
+    });
+    const { router } = renderAt("/archives/a1/schemas/0");
+    expect(
+      await screen.findByText(en.archive.contentLoadError),
+    ).toBeInTheDocument();
+
+    act(() => {
+      void router.navigate("/archives/a2");
+    });
+
+    expect(
+      await screen.findByText(message, { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(en.archive.contentLoadError)).toBeNull();
+    expect(screen.queryByText("Sample Database")).toBeNull();
+  },
+);
+
 test("leaving goes ahead when closing is answered 404", async () => {
   const requests = stubRoutes({
     "GET /api/archives/a1": [200, archive("old")],

@@ -74,6 +74,11 @@ operations:
         find behavior is needed that no scenario covers, update the spec first,
         then implement.
       - >-
+        A requirement added to a delta spec during apply (for example for review
+        feedback) follows the specs rules above like one written during propose:
+        add its error/edge and authorization scenarios with it, each with a test,
+        also when the change's tasks were already complete and verified.
+      - >-
         Before asking, check AGENTS.md, the change's artifacts, and existing
         codebase patterns. Decide and proceed on structural choices (layer
         placement, reuse vs. new helper, naming), recording each with a one-line

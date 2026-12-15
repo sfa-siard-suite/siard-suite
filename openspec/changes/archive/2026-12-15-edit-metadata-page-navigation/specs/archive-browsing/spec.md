@@ -35,3 +35,13 @@ When a host app moves the browse views to another archive id without leaving the
 - **GIVEN** the browse views for archive `a1` show "The archive content could not be loaded.", because a request of `a1` failed while a save held the archive
 - **WHEN** the host app moves them to archive `a2`, the copy written by Save as
 - **THEN** the views show `a2`'s content, without the error message
+
+#### Scenario: The new archive is not open
+- **GIVEN** the browse views for archive `a1` show "The archive content could not be loaded."
+- **WHEN** the host app moves them to archive `a2`, whose archive request is answered 404
+- **THEN** the views show the message that the archive is not or no longer open, and neither the load error nor any data of `a1`
+
+#### Scenario: The new archive without a session
+- **GIVEN** the browse views for archive `a1` show "The archive content could not be loaded."
+- **WHEN** the host app moves them to archive `a2`, whose archive request is answered 401
+- **THEN** the views report it to the host app through its callback, and show neither the load error nor any archive data
