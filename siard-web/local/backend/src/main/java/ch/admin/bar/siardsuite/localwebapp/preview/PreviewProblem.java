@@ -16,10 +16,13 @@ public final class PreviewProblem {
     public static final String UNREACHABLE = "unreachable";
     public static final String OTHER = "other";
 
-    // SQLState 28000 (standard), 28P01 (PostgreSQL); vendor codes of MySQL and MS SQL Server
+    // SQLState 28000 (standard), 28P01 (PostgreSQL); vendor codes of MySQL, MS SQL Server, Oracle and DB2
     private static final Set<String> CREDENTIAL_STATES = Set.of("28000", "28P01");
     private static final int MYSQL_ACCESS_DENIED = 1045;
     private static final int MSSQL_LOGIN_FAILED = 18456;
+    private static final int ORACLE_INVALID_LOGON = 1017;
+    // comes with SQLState 08001, so it must win over the unreachable rule
+    private static final int DB2_SECURITY_FAILURE = -30082;
 
     private PreviewProblem() {
     }
@@ -57,7 +60,9 @@ public final class PreviewProblem {
         return cause instanceof SQLException sql
                 && (CREDENTIAL_STATES.contains(sql.getSQLState())
                 || sql.getErrorCode() == MYSQL_ACCESS_DENIED
-                || sql.getErrorCode() == MSSQL_LOGIN_FAILED);
+                || sql.getErrorCode() == MSSQL_LOGIN_FAILED
+                || sql.getErrorCode() == ORACLE_INVALID_LOGON
+                || sql.getErrorCode() == DB2_SECURITY_FAILURE);
     }
 
     private static boolean anyCause(Throwable failure, Predicate<Throwable> matching) {

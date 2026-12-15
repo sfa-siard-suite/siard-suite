@@ -86,8 +86,12 @@ public class DatabasePreviews {
     private void closeArchive(ArchiveId archiveId) {
         try {
             registry.close(scopes.scope(), archiveId);
-        } catch (ProblemException alreadyClosed) {
-            // closed by its idle timeout or through the archive API; its release has run
+        } catch (ProblemException e) {
+            // 404: closed by its idle timeout or through the archive API; its release has run
+            if (e.status() != 404) {
+                LOG.warn("Database preview archive could not be closed ({}), it stays open until its idle timeout",
+                        e.status());
+            }
         }
     }
 

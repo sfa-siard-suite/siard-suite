@@ -26,6 +26,8 @@ class PreviewProblemTest {
         assertEquals(PreviewProblem.WRONG_CREDENTIALS, PreviewProblem.of(new SQLException("std", "28000")));
         assertEquals(PreviewProblem.WRONG_CREDENTIALS, PreviewProblem.of(new SQLException("mysql", "HY000", 1045)));
         assertEquals(PreviewProblem.WRONG_CREDENTIALS, PreviewProblem.of(new SQLException("mssql", "S0001", 18456)));
+        assertEquals(PreviewProblem.WRONG_CREDENTIALS, PreviewProblem.of(new SQLException("oracle", "72000", 1017)));
+        assertEquals(PreviewProblem.WRONG_CREDENTIALS, PreviewProblem.of(new SQLException("db2", "08001", -30082)));
     }
 
     @Test
