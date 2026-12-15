@@ -10,6 +10,19 @@ import ListItemText from "@mui/material/ListItemText";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
+import { ChangedDot } from "./editing/ChangedDot";
+import { useNodeChanged } from "./editing/draft";
+
+/** A tree entry's name, followed by the "changed" dot when its page or one below has a change (design D9). */
+export function NodeName({ name, to }: { name: ReactNode; to?: string }) {
+  const changed = useNodeChanged(to ?? "\0");
+  return (
+    <>
+      {name}
+      {to !== undefined && changed && <ChangedDot />}
+    </>
+  );
+}
 
 /** The left padding of a tree row at the given depth below the database, as the desktop indents. */
 export const indent = (depth: number) => 1 + depth * 2;
@@ -70,7 +83,7 @@ export function TreeGroup({
             {icon && (
               <ListItemIcon sx={{ minWidth: 0, mr: 1 }}>{icon}</ListItemIcon>
             )}
-            <ListItemText primary={label} />
+            <ListItemText primary={<NodeName name={label} to={to} />} />
           </ListItemButton>
         )}
       </ListItem>

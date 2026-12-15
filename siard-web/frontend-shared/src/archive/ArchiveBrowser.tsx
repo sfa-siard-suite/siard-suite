@@ -1,5 +1,5 @@
 import Alert from "@mui/material/Alert";
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes, useLocation, useParams } from "react-router";
 import { coreApi } from "../api/core";
@@ -12,6 +12,12 @@ import {
 import { BrowserCard, ContentPane, TreePane } from "./ArchiveBrowser.styles";
 import { ArchiveMetadataView } from "./ArchiveMetadataView";
 import { ColumnView } from "./ColumnViews";
+import {
+  ArchiveEditor,
+  type DraftControls,
+  type SaveAsTarget,
+} from "./editing/ArchiveEditor";
+import { LostArchive } from "./editing/LostArchive";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { ParameterView, RoutinesView, RoutineView } from "./RoutineViews";
 import { SchemasView, SchemaView } from "./SchemaView";
@@ -25,6 +31,18 @@ export interface ArchiveBrowserProps {
   archiveId: string;
   /** Called when the API answers 401: the host app's session is gone. */
   onUnauthorized: () => void;
+  /**
+   * Makes the editable metadata fields text inputs, for an archive whose format allows it (design D1 of
+   * edit-archive-metadata). Without it the views are read-only.
+   */
+  editing?: boolean;
+  /** How the host saves to another file; without it there is no Save as. */
+  saveAs?: SaveAsTarget;
+  /**
+   * Renders the host's button row below the browser: `actions` holds the changed-fields count and Discard,
+   * Save as and Save while there are changes, else null; `controls` are for the host's own dialogs (design D13).
+   */
+  renderActions?: (actions: ReactNode, controls: DraftControls) => ReactNode;
 }
 
 /**
@@ -36,7 +54,11 @@ export interface ArchiveBrowserProps {
 export function ArchiveBrowser({
   archiveId,
   onUnauthorized,
+  editing = false,
+  saveAs,
+  renderActions,
 }: ArchiveBrowserProps) {
+  const mountPath = useMountPath();
   const [failure, setFailure] = useState<Failure | null>(null);
   // a lost session or a closed archive outranks a plain load error
   const report = useCallback((error: unknown) => {
@@ -49,12 +71,35 @@ export function ArchiveBrowser({
     }
   }, [failure, onUnauthorized]);
 
-  if (failure) {
-    return <FailureMessage failure={failure} />;
-  }
   return (
     <ReportErrorContext.Provider value={report}>
-      <Browser archiveId={archiveId} />
+      <ArchiveEditor
+        // one draft per archive (design D2)
+        key={archiveId}
+        archiveId={archiveId}
+        enabled={editing && !failure}
+        gone={failure === "notOpen"}
+        mountPath={mountPath}
+        saveAs={saveAs}
+        renderActions={renderActions}
+      >
+        {(lost) => {
+          // a draft's texts outrank the plain "no longer open" message (design D16)
+          if (lost) {
+            return <LostArchive kind={lost.kind} changes={lost.changes} />;
+          }
+          if (failure) {
+            return <FailureMessage failure={failure} />;
+          }
+          return (
+            <Browser
+              archiveId={archiveId}
+              mountPath={mountPath}
+              editing={editing}
+            />
+          );
+        }}
+      </ArchiveEditor>
     </ReportErrorContext.Provider>
   );
 }
@@ -86,122 +131,138 @@ function useMountPath() {
   return mount.endsWith("/") ? mount : `${mount}/`;
 }
 
-function Browser({ archiveId }: { archiveId: string }) {
+function Browser({
+  archiveId,
+  mountPath,
+  editing,
+}: {
+  archiveId: string;
+  mountPath: string;
+  editing: boolean;
+}) {
   const { t } = useTranslation();
-  const mountPath = useMountPath();
   const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
     params: { path: { archiveId } },
   });
   useReportError(archive.error);
   return (
-    <BrowserCard>
-      <TreePane>
-        <StructureTree
-          mountPath={mountPath}
-          archiveId={archiveId}
-          archive={archive.data}
-        />
-      </TreePane>
-      <ContentPane aria-label={t("archive.content")}>
-        <Routes>
-          <Route
-            index
-            element={<ArchiveMetadataView archiveId={archiveId} />}
+    <>
+      {editing && archive.data?.formatEditable === false && (
+        // above the tree and the content: it is about the whole archive, not the page shown
+        <Alert severity="info" sx={{ mx: 3, mt: 3 }}>
+          {t("archive.edit.siard10")}
+        </Alert>
+      )}
+      <BrowserCard>
+        <TreePane>
+          <StructureTree
+            mountPath={mountPath}
+            archiveId={archiveId}
+            archive={archive.data}
           />
-          <Route
-            path="schemas"
-            element={<SchemasView archiveId={archiveId} />}
-          />
-          <Route
-            path="schemas/:s"
-            element={<SchemaView archiveId={archiveId} />}
-          />
-          <Route
-            path="schemas/:s/tables"
-            element={<TablesView archiveId={archiveId} />}
-          />
-          <Route
-            path="schemas/:s/views"
-            element={<ViewsView archiveId={archiveId} />}
-          />
-          {/* the "Columns (n)" node shows its table's page, as in the desktop */}
-          {["schemas/:s/tables/:t", "schemas/:s/tables/:t/columns"].map(
-            (path) => (
-              <Route
-                key={path}
-                path={path}
-                element={<TableView archiveId={archiveId} />}
-              />
-            ),
-          )}
-          <Route
-            path="schemas/:s/tables/:t/records"
-            element={<RecordsView archiveId={archiveId} />}
-          />
-          {/* the "Columns (n)" node shows its view's page, as in the desktop */}
-          {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
-            (path) => (
-              <Route
-                key={path}
-                path={path}
-                element={<ViewView archiveId={archiveId} />}
-              />
-            ),
-          )}
-          {[
-            "schemas/:s/tables/:t/columns/:c",
-            "schemas/:s/views/:v/columns/:c",
-          ].map((path) => (
+        </TreePane>
+        <ContentPane aria-label={t("archive.content")}>
+          <Routes>
             <Route
-              key={path}
-              path={path}
-              element={<ColumnView archiveId={archiveId} />}
+              index
+              element={<ArchiveMetadataView archiveId={archiveId} />}
             />
-          ))}
-          <Route
-            path="schemas/:s/types"
-            element={<TypesView archiveId={archiveId} />}
-          />
-          {/* the "Attributes (n)" node shows its type's page */}
-          {["schemas/:s/types/:t", "schemas/:s/types/:t/attributes"].map(
-            (path) => (
+            <Route
+              path="schemas"
+              element={<SchemasView archiveId={archiveId} />}
+            />
+            <Route
+              path="schemas/:s"
+              element={<SchemaView archiveId={archiveId} />}
+            />
+            <Route
+              path="schemas/:s/tables"
+              element={<TablesView archiveId={archiveId} />}
+            />
+            <Route
+              path="schemas/:s/views"
+              element={<ViewsView archiveId={archiveId} />}
+            />
+            {/* the "Columns (n)" node shows its table's page, as in the desktop */}
+            {["schemas/:s/tables/:t", "schemas/:s/tables/:t/columns"].map(
+              (path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<TableView archiveId={archiveId} />}
+                />
+              ),
+            )}
+            <Route
+              path="schemas/:s/tables/:t/records"
+              element={<RecordsView archiveId={archiveId} />}
+            />
+            {/* the "Columns (n)" node shows its view's page, as in the desktop */}
+            {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
+              (path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<ViewView archiveId={archiveId} />}
+                />
+              ),
+            )}
+            {[
+              "schemas/:s/tables/:t/columns/:c",
+              "schemas/:s/views/:v/columns/:c",
+            ].map((path) => (
               <Route
                 key={path}
                 path={path}
-                element={<TypeView archiveId={archiveId} />}
+                element={<ColumnView archiveId={archiveId} />}
               />
-            ),
-          )}
-          <Route
-            path="schemas/:s/types/:t/attributes/:a"
-            element={<AttributeView archiveId={archiveId} />}
-          />
-          <Route
-            path="schemas/:s/routines"
-            element={<RoutinesView archiveId={archiveId} />}
-          />
-          {/* the "Parameters (n)" node shows its routine's page, as in the desktop */}
-          {["schemas/:s/routines/:r", "schemas/:s/routines/:r/parameters"].map(
-            (path) => (
+            ))}
+            <Route
+              path="schemas/:s/types"
+              element={<TypesView archiveId={archiveId} />}
+            />
+            {/* the "Attributes (n)" node shows its type's page */}
+            {["schemas/:s/types/:t", "schemas/:s/types/:t/attributes"].map(
+              (path) => (
+                <Route
+                  key={path}
+                  path={path}
+                  element={<TypeView archiveId={archiveId} />}
+                />
+              ),
+            )}
+            <Route
+              path="schemas/:s/types/:t/attributes/:a"
+              element={<AttributeView archiveId={archiveId} />}
+            />
+            <Route
+              path="schemas/:s/routines"
+              element={<RoutinesView archiveId={archiveId} />}
+            />
+            {/* the "Parameters (n)" node shows its routine's page, as in the desktop */}
+            {[
+              "schemas/:s/routines/:r",
+              "schemas/:s/routines/:r/parameters",
+            ].map((path) => (
               <Route
                 key={path}
                 path={path}
                 element={<RoutineView archiveId={archiveId} />}
               />
-            ),
-          )}
-          <Route
-            path="schemas/:s/routines/:r/parameters/:p"
-            element={<ParameterView archiveId={archiveId} />}
-          />
-          <Route path="users" element={<UsersView archiveId={archiveId} />} />
-          <Route path="roles" element={<RolesView archiveId={archiveId} />} />
-          <Route
-            path="privileges"
-            element={<PrivilegesView archiveId={archiveId} />}
-          />
-        </Routes>
-      </ContentPane>
-    </BrowserCard>
+            ))}
+            <Route
+              path="schemas/:s/routines/:r/parameters/:p"
+              element={<ParameterView archiveId={archiveId} />}
+            />
+            <Route path="users" element={<UsersView archiveId={archiveId} />} />
+            <Route path="roles" element={<RolesView archiveId={archiveId} />} />
+            <Route
+              path="privileges"
+              element={<PrivilegesView archiveId={archiveId} />}
+            />
+          </Routes>
+        </ContentPane>
+      </BrowserCard>
+    </>
   );
 }

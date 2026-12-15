@@ -4,38 +4,68 @@ import { theme } from "../theme";
 import { render } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { vi } from "vitest";
-import { ArchiveBrowser } from "../archive/ArchiveBrowser";
+import {
+  ArchiveBrowser,
+  type ArchiveBrowserProps,
+} from "../archive/ArchiveBrowser";
 import { jsonResponse } from "./index";
 
 const ARCHIVE_ID = "a1";
 const BASE = `/api/archives/${ARCHIVE_ID}`;
 
-/** Answers API requests by path; a handler returns [status, body], or undefined for 404. */
+/** A request's method and JSON body, for handlers that answer writes. */
+export interface Sent {
+  method: string;
+  body: unknown;
+}
+
+/**
+ * Answers API requests by path; a handler returns [status, body], or undefined for 404. It may return a
+ * promise, e.g. to answer later.
+ */
 export type Handler = (
   path: string,
   query: URLSearchParams,
-) => [number, unknown] | undefined;
+  sent?: Sent,
+) => [number, unknown] | undefined | Promise<[number, unknown] | undefined>;
 
 /** Stubs fetch with the handler and returns the paths and queries of all requests made. */
 export function mockApi(handler: Handler) {
-  const requests: URL[] = [];
+  const requests: (URL & { method?: string })[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
-      const url = new URL(request.url);
+      const url: URL & { method?: string } = new URL(request.url);
+      url.method = request.method;
       requests.push(url);
-      const [status, body] = handler(url.pathname, url.searchParams) ?? [
-        404,
-        undefined,
-      ];
+      const text = request.method === "GET" ? "" : await request.text();
+      const sent = {
+        method: request.method,
+        body: text ? JSON.parse(text) : undefined,
+      };
+      const [status, body] = (await handler(
+        url.pathname,
+        url.searchParams,
+        sent,
+      )) ?? [404, undefined];
       return jsonResponse(status, body);
     }),
   );
   return requests;
 }
 
+/** How a test mounts the browser for editing. */
+export type BrowserOptions = Pick<
+  ArchiveBrowserProps,
+  "editing" | "saveAs" | "renderActions"
+>;
+
 /** Renders the browser mounted as an app would, at the given path below the mount point. */
-export function renderBrowser(below = "", onUnauthorized = () => {}) {
+export function renderBrowser(
+  below = "",
+  onUnauthorized = () => {},
+  options: BrowserOptions = {},
+) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -50,6 +80,7 @@ export function renderBrowser(below = "", onUnauthorized = () => {}) {
                 <ArchiveBrowser
                   archiveId={ARCHIVE_ID}
                   onUnauthorized={onUnauthorized}
+                  {...options}
                 />
               }
             />
@@ -129,6 +160,8 @@ export interface ArchiveFake {
   privileges?: unknown[];
   /** Answers search requests. */
   search?: (query: URLSearchParams) => unknown;
+  /** Replaces fields of the archive metadata response, e.g. `formatEditable`. */
+  metadata?: Record<string, unknown>;
 }
 
 const TABLE_PATH = new RegExp(`^${BASE}/schemas/0/tables/(\\d+)(/rows)?$`);
@@ -147,6 +180,7 @@ export function archiveHandler({
   roles = [],
   privileges = [],
   search,
+  metadata = {},
 }: ArchiveFake = {}): Handler {
   const details = { views, types, routines };
   return (path, query) => {
@@ -162,6 +196,11 @@ export function archiveHandler({
           roleCount: roles.length,
           privilegeCount: privileges.length,
           schemas: [{ index: 0, name: schemaName }],
+          formatEditable: true,
+          fileWritable: true,
+          revision: "r1",
+          fileName: "sample.siard",
+          ...metadata,
         },
       ];
     }

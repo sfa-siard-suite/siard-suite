@@ -5,6 +5,7 @@ import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 import io.restassured.response.Response;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
@@ -47,6 +48,16 @@ final class TestArchives {
             archive.close();
         }
         throw new IllegalArgumentException(table);
+    }
+
+    /** A writable copy of a fixture in {@code folder}, for the tests that save (fixtures are never written). */
+    static Path copy(String fixture, Path folder) throws IOException {
+        return Files.copy(fixture(fixture), folder.resolve(fixture));
+    }
+
+    static Response post(ArchiveScope scope, String path, Object body) {
+        return given().header(TestScopeResolver.HEADER, scope.value()).contentType("application/json")
+                .body(body).post(path);
     }
 
     static Response delete(ArchiveScope scope, String path) {

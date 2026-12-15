@@ -17,3 +17,5 @@
 - [archive-routines-types] smallest fixture per scenario: config.yaml `rules.specs` (2026-12-03).
 - [archive-routines-types] lists always sent are required in the OpenAPI description: AGENTS.md "Web apps" (2026-12-03).
 - [archive-routines-types] metadata text as siard-api returns it: AGENTS.md "Web apps" (2026-12-03).
+- [edit-archive-metadata] tests close open files before their temp folder is removed (Windows): AGENTS.md "Web app tests" (2026-12-14).
+- [edit-archive-metadata] scenarios for another tab and a focus reload on pages with unsaved state: config.yaml `rules.specs` (2026-12-14).

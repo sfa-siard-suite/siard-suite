@@ -1,14 +1,33 @@
 import createFetchClient from "openapi-fetch";
 import createClient from "openapi-react-query";
 
-/** A non-2xx response; the problem details body is not needed by callers so far. */
+/** The problem details of an error response (RFC 9457), as far as the views use them. */
+export interface Problem {
+  type?: string;
+  detail?: string;
+  /** Why a save failed (design D15 of edit-archive-metadata). */
+  cause?: string;
+}
+
+/** A non-2xx response, with its problem details when the body has them. */
 export class ApiError extends Error {
   readonly status: number;
+  readonly problem: Problem;
 
-  constructor(status: number) {
+  constructor(status: number, problem: Problem = {}) {
     super(`HTTP ${status}`);
     this.name = "ApiError";
     this.status = status;
+    this.problem = problem;
+  }
+}
+
+async function problemOf(response: Response): Promise<Problem> {
+  try {
+    const body: unknown = await response.clone().json();
+    return body !== null && typeof body === "object" ? (body as Problem) : {};
+  } catch {
+    return {};
   }
 }
 
@@ -34,9 +53,9 @@ export function createApiClient<Paths extends object>() {
     fetch: (request) => globalThis.fetch(request),
   });
   fetchClient.use({
-    onResponse({ response }) {
+    async onResponse({ response }) {
       if (!response.ok) {
-        throw new ApiError(response.status);
+        throw new ApiError(response.status, await problemOf(response));
       }
     },
   });

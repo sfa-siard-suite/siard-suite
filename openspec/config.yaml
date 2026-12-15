@@ -39,6 +39,10 @@ rules:
     - >-
       Use the smallest fixture that covers a scenario (usually `sample.siard`);
       a larger archive only when no small one has the case.
+    - >-
+      A web page that holds unsaved state has scenarios for another tab or
+      window changing the same resource (for example closing it) and for the
+      page's data being reloaded when the window regains focus.
   tasks:
     - >-
       A verification step that needs a remote run (CI, workflow_dispatch, a manual

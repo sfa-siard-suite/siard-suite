@@ -556,6 +556,10 @@ public class ArchiveImpl
                 // add new version folder
                 removeFolderEntry(_sHEADER_FOLDER + sPRONOM_ID + "/" + Archive.sMETA_DATA_VERSION_2_1 + "/");
                 createFolderEntry(_sHEADER_FOLDER + sPRONOM_ID + "/" + Archive.sMETA_DATA_VERSION + "/");
+                // a 2.2 archive carries the 2.2 schemas in its header
+                getZipFile().delete(getGenericTableXsd());
+                exportMetaDataSchema(createFileEntry(getMetaDataXsd()));
+                exportGenericTableSchema(createFileEntry(getGenericTableXsd()));
             }
 
             /* default version + for all versions... */

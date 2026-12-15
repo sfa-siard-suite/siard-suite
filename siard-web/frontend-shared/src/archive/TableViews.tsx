@@ -12,7 +12,7 @@ import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { MetadataGrid } from "./MetadataGrid";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { displayed, displayValue } from "./metadataValue";
-import { GroupOverview } from "./SchemaView";
+import { GroupOverview, useSchema } from "./SchemaView";
 import { type Match, TableSearch } from "./TableSearch";
 
 type CellDto = components["schemas"]["CellDto"];
@@ -58,6 +58,7 @@ export function TableView({ archiveId }: { archiveId: string }) {
     { params: { path: { archiveId, s: Number(s), t: Number(tableIndex) } } },
   );
   useReportError(table.error);
+  const schemaName = useSchema(archiveId).data?.name ?? "";
   const data = table.data;
   if (!data) {
     return null;
@@ -76,6 +77,15 @@ export function TableView({ archiveId }: { archiveId: string }) {
             key={field}
             label={labels[field]}
             value={displayValue(data[field], t)}
+            edit={
+              field === "description"
+                ? {
+                    path: `/schemas/${s}/tables/${tableIndex}`,
+                    field,
+                    location: [schemaName, data.name ?? ""],
+                  }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>

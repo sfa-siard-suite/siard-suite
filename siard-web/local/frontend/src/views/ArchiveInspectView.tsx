@@ -1,17 +1,19 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate, useParams } from "react-router";
-import { ArchiveBrowser } from "@siard-web/shared";
+import { ArchiveBrowser, type SaveAsTarget } from "@siard-web/shared";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
+import { useFileChooser } from "../files/useFileChooser";
+import InspectActions from "./InspectActions";
 
 /**
  * The inspect workflow (design D7, spec "Inspect workflow"): browses an archive the start page
- * opened by its path. Only the archive id is in the URL; the file location path never is.
+ * opened by its path. Only the archive id is in the URL; the file location path never is. The archive's metadata
+ * can be edited, saved in place or saved as another file (edit-archive-metadata design D1, D6, D13).
  */
 export default function ArchiveInspectView() {
   const { t } = useTranslation();
@@ -19,15 +21,48 @@ export default function ArchiveInspectView() {
   const { archiveId = "" } = useParams();
   const [sessionLost, setSessionLost] = useState(false);
   const onUnauthorized = useCallback(() => setSessionLost(true), []);
-  // same query key as the browser's own archive query, so this sends no extra request
-  const archive = $api.useQuery("get", "/api/archives/{archiveId}", {
-    params: { path: { archiveId } },
-  });
+  // same query key as the browser's own archive query, so this sends no extra request. It only reads the
+  // browser's answers: it never refetches by itself, so a lost archive's list of unsaved changes is not
+  // replaced when the window gets the focus again (edit-archive-metadata design D16)
+  const archive = $api.useQuery(
+    "get",
+    "/api/archives/{archiveId}",
+    { params: { path: { archiveId } } },
+    { refetchOnWindowFocus: false, refetchOnReconnect: false },
+  );
+
+  const { choose, chooser } = useFileChooser();
+  // the archive shown now: Save as from the leave dialog replaces it before Close closes it
+  const current = useRef(archiveId);
+  useEffect(() => {
+    current.current = archiveId;
+  }, [archiveId]);
+
+  const saveAs = useMemo<SaveAsTarget>(
+    () => ({
+      choose: () => choose({ mode: "save", extension: ".siard" }),
+      save: async (path, request) => {
+        const { data } = await fetchClient.POST(
+          "/api/archive-files/{archiveId}/save-as",
+          { params: { path: { archiveId } }, body: { path, ...request } },
+        );
+        if (!data) {
+          throw new Error("save-as answered without an archive id");
+        }
+        return data.archiveId;
+      },
+      onSaved: (newId) => {
+        current.current = newId;
+        void navigate(`/archives/${encodeURIComponent(newId)}`);
+      },
+    }),
+    [archiveId, choose, navigate],
+  );
 
   const close = async () => {
     try {
       await fetchClient.DELETE("/api/archives/{archiveId}", {
-        params: { path: { archiveId } },
+        params: { path: { archiveId: current.current } },
       });
     } catch {
       // already closed, evicted or the session is gone: leaving is still what the user asked for
@@ -40,7 +75,10 @@ export default function ArchiveInspectView() {
   if (sessionLost || isUnauthorized(error)) {
     return <Alert severity="warning">{t("session.missing")}</Alert>;
   }
-  if (error instanceof ApiError && error.status === 404) {
+  // only for an archive this page could never load. Once loaded, a 404 is left to the browser: it shows the
+  // same message, and with unsaved changes also lists them for copying (edit-archive-metadata design D16);
+  // replacing the whole page here would drop that list
+  if (error instanceof ApiError && error.status === 404 && !archive.data) {
     return (
       <Alert severity="warning">
         {t("archive.notOpen")}{" "}
@@ -76,26 +114,20 @@ export default function ArchiveInspectView() {
           {t("inspect.text")}
         </Typography>
       </Box>
-      <ArchiveBrowser archiveId={archiveId} onUnauthorized={onUnauthorized} />
-      <Box
-        role="group"
-        sx={(theme) => ({
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 2.5,
-          px: { xs: 3, sm: 6.25 },
-          py: "25px",
-          borderTop: `2px solid ${theme.palette.border.pane}`,
-        })}
-      >
-        <Button
-          variant="outlined"
-          onClick={() => void close()}
-          sx={{ minWidth: 148, minHeight: 42 }}
-        >
-          {t("inspect.close")}
-        </Button>
-      </Box>
+      <ArchiveBrowser
+        archiveId={archiveId}
+        onUnauthorized={onUnauthorized}
+        editing
+        saveAs={saveAs}
+        renderActions={(actions, controls) => (
+          <InspectActions
+            actions={actions}
+            controls={controls}
+            onClose={() => void close()}
+          />
+        )}
+      />
+      {chooser}
     </Box>
   );
 }

@@ -130,13 +130,20 @@ test("an archive that is no longer open shows a message with a link back", async
 });
 
 test("without a session the archive page shows the session warning and nothing else", async () => {
-  stubRoutes({ [`GET /api/archives/${ARCHIVE_ID}`]: [401, { status: 401 }] });
+  const requests = stubRoutes({
+    [`GET /api/archives/${ARCHIVE_ID}`]: [401, { status: 401 }],
+  });
 
   renderAt(`/archives/${ARCHIVE_ID}`);
 
   expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: en.inspect.close })).toBeNull();
   expect(screen.queryByText("Sample Database")).toBeNull();
+  // spec archive-metadata-editing, "Editing without a session": no input of the editable views
+  expect(screen.queryByRole("textbox")).toBeNull();
+  for (const request of requests) {
+    expect(request.url.search).not.toContain("token");
+  }
 });
 
 test("the archive's path appears only in the body of the open request", async () => {

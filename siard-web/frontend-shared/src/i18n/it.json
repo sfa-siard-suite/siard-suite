@@ -276,6 +276,56 @@
     },
     "records": {
       "title": "Record"
+    },
+    "edit": {
+      "changed": "modificato",
+      "mandatory": "Campo obbligatorio",
+      "siard10": "Gli archivi SIARD 1.0 non possono essere modificati.",
+      "changedCount": "Campi modificati: {{count}}",
+      "discard": "Scarta",
+      "saveAs": "Salva con nome",
+      "save": "Salva",
+      "fillMandatory": "Compilare tutti i campi obbligatori.",
+      "notWritable": "Il file non può essere scritto. Usare «Salva con nome».",
+      "cancel": "Annulla",
+      "ok": "OK",
+      "saving": "Salvataggio…",
+      "savingCopy": "Il salvataggio in un nuovo file copia l'intero archivio e può richiedere diversi minuti. Lasciare aperta questa finestra.",
+      "discardAndReload": "Scarta e ricarica",
+      "overwrite": {
+        "title": "Sovrascrivere {{fileName}}?",
+        "text": "Le modifiche vengono scritte nel file d'archivio {{fileName}}. I metadati precedenti vengono sostituiti.",
+        "upgrade": "{{fileName}} è un archivio SIARD 2.1. Il salvataggio lo trasforma in un archivio SIARD 2.2, cosa che non si può annullare. Nel dubbio, usare «Salva con nome».",
+        "confirm": "Sovrascrivi"
+      },
+      "conflict": {
+        "title": "Il file d'archivio è stato modificato",
+        "text": "Il file d'archivio è stato modificato dopo il caricamento, ad esempio da un salvataggio in un'altra scheda. Le modifiche non sono state salvate.",
+        "saveAs": "«Salva con nome» scrive un nuovo file: il contenuto attuale del file d'archivio con le modifiche applicate."
+      },
+      "explanation": {
+        "text": "Il file d'archivio è stato modificato dopo il caricamento. Il nuovo file viene creato dal suo contenuto attuale con le modifiche applicate.",
+        "continue": "Continua"
+      },
+      "error": {
+        "title": "Non è stato possibile salvare l'archivio",
+        "unknown": "Non è stato possibile salvare le modifiche.",
+        "notOpen": "L'archivio non è più aperto.",
+        "targetOpen": "{{name}} è aperto in SIARD Suite. Scegliere un altro nome.",
+        "damaged": "Non è stato possibile riaprire l'archivio dopo il salvataggio; il suo file potrebbe essere danneggiato.",
+        "cause": {
+          "read-only": "Il file è di sola lettura.",
+          "in-use": "Il file è aperto in un altro programma.",
+          "disk-full": "Lo spazio su disco non è sufficiente.",
+          "missing": "Il file è stato spostato o eliminato.",
+          "other": "Si è verificato un errore: {{detail}}"
+        }
+      },
+      "lost": {
+        "damaged": "Il salvataggio non è riuscito e il file d'archivio potrebbe essere danneggiato. Aprire una copia di sicurezza o una copia dell'archivio e inserire di nuovo le modifiche seguenti.",
+        "notOpen": "L'archivio non è più aperto. Aprirlo di nuovo e inserire di nuovo le modifiche seguenti.",
+        "changes": "Modifiche non salvate"
+      }
     }
   },
   "archiveWizard": {
@@ -386,7 +436,12 @@
     "cannotOpen": "Il file non può essere aperto come archivio SIARD.",
     "tooMany": "Ci sono troppi archivi aperti. Chiuderne uno e riprovare.",
     "openFailed": "Non è stato possibile aprire l'archivio.",
-    "backToStart": "Torna alla pagina iniziale"
+    "backToStart": "Torna alla pagina iniziale",
+    "leave": {
+      "title": "Metadati modificati",
+      "text": "L'archivio contiene modifiche non salvate. Salvarle prima di uscire?",
+      "stay": "Rimanere"
+    }
   },
   "button": {
     "next": "Continua"

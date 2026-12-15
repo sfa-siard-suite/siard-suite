@@ -6,7 +6,7 @@ import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 import { MetadataGrid } from "./MetadataGrid";
 import { displayed, displayValue } from "./metadataValue";
 import { PaneTitle, SectionTitle } from "./PaneTitle";
-import { GroupOverview } from "./SchemaView";
+import { GroupOverview, useSchema } from "./SchemaView";
 
 /** A type's fields; its page leaves out the name, which its heading shows. */
 const TYPE_FIELDS = [
@@ -62,7 +62,13 @@ function useType(archiveId: string) {
     },
   );
   useReportError(type.error);
-  return { type, attribute: Number(params.a) };
+  const schemaName = useSchema(archiveId).data?.name ?? "";
+  return {
+    type,
+    attribute: Number(params.a),
+    path: `/schemas/${params.s}/types/${params.t}`,
+    schemaName,
+  };
 }
 
 /**
@@ -71,7 +77,7 @@ function useType(archiveId: string) {
  */
 export function TypeView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const { type } = useType(archiveId);
+  const { type, path, schemaName } = useType(archiveId);
   const data = type.data;
   if (!data) {
     return null;
@@ -86,6 +92,11 @@ export function TypeView({ archiveId }: { archiveId: string }) {
             key={field}
             label={t(`archive.type.field.${field}`)}
             value={displayValue(data[field], t)}
+            edit={
+              field === "description"
+                ? { path, field, location: [schemaName, data.name ?? ""] }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>
@@ -106,7 +117,7 @@ export function TypeView({ archiveId }: { archiveId: string }) {
 /** One attribute of a user-defined type with all its fields, as the desktop's attribute form. */
 export function AttributeView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const { type, attribute } = useType(archiveId);
+  const { type, attribute, path, schemaName } = useType(archiveId);
   const data = type.data?.attributes?.[attribute];
   if (!data) {
     return null;
@@ -120,6 +131,19 @@ export function AttributeView({ archiveId }: { archiveId: string }) {
             key={field}
             label={t(`archive.attribute.field.${field}`)}
             value={displayValue(data[field], t)}
+            edit={
+              field === "description"
+                ? {
+                    path: `${path}/attributes/${attribute}`,
+                    field,
+                    location: [
+                      schemaName,
+                      type.data?.name ?? "",
+                      data.name ?? "",
+                    ],
+                  }
+                : undefined
+            }
           />
         ))}
       </MetadataFieldGroup>

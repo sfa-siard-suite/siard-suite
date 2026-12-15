@@ -276,6 +276,56 @@
     },
     "records": {
       "title": "Datensätze"
+    },
+    "edit": {
+      "changed": "geändert",
+      "mandatory": "Pflichtfeld",
+      "siard10": "SIARD-1.0-Archive können nicht bearbeitet werden.",
+      "changedCount": "Geänderte Felder: {{count}}",
+      "discard": "Verwerfen",
+      "saveAs": "Speichern unter",
+      "save": "Speichern",
+      "fillMandatory": "Füllen Sie alle Pflichtfelder aus.",
+      "notWritable": "Die Datei kann nicht geschrieben werden. Verwenden Sie «Speichern unter».",
+      "cancel": "Abbrechen",
+      "ok": "OK",
+      "saving": "Speichern…",
+      "savingCopy": "Speichern unter einem neuen Namen kopiert das ganze Archiv und kann einige Minuten dauern. Lassen Sie dieses Fenster offen.",
+      "discardAndReload": "Verwerfen und neu laden",
+      "overwrite": {
+        "title": "{{fileName}} überschreiben?",
+        "text": "Ihre Änderungen werden in die Archivdatei {{fileName}} geschrieben. Ihre bisherigen Metadaten werden ersetzt.",
+        "upgrade": "{{fileName}} ist ein SIARD-2.1-Archiv. Beim Speichern wird es zu einem SIARD-2.2-Archiv, was sich nicht rückgängig machen lässt. Verwenden Sie im Zweifel «Speichern unter».",
+        "confirm": "Überschreiben"
+      },
+      "conflict": {
+        "title": "Die Archivdatei wurde geändert",
+        "text": "Die Archivdatei wurde nach dem Laden geändert, zum Beispiel durch ein Speichern in einem anderen Tab. Ihre Änderungen wurden nicht gespeichert.",
+        "saveAs": "«Speichern unter» schreibt eine neue Datei: den aktuellen Inhalt der Archivdatei mit Ihren Änderungen."
+      },
+      "explanation": {
+        "text": "Die Archivdatei wurde nach dem Laden geändert. Die neue Datei entsteht aus ihrem aktuellen Inhalt mit Ihren Änderungen.",
+        "continue": "Fortfahren"
+      },
+      "error": {
+        "title": "Das Archiv konnte nicht gespeichert werden",
+        "unknown": "Die Änderungen konnten nicht gespeichert werden.",
+        "notOpen": "Das Archiv ist nicht mehr geöffnet.",
+        "targetOpen": "{{name}} ist in SIARD Suite geöffnet. Wählen Sie einen anderen Namen.",
+        "damaged": "Das Archiv konnte nach dem Speichern nicht wieder geöffnet werden; seine Datei ist möglicherweise beschädigt.",
+        "cause": {
+          "read-only": "Die Datei ist schreibgeschützt.",
+          "in-use": "Die Datei ist in einem anderen Programm geöffnet.",
+          "disk-full": "Es ist nicht genügend Speicherplatz vorhanden.",
+          "missing": "Die Datei wurde verschoben oder gelöscht.",
+          "other": "Ein Fehler ist aufgetreten: {{detail}}"
+        }
+      },
+      "lost": {
+        "damaged": "Das Speichern ist fehlgeschlagen und die Archivdatei ist möglicherweise beschädigt. Öffnen Sie eine Sicherung oder Kopie des Archivs und geben Sie die Änderungen unten erneut ein.",
+        "notOpen": "Das Archiv ist nicht mehr geöffnet. Öffnen Sie es erneut und geben Sie die Änderungen unten erneut ein.",
+        "changes": "Nicht gespeicherte Änderungen"
+      }
     }
   },
   "archiveWizard": {
@@ -386,7 +436,12 @@
     "cannotOpen": "Die Datei kann nicht als SIARD-Archiv geöffnet werden.",
     "tooMany": "Es sind zu viele Archive geöffnet. Schliessen Sie eines und versuchen Sie es erneut.",
     "openFailed": "Das Archiv konnte nicht geöffnet werden.",
-    "backToStart": "Zurück zur Startseite"
+    "backToStart": "Zurück zur Startseite",
+    "leave": {
+      "title": "Geänderte Metadaten",
+      "text": "Das Archiv hat ungespeicherte Änderungen. Vor dem Verlassen speichern?",
+      "stay": "Bleiben"
+    }
   },
   "button": {
     "next": "Weiter"

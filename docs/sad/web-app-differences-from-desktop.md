@@ -147,6 +147,89 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `archive-schema-overviews` (the name as heading since the first archive pages; the name field left out by a fix to `archive-tree-like-desktop`)
 - **Applies to:** all web apps
 
+### Read-only archive files can be opened
+
+- **Web app:** opens an archive file the user may only read, and shows it like any other. Editing it offers only Save as: Save is disabled with the reason "The file cannot be written. Use Save as."
+- **Desktop:** cannot open such a file: it shows the general "Unexpected error" dialog, because it opens every archive for writing.
+- **Reason:** browsing only reads the file, so read permission is enough, for example for an archive on a read-only share or one protected against changes on purpose.
+- **Change:** `add-archive-browsing-core` (opening read-only), extended by `edit-archive-metadata` (Save as instead of Save)
+- **Applies to:** all web apps
+
+## Archive Editing
+
+### Unsaved changes are kept per archive and saved on request
+
+- **Web app:** all changes to an archive's metadata form one draft, kept while moving between pages. Changed values are only written when the user chooses Save, which first asks before overwriting the file. A dialog asks only when leaving the archive with unsaved changes.
+- **Desktop:** each page has its own Apply and Discard, and a dialog asks on every page change with unapplied changes. Leaving the archive with Home drops unapplied changes without asking; changes applied with Apply are written into the file in place, also without asking.
+- **Reason:** fewer dialogs, and the file is never overwritten without asking.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps (the dialog when leaving: local app)
+
+### Save as writes a new file
+
+- **Web app:** Save as writes the archive with the changes to a new file chosen by the user and opens it; the original file is only read.
+- **Desktop:** the archive browser offers no Save as.
+- **Reason:** the original file stays untouched, which also avoids the risk of a damaged file when saving in place.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** local app
+
+### SIARD 1.0 archives are read-only
+
+- **Web app:** a SIARD 1.0 archive is shown with a note that it cannot be edited, and without editable fields.
+- **Desktop:** lets the user edit it; saving produces a file with SIARD 2.2 metadata and SIARD 1.0 tables.
+- **Reason:** such a mixed file is not a valid archive.
+- **Suggested follow-up:** convert SIARD 1.0 archives on Save as (follow-up 1 of `edit-archive-metadata`).
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Saving a SIARD 2.1 archive names the upgrade
+
+- **Web app:** the overwrite dialog of a SIARD 2.1 archive says that saving upgrades the file to SIARD 2.2 and suggests Save as to keep the original.
+- **Desktop:** upgrades the file to SIARD 2.2 on save without asking.
+- **Reason:** the user decides whether the file changes its format.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Changed fields are marked and counted
+
+- **Web app:** a changed field has an accent border and a dot after its label; the structure tree shows the dot on the changed page's node and on all nodes above it. The button row shows the number of changed fields ("Changed fields: 2") next to Discard, Save as and Save.
+- **Desktop:** does not mark changed fields and shows no count; it only shows Apply and Discard while the current page has changes.
+- **Reason:** the draft spans pages, so its changes must be visible across them.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### A save notices a file changed meanwhile
+
+- **Web app:** when the file changed since the archive was loaded, for example by a save in another tab, Save is refused with a dialog offering Cancel, Discard and reload, and Save as.
+- **Desktop:** the last save wins and overwrites the other one.
+- **Reason:** no edits are lost without notice.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Save explains why it is disabled
+
+- **Web app:** a disabled Save or Save as stays reachable by keyboard and shows its reason on hover and on keyboard focus: "Fill in all mandatory fields." while a mandatory field is empty (Save and Save as), "The file cannot be written. Use Save as." when the app may not write the file (Save only).
+- **Desktop:** has no disabled save with a reason; an empty mandatory field shows its error only after Apply.
+- **Reason:** the user sees why saving is not possible before trying, also with the keyboard or a screen reader.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Saving is shown until it ends
+
+- **Web app:** while Save or Save as runs, a "Saving…" dialog with a progress indicator covers the page; it cannot be closed or cancelled. Save as copies the whole archive file and can take minutes for a large archive.
+- **Desktop:** has no Save as. Saving with Home shows no indicator.
+- **Reason:** the user sees that the app is still working and cannot change the draft while it is being written.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps (Save as: local app)
+
+### Save errors name their cause
+
+- **Web app:** a failed save shows an error dialog in the interface language that names the cause: the file is read-only, in use by another program, missing, or the disk is full; any other error shows the system's message. When the file could not be reopened after a failed write, the dialog also warns that the file may be damaged, and the page then lists all unsaved changes for copying.
+- **Desktop:** a failed save shows the general "Unexpected error" dialog without a cause.
+- **Reason:** the user can fix the cause (free space, close the other program, use Save as) and keeps the unsaved texts.
+- **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
 ## Local App
 
 ### The start page adapts to the window and the keyboard
@@ -175,4 +258,12 @@ Desktop behaviour the web apps do not copy because it is a bug, not a decision.
 - **Desktop:** shows it empty in the attribute page and in the attributes and parameters tables, but `-1` (siard-api's "not set") on the parameter page, which uses a different converter (`ParameterOverviewForm`).
 - **Reason:** `-1` is an internal value, not a cardinality.
 - **Change:** `archive-routines-types`
+- **Applies to:** all web apps
+
+### A view's original query and a routine's source are read-only
+
+- **Web app:** shows a view's original query and a routine's source as read-only; the view's query and the routine's body stay editable.
+- **Desktop:** offers them as editable, but saving fails with the generic field error, because siard-api refuses to change them in an existing archive.
+- **Reason:** the desktop offers an edit it cannot save.
+- **Change:** `edit-archive-metadata`
 - **Applies to:** all web apps

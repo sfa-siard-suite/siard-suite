@@ -170,7 +170,7 @@ A request to `/api/*` whose `Sec-Fetch-Site` header is present and not `same-ori
 
 ### Requirement: Exit when no window is connected
 
-In normal launch mode the agent SHALL exit once no authorized event stream has been open for the configured grace period (`siard.agent.idle-exit-grace`, default 20 seconds). If no authorized event stream has opened by the time the launch token has expired plus the grace period, the agent SHALL exit as well, since no new session can be obtained.
+In normal launch mode the agent SHALL exit once no authorized event stream has been open for the configured grace period (`siard.agent.idle-exit-grace`, default 20 seconds), and no save of an archive is running; while a save runs, the agent SHALL wait for it to end before exiting or shutting down. If no authorized event stream has opened by the time the launch token has expired plus the grace period, the agent SHALL exit as well, since no new session can be obtained.
 
 #### Scenario: Last window closed
 - **GIVEN** the packaged agent with exactly one open event stream
@@ -198,6 +198,12 @@ In normal launch mode the agent SHALL exit once no authorized event stream has b
 - **GIVEN** the agent has started and no authorized event stream has opened
 - **WHEN** the launch token lifetime plus the grace period has passed
 - **THEN** the agent exits
+
+#### Scenario: Window closed while saving
+- **GIVEN** the packaged agent with one open event stream and a save of an archive that takes 60 seconds
+- **WHEN** the stream is closed 5 seconds after the save started
+- **THEN** the agent is still running when the save ends, and the saved file reopens with the new value
+- **AND** the agent exits within the grace period plus 5 seconds after the save ended
 
 ### Requirement: Independent instances
 

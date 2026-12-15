@@ -8,6 +8,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import { Link, Outlet, Route, Routes, useMatch } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
+import { LeaveGuardProvider, useGuardedClick } from "./leave/LeaveGuard";
 import { theme } from "@siard-web/shared";
 import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
@@ -22,6 +23,9 @@ function Layout({ navigation }: { navigation: boolean }) {
   const { t } = useTranslation();
   // the archive browser uses the full window width, as in the desktop app; other pages stay narrow
   const fullWidth = useMatch("/archives/*") !== null;
+  // the archive page asks before these links leave unsaved changes (edit-archive-metadata design D8)
+  const toHome = useGuardedClick("/");
+  const toAbout = useGuardedClick("/about");
   return (
     <>
       <AppBar position="static" elevation={0}>
@@ -29,12 +33,18 @@ function Layout({ navigation }: { navigation: boolean }) {
           <Typography
             component={navigation ? Link : "span"}
             to="/"
+            onClick={navigation ? toHome : undefined}
             sx={{ flexGrow: 1, color: "inherit", textDecoration: "none" }}
           >
             SIARD Suite
           </Typography>
           {navigation && (
-            <Button color="inherit" component={Link} to="/about">
+            <Button
+              color="inherit"
+              component={Link}
+              to="/about"
+              onClick={toAbout}
+            >
               {t("menu.item.info")}
             </Button>
           )}
@@ -58,7 +68,11 @@ function Layout({ navigation }: { navigation: boolean }) {
 // application pages: this window counts as connected while one of them is shown
 function ConnectedLayout() {
   useAgentEvents();
-  return <Layout navigation />;
+  return (
+    <LeaveGuardProvider>
+      <Layout navigation />
+    </LeaveGuardProvider>
+  );
 }
 
 export default function App() {

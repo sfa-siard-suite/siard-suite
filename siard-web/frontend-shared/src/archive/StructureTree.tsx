@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
-import { indent, TOGGLE_WIDTH, TreeGroup } from "./TreeGroup";
+import { indent, NodeName, TOGGLE_WIDTH, TreeGroup } from "./TreeGroup";
 
 type ArchiveDto = components["schemas"]["ArchiveDto"];
 type SchemaRef = components["schemas"]["SchemaRef"];
@@ -305,7 +305,7 @@ function TreeLink({
       to={to}
       sx={{ pl: indent(depth) + TOGGLE_WIDTH + 0.5 }}
     >
-      <ListItemText primary={name} />
+      <ListItemText primary={<NodeName name={name} to={to} />} />
     </ListItemButton>
   );
 }

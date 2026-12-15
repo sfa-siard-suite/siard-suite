@@ -1,5 +1,7 @@
 package ch.admin.bar.siardsuite.localwebapp.recent;
 
+import java.util.ArrayList;
+import org.junit.jupiter.api.AfterEach;
 import ch.admin.bar.siardsuite.localwebapp.storage.AppDatabase;
 import ch.admin.bar.siardsuite.localwebapp.support.MutableClock;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,11 +23,25 @@ class SqliteRecentFileStoreTest {
     Path tempDir;
 
     private final MutableClock clock = new MutableClock();
+
+    // Windows cannot delete the temp folder while a database file in it is open
+    private final List<AppDatabase> databases = new ArrayList<>();
+
+    private AppDatabase database(Path file) {
+        AppDatabase database = new AppDatabase(file);
+        databases.add(database);
+        return database;
+    }
+
+    @AfterEach
+    void closeDatabases() {
+        databases.forEach(AppDatabase::close);
+    }
     private SqliteRecentFileStore store;
 
     @BeforeEach
     void setUp() {
-        store = new SqliteRecentFileStore(new AppDatabase(tempDir.resolve("siard-suite.db")), clock);
+        store = new SqliteRecentFileStore(database(tempDir.resolve("siard-suite.db")), clock);
     }
 
     @Test
@@ -70,7 +86,7 @@ class SqliteRecentFileStoreTest {
 
         // a new store on the same file stands for a restarted agent
         SqliteRecentFileStore restarted =
-                new SqliteRecentFileStore(new AppDatabase(tempDir.resolve("siard-suite.db")), clock);
+                new SqliteRecentFileStore(database(tempDir.resolve("siard-suite.db")), clock);
 
         assertEquals(List.of(one.toString()), restarted.list().stream().map(RecentFile::path).toList());
     }
