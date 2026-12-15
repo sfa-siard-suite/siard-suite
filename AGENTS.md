@@ -19,6 +19,7 @@ This is a **Gradle multi-module monorepo**. All modules live in the same reposit
 |---|---|
 | `siard-suite-app` | Desktop GUI application (JavaFX) |
 | `siard-web/local` | Local web app replacing the JavaFX UI: `backend` (Quarkus agent, REST API) and `frontend` (React/TypeScript, served by the backend) |
+| `siard-web/remote` | Server-hosted web app for the internal network: `backend` (Quarkus on `backend-core`, no `siard-cmd`/drivers, container image) and `frontend` (React/TypeScript) |
 | `siard-web/backend-core` | Shared Quarkus backend library of the web apps (error format, archive registry and browsing API under `/api/archives`) |
 | `siard-web/frontend-shared` | Shared frontend package of the web apps (theme, fonts, i18n, typed API client, test helpers) |
 | `siard-cmd` | Command-line interface (`SiardFromDb`, `SiardToDb`) |
@@ -34,7 +35,7 @@ This is a **Gradle multi-module monorepo**. All modules live in the same reposit
 | `zip64-file` | ZIP64 file format handler |
 | `siard-utilities` | Shared utility classes |
 
-Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` must not depend on `siard-cmd`, a `jdbc-*` module, a JDBC driver or a web app, and `frontend-shared` must not import from an app or handle sessions. See `siard-web/README.md`.
+Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` must not depend on `siard-cmd`, a `jdbc-*` module, a JDBC driver or a web app, the remote backend must not depend on `siard-cmd`, a `jdbc-*` module or a JDBC driver, and `frontend-shared` must not import from an app or handle sessions. See `siard-web/README.md`.
 
 ## Language & style
 

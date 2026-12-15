@@ -4,7 +4,8 @@
   "type": "module",
   "workspaces": [
     "frontend-shared",
-    "local/frontend"
+    "local/frontend",
+    "remote/frontend"
   ],
   "scripts": {
     "lint": "npm run lint --workspaces --if-present",

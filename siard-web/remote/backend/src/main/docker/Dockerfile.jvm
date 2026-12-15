@@ -1,0 +1,28 @@
+# JVM image of the remote web app (remote web app design D6), Quarkus' standard fast-jar layout.
+# Build it after ./gradlew :siard-web:remote:backend:quarkusBuild, see siard-web/remote/README.md:
+#
+#   docker build -f siard-web/remote/backend/src/main/docker/Dockerfile.jvm -t siard-web-remote siard-web/remote/backend
+#
+# The base image runs as the non-root user 185 and gives group 0 the permissions OpenShift's
+# arbitrary user ids need.
+FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.21
+
+ENV LANGUAGE='en_US:en'
+
+COPY --chown=185 build/quarkus-app/lib/ /deployments/lib/
+COPY --chown=185 build/quarkus-app/*.jar /deployments/
+COPY --chown=185 build/quarkus-app/app/ /deployments/app/
+COPY --chown=185 build/quarkus-app/quarkus/ /deployments/quarkus/
+
+EXPOSE 8080
+USER 185
+
+# the JVM flags siard-api needs (siardApiJvmArgs in siard-web/build.gradle.kts; verifyDockerfileJvmArgs checks both match)
+ENV JAVA_OPTS_APPEND="-Djava.util.logging.manager=org.jboss.logmanager.LogManager \
+ -Djavax.xml.parsers.SAXParserFactory=com.sun.org.apache.xerces.internal.jaxp.SAXParserFactoryImpl \
+ --add-opens=java.xml/com.sun.org.apache.xerces.internal.jaxp=ALL-UNNAMED \
+ --add-opens=java.xml/com.sun.org.apache.xalan.internal.xsltc.trax=ALL-UNNAMED \
+ --add-opens=java.base/java.lang=ALL-UNNAMED"
+ENV JAVA_APP_JAR="/deployments/quarkus-run.jar"
+
+ENTRYPOINT [ "/opt/jboss/container/java/run/run-java.sh" ]

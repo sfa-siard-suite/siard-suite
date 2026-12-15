@@ -86,10 +86,11 @@ tasks.register<NpmTask>("e2eTest") {
     args.set(listOf("run", "e2e"))
     val backend = project(":siard-web:local:backend")
     environment.putAll(mapOf(
-        "E2E_JAVA" to File(System.getProperty("java.home"), "bin/java").path,
         "E2E_AGENT_JAR" to backend.layout.buildDirectory.file("quarkus-app/quarkus-run.jar").get().asFile.path,
         "E2E_APP_VERSION" to project.version.toString()
     ))
+    // the toolchain's Java, not the Gradle daemon's, which may be older than the bytecode
+    environment.put("E2E_JAVA", javaToolchains.launcherFor(java.toolchain).map { it.executablePath.asFile.path })
     // never up to date: it tests the running system, not files
     outputs.upToDateWhen { false }
 }

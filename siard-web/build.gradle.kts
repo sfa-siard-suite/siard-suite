@@ -4,6 +4,9 @@
 plugins {
     base
     alias(libs.plugins.node.gradle)
+    // loaded once here for all web modules: with the plugin loaded per module, its shared build
+    // service fails across the classloaders of three sibling projects (core, local, remote)
+    alias(libs.plugins.quarkus) apply false
 }
 
 // Node is downloaded by the build, so no local Node installation is required. The version comes from
@@ -32,6 +35,34 @@ subprojects {
         "--add-opens=java.base/java.lang=ALL-UNNAMED"
     )
 
+    // What must never be on the runtime classpath of the core (verifyCoreBoundary) or the remote
+    // backend (verifyRemoteBoundary), checked by one function so the two checks cannot drift
+    // (web-module-boundaries; remote web app design D7). Takes the runtime classpath and the
+    // project path prefixes the module forbids beyond siard-cmd, the jdbc-* modules and the local
+    // app; returns the offending components, empty if there are none.
+    val forbiddenProjects = listOf(":siard-cmd", ":jdbc-", ":siard-web:local")
+    // JDBC driver groups: PostgreSQL, MySQL, MS SQL Server, MariaDB, DB2, the DB2 license jar, MS Access
+    val forbiddenGroups = setOf(
+        "org.postgresql", "com.mysql", "com.microsoft.sqlserver", "org.mariadb.jdbc", "com.ibm.db2",
+        "com.mysitex.sx.lib", "com.healthmarketscience.jackcess"
+    )
+    // the DB2 and Oracle drivers are local jar files in jdbc-db2/lib and jdbc-oracle/lib, not modules
+    val forbiddenJarNames = Regex("^(ojdbc|db2jcc).*\\.jar$")
+    extra["webForbiddenDependencies"] = { runtimeClasspath: Configuration, moreForbiddenProjects: List<String> ->
+        val projects = forbiddenProjects + moreForbiddenProjects
+        val offending = mutableListOf<String>()
+        runtimeClasspath.incoming.resolutionResult.allComponents.forEach { component ->
+            when (val id = component.id) {
+                is ProjectComponentIdentifier ->
+                    if (projects.any { id.projectPath.startsWith(it) }) offending += "project ${id.projectPath}"
+                is ModuleComponentIdentifier ->
+                    if (id.group in forbiddenGroups || id.group.startsWith("com.oracle")) offending += id.displayName
+            }
+        }
+        runtimeClasspath.files.filter { forbiddenJarNames.matches(it.name) }.forEach { offending += "jar ${it.name}" }
+        offending.distinct()
+    }
+
     // Every Quarkus module writes its OpenAPI description to build/openapi (store-schema-directory)
     // as a side effect of the augmentation, which the Quarkus plugin does not declare as an output:
     // a build cache hit of quarkusAppPartsBuild (the task running the augmentation) would leave the
@@ -50,6 +81,7 @@ tasks.named("check") {
     dependsOn(
         ":siard-web:backend-core:check",
         ":siard-web:frontend-shared:check",
-        ":siard-web:local:check"
+        ":siard-web:local:check",
+        ":siard-web:remote:check"
     )
 }
