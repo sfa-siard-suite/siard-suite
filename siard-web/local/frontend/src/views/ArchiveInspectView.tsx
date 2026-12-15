@@ -56,7 +56,7 @@ export default function ArchiveInspectView() {
   // the archive shown now; Save as replaces it before showing the new one (edit-metadata-page-navigation D3)
   const current = useRef(archiveId);
   // the address moved to another archive without leaving this page, e.g. back after a Save as: the shown
-  // archive is left. 
+  // archive is left.
   useEffect(() => {
     if (archiveId !== current.current) {
       closeArchive(queryClient, current.current);

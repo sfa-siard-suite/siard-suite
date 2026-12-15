@@ -24,8 +24,8 @@
 
 ## 5. Verification
 
-- [ ] 5.1 Run `./gradlew :siard-web:check`, then `./gradlew :siard-web:local:e2eTest` as its own command, and `openspec validate edit-metadata-page-navigation --strict`. Verify: all three pass.
-- [ ] 5.2 User step, manual test in the running local app (`./gradlew :siard-web:local:backend:quarkusDev` or the packaged app), each with a copy of `sample.siard`:
+- [x] 5.1 Run `./gradlew :siard-web:check`, then `./gradlew :siard-web:local:e2eTest` as its own command, and `openspec validate edit-metadata-page-navigation --strict`. Verify: all three pass.
+- [x] 5.2 User step, manual test in the running local app (`./gradlew :siard-web:local:backend:quarkusDev` or the packaged app), each with a copy of `sample.siard`:
   1. Change the database description, press the browser's back button → the leave dialog appears; Stay → the page and the text stay.
   2. Back again → Discard → the previous page; forward → "This archive is not or no longer open" with the link to the start page.
   3. Open the copy again, change a field, click a table in the tree and press back → no dialog, the change is kept.
