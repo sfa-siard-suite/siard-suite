@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
@@ -7,33 +13,48 @@ import DialogContent from "@mui/material/DialogContent";
 import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import { useTranslation } from "react-i18next";
-import type { DraftControls } from "@siard-web/shared";
-import { type Guard, useLeaveGuard } from "../leave/LeaveGuard";
+import { type BlockerFunction, useBlocker } from "react-router";
+import {
+  type DraftControls,
+  ReasonedButton,
+  type SaveOptions,
+} from "@siard-web/shared";
+
+/** Whether `pathname` shows the archive `archiveId`: its own address or one below it. */
+export function inArchive(pathname: string, archiveId: string) {
+  const base = `/archives/${encodeURIComponent(archiveId)}`;
+  return pathname === base || pathname.startsWith(`${base}/`);
+}
 
 /**
  * The inspect page's bottom button row (edit-archive-metadata design D13): Close on the left, the draft's
- * actions on the right. With unsaved changes, Close and the app's links ask in the leave dialog first (D8),
- * and the browser warns before the tab is closed (D12). After a lost archive or session nothing can be saved,
- * so neither asks.
+ * actions on the right. With unsaved changes, every navigation inside the app that leaves the archive asks in
+ * the leave dialog first: Close, the app's links and the browser's back and forward (edit-metadata-page-navigation
+ * design D2, D3). The browser warns before the tab is closed (edit-archive-metadata D12). After a lost archive or
+ * session nothing can be saved, so neither asks.
  */
 export default function InspectActions({
   actions,
   controls,
+  current,
   onClose,
 }: {
   actions: ReactNode;
   controls: DraftControls;
+  /** The shown archive's id; Save as changes it before showing the new archive (design D3). */
+  current: RefObject<string>;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  // where to go once the user may leave; set while the leave dialog is open
-  const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  // while a save started here runs, its own dialogs replace the leave dialog
+  const [saving, setSaving] = useState(false);
   const dirty = controls.changedCount > 0 && controls.lost === null;
-  const guard = useMemo<Guard | null>(
-    () => (dirty ? (proceed) => setLeaving(() => proceed) : null),
-    [dirty],
+  const leaves = useCallback<BlockerFunction>(
+    ({ nextLocation }) =>
+      dirty && !inArchive(nextLocation.pathname, current.current),
+    [dirty, current],
   );
-  useLeaveGuard(guard);
+  const blocker = useBlocker(leaves);
 
   useEffect(() => {
     if (!dirty) {
@@ -47,12 +68,21 @@ export default function InspectActions({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  /** Closes the leave dialog, runs Save or Save as with their dialogs and leaves only once saved. */
-  const saveAndLeave = async (save: () => Promise<boolean>) => {
-    const proceed = leaving;
-    setLeaving(null);
-    if ((await save()) && proceed) {
-      proceed();
+  /**
+   * Runs Save or Save as with their dialogs and continues to where the user was going once saved; otherwise stays.
+   * A Save as does not show the new archive, as the page is left (design D5).
+   */
+  const saveAndLeave = async (
+    save: (options: SaveOptions) => Promise<boolean>,
+  ) => {
+    const { proceed, reset } = blocker;
+    setSaving(true);
+    const saved = await save({ openNewArchive: false });
+    setSaving(false);
+    if (saved) {
+      proceed?.();
+    } else {
+      reset?.();
     }
   };
 
@@ -73,15 +103,15 @@ export default function InspectActions({
     >
       <Button
         variant="outlined"
-        onClick={() => (guard ? guard(onClose) : onClose())}
+        onClick={onClose}
         sx={{ minWidth: 148, minHeight: 42 }}
       >
         {t("inspect.close")}
       </Button>
       {actions}
       <Dialog
-        open={leaving !== null}
-        onClose={() => setLeaving(null)}
+        open={blocker.state === "blocked" && !saving}
+        onClose={() => blocker.reset?.()}
         aria-labelledby="leave-title"
       >
         <DialogTitle id="leave-title">{t("inspect.leave.title")}</DialogTitle>
@@ -89,34 +119,33 @@ export default function InspectActions({
           <DialogContentText>{t("inspect.leave.text")}</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button variant="outlined" onClick={() => setLeaving(null)}>
+          <Button variant="outlined" onClick={() => blocker.reset?.()}>
             {t("inspect.leave.stay")}
           </Button>
           <Button
             variant="outlined"
             onClick={() => {
-              const proceed = leaving;
-              setLeaving(null);
               controls.discard();
-              proceed?.();
+              blocker.proceed?.();
             }}
           >
             {t("archive.edit.discard")}
           </Button>
           {saveAs && (
-            <Button
-              variant="outlined"
+            <ReasonedButton
+              reason={controls.saveAsDisabledReason}
               onClick={() => void saveAndLeave(saveAs)}
             >
               {t("archive.edit.saveAs")}
-            </Button>
+            </ReasonedButton>
           )}
-          <Button
-            variant="contained"
+          <ReasonedButton
+            reason={controls.saveDisabledReason}
             onClick={() => void saveAndLeave(controls.save)}
+            variant="contained"
           >
             {t("archive.edit.save")}
-          </Button>
+          </ReasonedButton>
         </DialogActions>
       </Dialog>
     </Box>

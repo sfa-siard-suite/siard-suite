@@ -15,8 +15,10 @@ export { default as startPageExportRed } from "./assets/start-page/export_red.pn
 export { default as startPageArrow } from "./assets/start-page/arrow.png";
 export { ArchiveBrowser } from "./archive/ArchiveBrowser";
 export type { ArchiveBrowserProps } from "./archive/ArchiveBrowser";
+export { ReasonedButton } from "./archive/editing/DraftActions";
 export type {
   DraftControls,
   SaveAsRequest,
+  SaveOptions,
   SaveAsTarget,
 } from "./archive/editing/ArchiveEditor";

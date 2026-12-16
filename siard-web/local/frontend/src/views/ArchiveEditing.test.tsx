@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
 import { beforeEach, expect, test } from "vitest";
+import type { createMemoryRouter } from "react-router";
 import { i18n } from "@siard-web/shared";
 import en from "@siard-web/shared/i18n/en.json";
 import { renderAt } from "../test/render";
@@ -21,8 +22,12 @@ import {
 /**
  * Spec local-web-archive-inspection, requirements "Save as tells when the file changed meanwhile", "Leaving an
  * archive with unsaved changes" and "The browser warns before a tab with unsaved changes is closed", and the
- * Save as wiring of "Save as writes a new archive file" (design D1, D6, D8, D12, D13 of edit-archive-metadata).
+ * Save as wiring of "Save as writes a new archive file" (design D1, D6, D12, D13 of edit-archive-metadata), and of change
+ * edit-metadata-page-navigation: "Leaving the archive page closes the archive" and "The leave dialog checks Save and
+ * Save as like the action bar", with the browser's back (design D2-D5).
  */
+
+type Router = ReturnType<typeof createMemoryRouter>;
 
 const edit = en.archive.edit;
 const leave = en.inspect.leave;
@@ -53,14 +58,27 @@ function archive(description: string) {
  * Archive a1 with the description "old", and a2, the copy Save as makes, with "new". Saves and save-as requests
  * are answered in turn by `saves` and `saveAs`; the chooser shows the home folder, where b.siard does not exist.
  */
+/** Schema 0 of a1, for moving within the archive. */
+const schema = {
+  index: 0,
+  name: "SampleSchema",
+  description: null,
+  tables: [],
+  views: [],
+  types: [],
+  routines: [],
+};
+
 function stubArchive({
   saves = [[200, { revision: "r2" }]],
   saveAs = [[201, { archiveId: "a2" }]],
-}: { saves?: Answer[]; saveAs?: Answer[] } = {}) {
+  fileWritable = true,
+}: { saves?: Answer[]; saveAs?: Answer[]; fileWritable?: boolean } = {}) {
   const inTurn = (answers: Answer[]) => () =>
     answers.shift() ?? [500, { status: 500 }];
   const routes: Routes = {
-    "GET /api/archives/a1": [200, archive("old")],
+    "GET /api/archives/a1": [200, { ...archive("old"), fileWritable }],
+    "GET /api/archives/a1/schemas/0": [200, schema],
     "GET /api/archives/a2": [200, archive("new")],
     "POST /api/archives/a1/metadata": inTurn(saves),
     "POST /api/archive-files/a1/save-as": inTurn(saveAs),
@@ -88,11 +106,19 @@ function stubArchive({
   return stubRoutes(routes);
 }
 
-/** Opens archive a1 and changes its description. */
+/** Opens archive a1, coming from the start page, and changes its description; returns the router. */
 async function changeDescription() {
-  renderAt("/archives/a1");
+  const { router } = renderAt("/archives/a1", { before: ["/"] });
   const input = await screen.findByRole("textbox", { name: DESCRIPTION });
   fireEvent.change(input, { target: { value: "mine" } });
+  return router;
+}
+
+/** The browser's back button. */
+function goBack(router: Router) {
+  act(() => {
+    void router.navigate(-1);
+  });
 }
 
 const row = () => screen.getByRole("group");
@@ -196,7 +222,7 @@ test("Save as chooses a .siard file in save mode and shows the new archive", asy
     within(row()).getByRole("button", { name: en.inspect.close }),
   );
   await expectStartPage();
-  expect(deleted(requests)).toEqual(["/api/archives/a2"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a2"]));
 });
 
 test("Save as of a changed file explains, and Continue sends it again accepting the change", async () => {
@@ -292,7 +318,7 @@ test("Close with changes asks, and Discard closes the archive and goes home", as
   fireEvent.click(within(dialog).getByRole("button", { name: edit.discard }));
 
   await expectStartPage();
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
   expect(requests.filter((request) => request.method === "POST")).toEqual([]);
 });
 
@@ -312,14 +338,15 @@ test.each([
   expect(deleted(requests)).toEqual([]);
 });
 
-test("the app bar's link leaves after Discard", async () => {
-  stubArchive();
+test("the app bar's link leaves after Discard and closes the archive", async () => {
+  const requests = stubArchive();
   await changeDescription();
 
   fireEvent.click(screen.getByRole("link", { name: "SIARD Suite" }));
   fireEvent.click(screen.getByRole("button", { name: edit.discard }));
 
   await expectStartPage();
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 test("Save in the leave dialog saves after Overwrite, then closes", async () => {
@@ -354,7 +381,7 @@ test("Save as in the leave dialog closes the new archive", async () => {
   await chooseTarget();
 
   await expectStartPage();
-  expect(deleted(requests)).toEqual(["/api/archives/a2"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a2"]));
 });
 
 test("a save from the leave dialog answered 409 stays on the page", async () => {
@@ -436,7 +463,7 @@ test("Close leaves the lost-archive view without the leave dialog", async () => 
   );
 
   await expectStartPage();
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 test("a lost archive's list needs no session, and Close leaves on a 401", async () => {
@@ -517,6 +544,276 @@ test("an archive closed in another tab shows the unsaved changes as a list, and 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+});
+
+// --- edit-metadata-page-navigation: back and forward, leaving closes the archive, the dialog's checks
+
+test("back asks; Stay keeps the page and the text, Discard goes back and closes the archive", async () => {
+  const requests = stubArchive();
+  const router = await changeDescription();
+
+  goBack(router);
+  const dialog = await screen.findByRole("dialog", { name: leave.title });
+  fireEvent.click(within(dialog).getByRole("button", { name: leave.stay }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(router.state.location.pathname).toBe("/archives/a1");
+  await expectArchivePage("mine");
+
+  goBack(router);
+  fireEvent.click(
+    within(await screen.findByRole("dialog", { name: leave.title })).getByRole(
+      "button",
+      { name: edit.discard },
+    ),
+  );
+  await expectStartPage();
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
+  expect(requests.filter((request) => request.method === "POST")).toEqual([]);
+});
+
+test("moving within the archive and back does not ask and keeps the draft", async () => {
+  const requests = stubArchive();
+  const router = await changeDescription();
+
+  await act(async () => {
+    await router.navigate("/archives/a1/schemas");
+  });
+  goBack(router);
+
+  await expectArchivePage("mine");
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(router.state.location.pathname).toBe("/archives/a1");
+  expect(deleted(requests)).toEqual([]);
+});
+
+test("back still asks after the data was reloaded on focus", async () => {
+  stubArchive();
+  const router = await changeDescription();
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+
+  goBack(router);
+
+  expect(
+    await screen.findByRole("dialog", { name: leave.title }),
+  ).toBeInTheDocument();
+  // the open dialog hides the page from assistive technology
+  expect(
+    screen.getByRole("textbox", { name: DESCRIPTION, hidden: true }),
+  ).toHaveValue("mine");
+});
+
+test("with an empty mandatory field the dialog's Save and Save as are disabled and send nothing", async () => {
+  const requests = stubArchive();
+  await changeDescription();
+  fireEvent.change(
+    screen.getByRole("textbox", {
+      // a mandatory field's label ends with " *"
+      name: `${en.archive.metadata.dbName} *`,
+    }),
+    {
+      target: { value: "" },
+    },
+  );
+
+  fireEvent.click(
+    within(row()).getByRole("button", { name: en.inspect.close }),
+  );
+  const dialog = screen.getByRole("dialog", { name: leave.title });
+  for (const name of [edit.saveAs, edit.save]) {
+    const button = within(dialog).getByRole("button", { name });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription(edit.fillMandatory);
+    fireEvent.click(button);
+  }
+  expect(
+    screen.queryByRole("dialog", { name: en.fileChooser.titleSave }),
+  ).toBeNull();
+  expect(requests.filter((request) => request.method === "POST")).toEqual([]);
+
+  fireEvent.click(within(dialog).getByRole("button", { name: edit.discard }));
+  await expectStartPage();
+});
+
+test("for a file the agent may not write, the dialog's Save is disabled and Save as works", async () => {
+  const requests = stubArchive({ fileWritable: false });
+  const router = await changeDescription();
+
+  goBack(router);
+  const dialog = await screen.findByRole("dialog", { name: leave.title });
+  const save = within(dialog).getByRole("button", { name: edit.save });
+  expect(save).toHaveAttribute("aria-disabled", "true");
+  expect(save).toHaveAccessibleDescription(edit.notWritable);
+  fireEvent.click(save);
+  expect(requests.filter((request) => request.method === "POST")).toEqual([]);
+  const saveAs = within(dialog).getByRole("button", { name: edit.saveAs });
+  expect(saveAs).not.toHaveAttribute("aria-disabled");
+  fireEvent.click(saveAs);
+  await chooseTarget();
+
+  await expectStartPage();
+  expect(saveAsBodies(requests)).toHaveLength(1);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a2"]));
+});
+
+test("leaving without changes closes the archive once; forward then shows that it is no longer open", async () => {
+  let open = true;
+  const requests = stubRoutes({
+    "GET /api/archives/a1": () =>
+      open ? [200, archive("old")] : [404, { status: 404 }],
+    "DELETE /api/archives/a1": () => {
+      open = false;
+      return [204];
+    },
+  });
+  const { router } = renderAt("/archives/a1", { before: ["/"] });
+  await screen.findByRole("textbox", { name: DESCRIPTION });
+
+  goBack(router);
+
+  await expectStartPage();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
+
+  act(() => {
+    void router.navigate(1);
+  });
+  expect(await screen.findByText(en.archive.notOpen)).toBeInTheDocument();
+  expect(
+    screen.getByRole("link", { name: en.inspect.backToStart }),
+  ).toBeInTheDocument();
+});
+
+test("moving in the tree and Save as from the action bar close nothing", async () => {
+  const requests = stubArchive();
+  const { router } = renderAt("/archives/a1");
+  await screen.findByRole("textbox", { name: DESCRIPTION });
+  await act(async () => {
+    await router.navigate("/archives/a1/schemas");
+  });
+  await act(async () => {
+    await router.navigate("/archives/a1");
+  });
+  fireEvent.change(await screen.findByRole("textbox", { name: DESCRIPTION }), {
+    target: { value: "mine" },
+  });
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+
+  await expectArchivePage("new");
+  expect(router.state.location.pathname).toBe("/archives/a2");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(deleted(requests)).toEqual([]);
+});
+
+// spec archive-browsing "Another archive starts without the previous archive's errors" (design D10): the
+// browser stays mounted when the page moves to another archive, as after Save as
+test("moving to another archive drops the load error of the previous one", async () => {
+  const requests = stubRoutes({
+    "GET /api/archives/a1": [200, archive("old")],
+    "GET /api/archives/a1/schemas/0": [500, { status: 500 }],
+    "GET /api/archives/a2": [200, archive("new")],
+    "DELETE /api/archives/a1": [204],
+  });
+  const { router } = renderAt("/archives/a1/schemas/0");
+  expect(
+    await screen.findByText(en.archive.contentLoadError),
+  ).toBeInTheDocument();
+
+  act(() => {
+    void router.navigate("/archives/a2");
+  });
+
+  expect(await screen.findByRole("textbox", { name: DESCRIPTION })).toHaveValue(
+    "new",
+  );
+  expect(screen.queryByText(en.archive.contentLoadError)).toBeNull();
+  // the address moved to another archive without unmounting the page: the previous one is closed (design D4)
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
+});
+
+// the same requirement, scenarios "The new archive is not open" and "The new archive without a session"
+test.each([
+  [404, en.archive.notOpen],
+  [401, en.session.missing],
+])(
+  "moving to another archive answered %i shows its own message, not the previous load error",
+  async (status, message) => {
+    stubRoutes({
+      "GET /api/archives/a1": [200, archive("old")],
+      "GET /api/archives/a1/schemas/0": [500, { status: 500 }],
+      "GET /api/archives/a2": [status, { status }],
+      "DELETE /api/archives/a1": [204],
+    });
+    const { router } = renderAt("/archives/a1/schemas/0");
+    expect(
+      await screen.findByText(en.archive.contentLoadError),
+    ).toBeInTheDocument();
+
+    act(() => {
+      void router.navigate("/archives/a2");
+    });
+
+    expect(
+      await screen.findByText(message, { exact: false }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(en.archive.contentLoadError)).toBeNull();
+    expect(screen.queryByText("Sample Database")).toBeNull();
+  },
+);
+
+test("leaving goes ahead when closing is answered 404", async () => {
+  const requests = stubRoutes({
+    "GET /api/archives/a1": [200, archive("old")],
+    "DELETE /api/archives/a1": [404, { status: 404 }],
+  });
+  renderAt("/archives/a1");
+  await screen.findByRole("textbox", { name: DESCRIPTION });
+
+  fireEvent.click(screen.getByRole("link", { name: "SIARD Suite" }));
+
+  await expectStartPage();
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
+});
+
+test("without a session, back shows no dialog, leaves, and no token appears", async () => {
+  let session = true;
+  const requests = stubRoutes({
+    "GET /api/archives/a1": () =>
+      session ? [200, archive("old")] : [401, { status: 401 }],
+    "DELETE /api/archives/a1": [401, { status: 401 }],
+  });
+  const router = await changeDescription();
+  session = false;
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+
+  goBack(router);
+
+  await expectStartPage();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
+  expect(router.state.location.search).not.toContain("token");
+  for (const request of requests) {
+    expect(request.url.search).not.toContain("token");
+  }
+});
+
+test("StrictMode's second mount closes nothing", async () => {
+  const requests = stubArchive();
+  renderAt("/archives/a1", { strict: true });
+  await screen.findByRole("textbox", { name: DESCRIPTION });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+
+  expect(deleted(requests)).toEqual([]);
 });
 
 test("the tab warns before closing only while there are changes", async () => {

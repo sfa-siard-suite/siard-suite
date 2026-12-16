@@ -3,12 +3,32 @@ import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink, useNavigate, useParams } from "react-router";
 import { ArchiveBrowser, type SaveAsTarget } from "@siard-web/shared";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
 import { useFileChooser } from "../files/useFileChooser";
 import InspectActions from "./InspectActions";
+
+/**
+ * Closes an archive in the agent and forgets its cached answers, so coming back to its address shows that it is no
+ * longer open. Errors are ignored: leaving goes ahead anyway (closed, evicted, no session).
+ */
+function closeArchive(queryClient: QueryClient, archiveId: string) {
+  queryClient.removeQueries({
+    predicate: ({ queryKey }) =>
+      (
+        queryKey[2] as
+          { params?: { path?: { archiveId?: string } } } | undefined
+      )?.params?.path?.archiveId === archiveId,
+  });
+  fetchClient
+    .DELETE("/api/archives/{archiveId}", {
+      params: { path: { archiveId } },
+    })
+    .catch(() => undefined);
+}
 
 /**
  * The inspect workflow (design D7, spec "Inspect workflow"): browses an archive the start page
@@ -19,6 +39,7 @@ export default function ArchiveInspectView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { archiveId = "" } = useParams();
+  const queryClient = useQueryClient();
   const [sessionLost, setSessionLost] = useState(false);
   const onUnauthorized = useCallback(() => setSessionLost(true), []);
   // same query key as the browser's own archive query, so this sends no extra request. It only reads the
@@ -32,11 +53,27 @@ export default function ArchiveInspectView() {
   );
 
   const { choose, chooser } = useFileChooser();
-  // the archive shown now: Save as from the leave dialog replaces it before Close closes it
+  // the archive shown now; Save as replaces it before showing the new one (edit-metadata-page-navigation D3)
   const current = useRef(archiveId);
+  // the address moved to another archive without leaving this page, e.g. back after a Save as: the shown
+  // archive is left.
   useEffect(() => {
-    current.current = archiveId;
-  }, [archiveId]);
+    if (archiveId !== current.current) {
+      closeArchive(queryClient, current.current);
+      current.current = archiveId;
+    }
+  }, [archiveId, queryClient]);
+  // leaving the page closes the shown archive (D4). Deferred: StrictMode unmounts and mounts once more in
+  // development, and that mount cancels it. A reload or a closed tab runs no cleanup, so it closes nothing
+  const pendingClose = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    clearTimeout(pendingClose.current);
+    return () => {
+      pendingClose.current = setTimeout(() =>
+        closeArchive(queryClient, current.current),
+      );
+    };
+  }, [queryClient]);
 
   const saveAs = useMemo<SaveAsTarget>(
     () => ({
@@ -51,24 +88,15 @@ export default function ArchiveInspectView() {
         }
         return data.archiveId;
       },
-      onSaved: (newId) => {
+      onSaved: (newId, { open }) => {
         current.current = newId;
-        void navigate(`/archives/${encodeURIComponent(newId)}`);
+        if (open) {
+          void navigate(`/archives/${encodeURIComponent(newId)}`);
+        }
       },
     }),
     [archiveId, choose, navigate],
   );
-
-  const close = async () => {
-    try {
-      await fetchClient.DELETE("/api/archives/{archiveId}", {
-        params: { path: { archiveId: current.current } },
-      });
-    } catch {
-      // already closed, evicted or the session is gone: leaving is still what the user asked for
-    }
-    void navigate("/");
-  };
 
   // a thrown ApiError, which the generated error type does not know
   const error: unknown = archive.error;
@@ -123,7 +151,9 @@ export default function ArchiveInspectView() {
           <InspectActions
             actions={actions}
             controls={controls}
-            onClose={() => void close()}
+            current={current}
+            // asks with unsaved changes; leaving then closes the archive (D2, D4)
+            onClose={() => void navigate("/")}
           />
         )}
       />

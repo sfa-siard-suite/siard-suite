@@ -836,7 +836,9 @@ describe("Save as", () => {
 
     act(() => answer("a2"));
 
-    await waitFor(() => expect(target.onSaved).toHaveBeenCalledWith("a2"));
+    await waitFor(() =>
+      expect(target.onSaved).toHaveBeenCalledWith("a2", { open: true }),
+    );
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -854,7 +856,9 @@ describe("Save as", () => {
     const saveAs = saveAsTarget(async () => "a2");
     await startSaveAs(saveAs);
 
-    await waitFor(() => expect(saveAs.onSaved).toHaveBeenCalledWith("a2"));
+    await waitFor(() =>
+      expect(saveAs.onSaved).toHaveBeenCalledWith("a2", { open: true }),
+    );
     expect(saveAs.save).toHaveBeenCalledWith("/home/u/b.siard", {
       revision: "r1",
       changes: [{ path: "", field: "description", value: "new" }],
@@ -879,7 +883,9 @@ describe("Save as", () => {
       within(dialog).getByRole("button", { name: edit.explanation.continue }),
     );
 
-    await waitFor(() => expect(saveAs.onSaved).toHaveBeenCalledWith("a2"));
+    await waitFor(() =>
+      expect(saveAs.onSaved).toHaveBeenCalledWith("a2", { open: true }),
+    );
     expect(saveAs.choose).toHaveBeenCalledTimes(1);
     expect(saveAs.save).toHaveBeenLastCalledWith(
       "/home/u/b.siard",
@@ -905,12 +911,46 @@ describe("Save as", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: edit.saveAs }));
 
-    await waitFor(() => expect(saveAs.onSaved).toHaveBeenCalledWith("a2"));
+    await waitFor(() =>
+      expect(saveAs.onSaved).toHaveBeenCalledWith("a2", { open: true }),
+    );
     expect(saveAs.save).toHaveBeenCalledTimes(1);
     expect(saveAs.save).toHaveBeenCalledWith(
       "/home/u/b.siard",
       expect.objectContaining({ acceptChangedFile: true }),
     );
+  });
+
+  it("does not open the new archive when the host saves to leave, also through the conflict dialog", async () => {
+    const saveAs = saveAsTarget(async () => "a2");
+    editableArchive({
+      onSave: () => [409, { status: 409, type: ARCHIVE_CHANGED }],
+    });
+    const { controls } = renderEditing("", { saveAs });
+    await screen.findByRole("textbox", { name: DB_DESCRIPTION });
+    change(DB_DESCRIPTION, "new");
+
+    let saved: Promise<boolean> | undefined;
+    act(() => {
+      saved = controls.current?.saveAs?.({ openNewArchive: false });
+    });
+    await expect(saved).resolves.toBe(true);
+    expect(saveAs.onSaved).toHaveBeenLastCalledWith("a2", { open: false });
+
+    change(DB_DESCRIPTION, "again");
+    act(() => {
+      saved = controls.current?.save({ openNewArchive: false });
+    });
+    fireEvent.click(
+      await screen.findByRole("button", { name: edit.overwrite.confirm }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: edit.conflict.title,
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: edit.saveAs }));
+    await expect(saved).resolves.toBe(true);
+    expect(saveAs.onSaved).toHaveBeenCalledTimes(2);
+    expect(saveAs.onSaved).toHaveBeenLastCalledWith("a2", { open: false });
   });
 
   it("resolves the host's controls once Save and Save as end", async () => {
@@ -932,6 +972,55 @@ describe("Save as", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: edit.cancel }));
     await expect(saved).resolves.toBe(false);
+  });
+
+  it("refuses the host's Save and Save as without a request while a mandatory field is empty", async () => {
+    const saveAs = saveAsTarget(async () => "a2");
+    const requests = editableArchive();
+    const { controls } = renderEditing("", { saveAs });
+    await screen.findByRole("textbox", { name: DB_NAME });
+    change(DB_NAME, "  ");
+
+    expect(controls.current?.saveDisabledReason).toBe(edit.fillMandatory);
+    expect(controls.current?.saveAsDisabledReason).toBe(edit.fillMandatory);
+    let saved: Promise<boolean> | undefined;
+    act(() => {
+      saved = controls.current?.save();
+    });
+    await expect(saved).resolves.toBe(false);
+    act(() => {
+      saved = controls.current?.saveAs?.();
+    });
+    await expect(saved).resolves.toBe(false);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(saveAs.choose).not.toHaveBeenCalled();
+    expect(saveAs.save).not.toHaveBeenCalled();
+    expect(posts(requests)).toEqual([]);
+  });
+
+  it("refuses the host's Save without a request for a file that cannot be written, but not Save as", async () => {
+    const saveAs = saveAsTarget(async () => "a2");
+    const requests = editableArchive({ metadata: { fileWritable: false } });
+    const { controls } = renderEditing("", { saveAs });
+    await screen.findByRole("textbox", { name: DB_DESCRIPTION });
+    change(DB_DESCRIPTION, "new");
+
+    expect(controls.current?.saveDisabledReason).toBe(edit.notWritable);
+    expect(controls.current?.saveAsDisabledReason).toBeNull();
+    let saved: Promise<boolean> | undefined;
+    act(() => {
+      saved = controls.current?.save();
+    });
+    await expect(saved).resolves.toBe(false);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(posts(requests)).toEqual([]);
+
+    act(() => {
+      saved = controls.current?.saveAs?.();
+    });
+    await expect(saved).resolves.toBe(true);
+    expect(saveAs.save).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the draft when the chooser is cancelled", async () => {

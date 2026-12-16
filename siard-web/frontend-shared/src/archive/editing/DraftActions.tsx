@@ -1,5 +1,6 @@
 import Box from "@mui/material/Box";
 import Button, { type ButtonProps } from "@mui/material/Button";
+import type { SxProps, Theme } from "@mui/material/styles";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
@@ -12,23 +13,23 @@ const SIZE = { minWidth: 148, minHeight: 42 };
  */
 export function DraftActions({
   count,
-  saveBlocked,
-  fileWritable,
+  saveDisabledReason,
+  saveAsDisabledReason,
   onDiscard,
   onSave,
   onSaveAs,
 }: {
   count: number;
-  /** A mandatory field is empty. */
-  saveBlocked: boolean;
-  fileWritable: boolean;
+  /** Why Save cannot run, shown as its tooltip; null when it can. */
+  saveDisabledReason: string | null;
+  /** Why Save as cannot run; null when it can. */
+  saveAsDisabledReason: string | null;
   onDiscard: () => void;
   onSave: () => void;
   /** Absent if the host app offers no Save as. */
   onSaveAs?: () => void;
 }) {
   const { t } = useTranslation();
-  const mandatory = saveBlocked ? t("archive.edit.fillMandatory") : null;
   return (
     <Box
       sx={{
@@ -46,16 +47,19 @@ export function DraftActions({
         {t("archive.edit.discard")}
       </Button>
       {onSaveAs && (
-        <ReasonedButton reason={mandatory} onClick={onSaveAs}>
+        <ReasonedButton
+          reason={saveAsDisabledReason}
+          onClick={onSaveAs}
+          sx={SIZE}
+        >
           {t("archive.edit.saveAs")}
         </ReasonedButton>
       )}
       <ReasonedButton
-        reason={
-          mandatory ?? (fileWritable ? null : t("archive.edit.notWritable"))
-        }
+        reason={saveDisabledReason}
         onClick={onSave}
         variant="contained"
+        sx={SIZE}
       >
         {t("archive.edit.save")}
       </ReasonedButton>
@@ -67,15 +71,18 @@ export function DraftActions({
  * A button that, while there is a reason it cannot be used, looks disabled and says why in a tooltip. It stays
  * focusable (`aria-disabled`), so the tooltip shows on hover, keyboard focus and tap (design D7).
  */
-function ReasonedButton({
+export function ReasonedButton({
   reason,
   onClick,
   variant = "outlined",
+  sx,
   children,
 }: {
   reason: string | null;
   onClick: () => void;
   variant?: ButtonProps["variant"];
+  /** Layout only, e.g. a size; the disabled look comes from `reason`. */
+  sx?: SxProps<Theme>;
   children: string;
 }) {
   const button = (
@@ -83,26 +90,28 @@ function ReasonedButton({
       variant={variant}
       aria-disabled={reason ? true : undefined}
       onClick={reason ? undefined : onClick}
-      sx={(theme) => ({
-        ...SIZE,
-        ...(reason && {
-          color: theme.palette.action.disabled,
-          borderColor: theme.palette.action.disabledBackground,
-          backgroundColor:
-            variant === "contained"
-              ? theme.palette.action.disabledBackground
-              : undefined,
-          boxShadow: "none",
-          cursor: "default",
-          "&:hover": {
+      sx={[
+        ...(Array.isArray(sx) ? sx : [sx]),
+        (theme) => ({
+          ...(reason && {
+            color: theme.palette.action.disabled,
+            borderColor: theme.palette.action.disabledBackground,
             backgroundColor:
               variant === "contained"
                 ? theme.palette.action.disabledBackground
-                : "transparent",
+                : undefined,
             boxShadow: "none",
-          },
+            cursor: "default",
+            "&:hover": {
+              backgroundColor:
+                variant === "contained"
+                  ? theme.palette.action.disabledBackground
+                  : "transparent",
+              boxShadow: "none",
+            },
+          }),
         }),
-      })}
+      ]}
     >
       {children}
     </Button>

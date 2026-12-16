@@ -28,3 +28,4 @@ Reason: Add to `rules.specs`: a page with several states (loading, failure, cont
 - [archive-routines-types] metadata text as siard-api returns it: AGENTS.md "Web apps" (2026-12-03).
 - [edit-archive-metadata] tests close open files before their temp folder is removed (Windows): AGENTS.md "Web app tests" (2026-12-14).
 - [edit-archive-metadata] scenarios for another tab and a focus reload on pages with unsaved state: config.yaml `rules.specs` (2026-12-14).
+- [edit-metadata-page-navigation] requirements added during apply follow `rules.specs`: config.yaml `operations.apply.guidance` (2026-12-15).

@@ -1,4 +1,5 @@
 import Alert from "@mui/material/Alert";
+import Typography from "@mui/material/Typography";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Route, Routes, useLocation, useParams } from "react-router";
@@ -56,7 +57,13 @@ export interface ArchiveBrowserProps {
  * in the archive lives in the URL. The app provides the router, the QueryClientProvider and the
  * shared theme (its colours, e.g. `palette.border`).
  */
-export function ArchiveBrowser({
+export function ArchiveBrowser(props: ArchiveBrowserProps) {
+  // each archive starts fresh: one draft per archive (edit-archive-metadata design D2), and no failure of the
+  // previous one, e.g. after Save as (edit-metadata-page-navigation design D10)
+  return <ArchiveBrowserOf key={props.archiveId} {...props} />;
+}
+
+function ArchiveBrowserOf({
   archiveId,
   onUnauthorized,
   editing = false,
@@ -80,8 +87,6 @@ export function ArchiveBrowser({
   return (
     <ReportErrorContext.Provider value={report}>
       <ArchiveEditor
-        // one draft per archive (design D2)
-        key={archiveId}
         archiveId={archiveId}
         enabled={editing && !failure}
         gone={failure === "notOpen"}
@@ -154,6 +159,7 @@ function Browser({
     params: { path: { archiveId } },
   });
   useReportError(archive.error);
+  const fileName = archive.data?.fileName;
   return (
     <>
       {editing && archive.data?.formatEditable === false && (
@@ -163,7 +169,18 @@ function Browser({
         </Alert>
       )}
       <BrowserCard>
-        <TreePane>
+        <TreePane aria-label={fileName}>
+          {fileName && (
+            // the tree's title, the file name (D7 of edit-metadata-page-navigation). Not a heading, so it does
+            // not look like the content pane's title; long names wrap like the tree's entries
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ px: 2, pt: 1.5, overflowWrap: "anywhere" }}
+            >
+              {fileName}
+            </Typography>
+          )}
           <StructureTree
             structureOnly={structureOnly}
             mountPath={mountPath}

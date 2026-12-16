@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { ApiError, isUnauthorized } from "../../api/client";
 import { coreApi, coreFetchClient } from "../../api/core";
 import { ReportErrorContext, useReportError } from "../errors";
@@ -44,23 +45,36 @@ export interface SaveAsTarget {
   choose: () => Promise<string | null>;
   /** Sends the request; resolves with the new archive's id, or rejects with an ApiError. */
   save: (target: string, request: SaveAsRequest) => Promise<string>;
-  /** Called after a successful Save as, e.g. to show the new archive. */
-  onSaved: (archiveId: string) => void;
+  /**
+   * Called after a successful Save as with the new archive's id. `open` is false when the host started the save to
+   * leave the page (`SaveOptions`): it then only takes note of the id, e.g. to close that archive on leaving.
+   */
+  onSaved: (archiveId: string, options: { open: boolean }) => void;
+}
+
+/** How the host starts a save (edit-metadata-page-navigation design D5). */
+export interface SaveOptions {
+  /** False when the host leaves the page once saved: a Save as then does not show the new archive. Default true. */
+  openNewArchive?: boolean;
 }
 
 /** Why the archive can no longer be shown after a save (design D16). */
 export type Lost = "damaged" | "notOpen";
 
-/** What the host page gets for its own controls, e.g. the leave dialog (design D8, D13). */
+/** What the host page gets for its own controls, e.g. the leave dialog (design D13; edit-metadata-page-navigation D2, D6). */
 export interface DraftControls {
   changedCount: number;
   /** Set when a save lost the archive; nothing can be saved anymore. */
   lost: Lost | null;
   discard: () => void;
-  /** Runs Save with its dialogs; true once saved. */
-  save: () => Promise<boolean>;
-  /** Runs Save as with its dialogs, if the host provides it; true once saved. */
-  saveAs?: () => Promise<boolean>;
+  /** Runs Save with its dialogs; true once saved, false without a request while `saveDisabledReason` is set. */
+  save: (options?: SaveOptions) => Promise<boolean>;
+  /** Runs Save as with its dialogs, if the host provides it; true once saved, false while `saveAsDisabledReason` is set. */
+  saveAs?: (options?: SaveOptions) => Promise<boolean>;
+  /** Why Save cannot run, as the text for its tooltip; null when it can (edit-metadata-page-navigation D6). */
+  saveDisabledReason: string | null;
+  /** Why Save as cannot run; null when it can. */
+  saveAsDisabledReason: string | null;
 }
 
 /**
@@ -180,6 +194,11 @@ export function ArchiveEditor({
     [queryClient, archiveId],
   );
 
+  const { t } = useTranslation();
+  // whether a Save as in the running flow shows the new archive; set when the host starts the flow. Passed on
+  // explicitly where the flow continues before React renders it (edit-metadata-page-navigation design D5)
+  const [openNewArchive, setOpenNewArchive] = useState(true);
+
   const end = (saved: boolean) => {
     setDialog(null);
     // through the updater: a flow started by controls.saveAs runs in a render from before its resolver was set
@@ -214,6 +233,10 @@ export function ArchiveEditor({
   };
 
   const sendSave = async () => {
+    if (saveDisabledReason) {
+      end(false);
+      return;
+    }
     const revision = baseRevision();
     setDialog({ kind: "saving" });
     try {
@@ -231,8 +254,16 @@ export function ArchiveEditor({
     end(true);
   };
 
-  const sendSaveAs = async (target: string, acceptChangedFile: boolean) => {
+  const sendSaveAs = async (
+    target: string,
+    acceptChangedFile: boolean,
+    open = openNewArchive,
+  ) => {
     if (!saveAs) {
+      return;
+    }
+    if (saveAsDisabledReason) {
+      end(false);
       return;
     }
     const revision = baseRevision();
@@ -250,11 +281,18 @@ export function ArchiveEditor({
     }
     discard();
     end(true);
-    saveAs.onSaved(newId);
+    saveAs.onSaved(newId, { open });
   };
 
-  const chooseAndSaveAs = async (acceptChangedFile: boolean) => {
+  const chooseAndSaveAs = async (
+    acceptChangedFile: boolean,
+    open = openNewArchive,
+  ) => {
     if (!saveAs) {
+      return;
+    }
+    if (saveAsDisabledReason) {
+      end(false);
       return;
     }
     setDialog(null);
@@ -263,36 +301,59 @@ export function ArchiveEditor({
       end(false);
       return;
     }
-    await sendSaveAs(target, acceptChangedFile);
+    await sendSaveAs(target, acceptChangedFile, open);
   };
 
-  const start = (open: () => void) =>
-    new Promise<boolean>((resolve) => {
-      setSettle((current) => {
-        current?.resolve(false);
-        return { resolve };
-      });
-      open();
-    });
+  /** Starts a Save or Save as flow; while `reason` is set it sends nothing and resolves false. */
+  const start = (reason: string | null, open: () => void) =>
+    reason
+      ? Promise.resolve(false)
+      : new Promise<boolean>((resolve) => {
+          setSettle((current) => {
+            current?.resolve(false);
+            return { resolve };
+          });
+          open();
+        });
 
   const blocked = list.some(
     (change) =>
       isMandatory(change.path, change.field) && change.value.trim() === "",
   );
   const data = archive.data;
+  // the same reasons for every Save and Save as button: the action bar's, the host's and the dialogs'
+  // (edit-metadata-page-navigation design D6)
+  const saveAsDisabledReason = blocked ? t("archive.edit.fillMandatory") : null;
+  const saveDisabledReason =
+    saveAsDisabledReason ??
+    (data?.fileWritable === false ? t("archive.edit.notWritable") : null);
   const controls: DraftControls = {
     changedCount: list.length,
     lost: lost?.kind ?? null,
     discard,
-    save: () => start(() => setDialog({ kind: "overwrite" })),
-    saveAs: saveAs ? () => start(() => void chooseAndSaveAs(false)) : undefined,
+    save: (options) => {
+      setOpenNewArchive(options?.openNewArchive ?? true);
+      return start(saveDisabledReason, () => setDialog({ kind: "overwrite" }));
+    },
+    saveAs: saveAs
+      ? (options) => {
+          const open = options?.openNewArchive ?? true;
+          setOpenNewArchive(open);
+          return start(
+            saveAsDisabledReason,
+            () => void chooseAndSaveAs(false, open),
+          );
+        }
+      : undefined,
+    saveDisabledReason,
+    saveAsDisabledReason,
   };
   const actions =
     dirty && editable && data ? (
       <DraftActions
         count={list.length}
-        saveBlocked={blocked}
-        fileWritable={data.fileWritable}
+        saveDisabledReason={saveDisabledReason}
+        saveAsDisabledReason={saveAsDisabledReason}
         onDiscard={discard}
         onSave={() => void controls.save()}
         onSaveAs={controls.saveAs ? () => void controls.saveAs?.() : undefined}
