@@ -38,11 +38,11 @@ This reverses the "not persisted" part of D12 of `add-local-web-app-setup`.
 - *Alternative: render at once and switch when the answer arrives (B).* Rejected by the user: users with a stored language would see the other language flash at every start.
 - *Alternative: the agent writes the language into `index.html`.* Rejected: it couples static serving to the settings store and needs HTML rewriting, for a gain of one localhost request.
 
-The plain `fetch` is used instead of the TanStack Query client, because the request runs before React and the query client exist. The `frontend-shared` i18n module is unchanged, apart from its comment, which no longer says the language is never stored.
+The typed `fetchClient` is used instead of TanStack Query, because the request runs before React and the query client exist; `fetchClient` does not need either. The `frontend-shared` i18n module is unchanged, apart from its comment, which no longer says the language is never stored.
 
 ### D4: Language menu
 
-A `LanguageMenu` component in the local frontend, placed in the toolbar before Info, only when `navigation` is true (so not on `/launch-failed`). It is an MUI `Button` (text `t("menu.item.language")`, with the `Translate` icon from `@mui/icons-material`, already a dependency) opening an MUI `Menu`. The current language is the `selected` item with a check icon. The names are a fixed list in the component (`Deutsch`, `Français`, `Italiano`, `English`), not translation keys, because they do not depend on the current language.
+A `LanguageMenu` component in the local frontend, placed in the toolbar before Info, only when `navigation` is true (so not on `/launch-failed`). It is an MUI `Button` (text `t("menu.item.language")`, with the `Language` (globe) icon from `@mui/icons-material`, already a dependency) opening an MUI `Menu`. The current language is the `selected` item with a check icon. The names are a fixed list in the component (`Deutsch`, `Français`, `Italiano`, `English`), not translation keys, because they do not depend on the current language.
 
 Choosing an item calls `i18n.changeLanguage` first, then the `PUT`, so the switch never waits for the agent. A 401 shows `session.missing`; any other failure shows a new text `language.saveError` ("The language could not be saved. It applies only until SIARD Suite is closed."). Both appear in a `Snackbar` with an `Alert`, because the menu has no page area of its own.
 
