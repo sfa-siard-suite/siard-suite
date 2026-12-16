@@ -128,17 +128,17 @@ The browse views SHALL show a "Search in metadata" button at the top right of th
 
 ### Requirement: Search hits
 
-Each hit SHALL show in one entry the page title as the page heading shows it (kind and name; `SIARD file` for the database), the number of matched fields followed by `:` and their labels as the page shows them (`Name` for a name the page shows only in its heading), and below in the secondary text colour the parent names joined by ` > ` (no second line when there are none). Clicking a hit SHALL open its page and close the dialog. With no hits the dialog SHALL say that nothing was found.
+Each hit SHALL show in one entry, in bold, the page title as the page heading shows it (kind and name; `SIARD file` for the database) and the number of matched fields in parentheses, followed by their labels as the page shows them, each as a small outlined tag, and below, smaller and in the secondary text colour, the parent names joined by ` › `. Clicking a hit SHALL open its page and close the dialog. With no hits the dialog SHALL say that nothing was found.
 
 #### Scenario: Hit for a table
 - **GIVEN** the dialog shows the hits for `tsimple` on `sample.siard`
 - **WHEN** the user looks at the hit for TSIMPLE
-- **THEN** its first line starts with `Table TSIMPLE` followed by the number of matched fields, `:` and the field labels including `Name`, and its second line is `SampleSchema` in the secondary text colour
+- **THEN** its first line starts with `Table TSIMPLE` followed by the number of matched fields in parentheses and a tag for each field label, including `Name`, and its second line is `SampleSchema` in the secondary text colour
 
 #### Scenario: Hit for the database
 - **GIVEN** the browse views show `sample.siard`
 - **WHEN** the user searches for the archive's saved database name
-- **THEN** a hit's first line starts with `SIARD file` followed by the number of matched fields, `:` and the labels including `Name of the database`, and that hit has no second line
+- **THEN** a hit's first line starts with `SIARD file` followed by the number of matched fields in parentheses and a tag for each label, including `Name of the database`, and that hit has no second line
 
 #### Scenario: Opening a hit
 - **GIVEN** the dialog shows the hits for `tsimple`

@@ -204,7 +204,7 @@ function Browser({
           <PaneActionsContext.Provider
             value={
               <Button
-                variant="contained"
+                variant="outlined"
                 size="small"
                 onClick={() => setSearching(true)}
               >

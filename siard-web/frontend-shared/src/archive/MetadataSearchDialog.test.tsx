@@ -123,11 +123,14 @@ describe("metadata search dialog", () => {
     const items = within(dialog).getAllByRole("button", {
       name: /SIARD file|Table TSIMPLE/,
     });
-    expect(items[0]).toHaveTextContent(
-      `${en.archive.metadata.title} 1: ${en.archive.metadata.dbName}`,
-    );
+    // title and count, then each matched field's label as its own tag
+    expect(items[0]).toHaveTextContent(`${en.archive.metadata.title} (1)`);
+    expect(
+      within(items[0]).getByText(en.archive.metadata.dbName),
+    ).toBeInTheDocument();
     expect(items[0]).not.toHaveTextContent("SampleSchema");
-    expect(items[1]).toHaveTextContent(`Table TSIMPLE 1: ${S.name}`);
+    expect(items[1]).toHaveTextContent("Table TSIMPLE (1)");
+    expect(within(items[1]).getByText(S.name)).toBeInTheDocument();
     expect(within(items[1]).getByText("SampleSchema")).toBeInTheDocument();
   });
 

@@ -2,6 +2,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
 import DialogContent from "@mui/material/DialogContent";
 import DialogTitle from "@mui/material/DialogTitle";
@@ -93,6 +94,15 @@ function title(hit: Hit, t: TFunction): string {
     : `${t(`archive.kind.${hit.kind}`)} ${hit.name}`;
 }
 
+/** An outlined hit that reacts to hover, like the desktop's `search-hit-hbox`. */
+const hitSx = {
+  border: 2,
+  borderColor: "border.pane",
+  borderRadius: 1,
+  mb: 1,
+  "&:hover": { borderColor: "primary.main", bgcolor: "action.hover" },
+} as const;
+
 interface Result {
   q: string;
   total: number;
@@ -122,6 +132,7 @@ export function MetadataSearchDialog({
   const [loading, setLoading] = useState(false);
   // a newer search makes a running request stale
   const generation = useRef(0);
+  const field = useRef<HTMLInputElement>(null);
 
   async function load(q: string, previous: Result | null) {
     const current = ++generation.current;
@@ -189,10 +200,9 @@ export function MetadataSearchDialog({
       fullWidth
       maxWidth="sm"
       aria-labelledby="metadata-search-title"
+      // the field takes the focus once the dialog is shown, so the user can type at once
+      slotProps={{ transition: { onEntered: () => field.current?.focus() } }}
     >
-      <DialogTitle id="metadata-search-title" sx={{ pr: 7 }}>
-        {t("archive.metadataSearch.title")}
-      </DialogTitle>
       <IconButton
         aria-label={t("archive.metadataSearch.close")}
         onClick={onClose}
@@ -200,6 +210,9 @@ export function MetadataSearchDialog({
       >
         <CloseIcon />
       </IconButton>
+      <DialogTitle id="metadata-search-title" sx={{ pr: 7 }}>
+        {t("archive.metadataSearch.title")}
+      </DialogTitle>
       <DialogContent
         sx={{ display: "flex", flexDirection: "column", overflow: "hidden" }}
       >
@@ -220,6 +233,7 @@ export function MetadataSearchDialog({
             size="small"
             fullWidth
             autoFocus
+            inputRef={field}
             label={t("archive.metadataSearch.term")}
             value={term}
             onChange={(event) => setTerm(event.target.value)}
@@ -251,16 +265,53 @@ export function MetadataSearchDialog({
               sx={{ overflow: "auto", minHeight: 0, overflowWrap: "anywhere" }}
             >
               {result.hits.map((hit) => (
-                <ListItemButton key={hit.path} onClick={() => open(hit)}>
+                <ListItemButton
+                  key={hit.path}
+                  onClick={() => open(hit)}
+                  sx={hitSx}
+                >
                   <ListItemText
-                    primary={`${title(hit, t)} ${hit.fields.length}: ${hit.fields
-                      .map((field) => fieldLabel(hit.kind, field, t))
-                      .join(", ")}`}
+                    // title and count in bold, the matched fields as tags, the parents small and grey:
+                    // what matched and where it is look different at a glance
+                    primary={
+                      <Box
+                        component="span"
+                        sx={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          gap: 0.5,
+                        }}
+                      >
+                        <Box
+                          component="span"
+                          sx={{ fontWeight: "bold", mr: 0.5 }}
+                        >
+                          {`${title(hit, t)} (${hit.fields.length})`}
+                        </Box>
+                        {hit.fields.map((field) => (
+                          <Chip
+                            key={field}
+                            component="span"
+                            size="small"
+                            variant="outlined"
+                            label={fieldLabel(hit.kind, field, t)}
+                          />
+                        ))}
+                      </Box>
+                    }
                     secondary={
                       hit.parents.length > 0
-                        ? hit.parents.join(" > ")
+                        ? hit.parents.join(" › ")
                         : undefined
                     }
+                    // the path keeps a little distance from the tags' borders above it
+                    slotProps={{
+                      secondary: {
+                        variant: "caption",
+                        sx: { display: "block", mt: 0.5 },
+                      },
+                    }}
                   />
                 </ListItemButton>
               ))}

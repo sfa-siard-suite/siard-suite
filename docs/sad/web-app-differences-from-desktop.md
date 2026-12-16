@@ -230,6 +230,55 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `edit-archive-metadata`
 - **Applies to:** all web apps
 
+## Metadata Search
+
+### Each value is found once, on its own page
+
+- **Web app:** a value is a hit only on the page of the object it belongs to (database, schema, table, view, column, type, attribute, routine or parameter), with the fields that page shows; group pages ("Tables (n)", ...) and "Records (n)" are never hits.
+- **Desktop:** tests every form field of every tree node, so a schema's name is also a hit on each of its group nodes and a table's name on its "Columns (n)" and "Records (n)" nodes (on `sample.siard`, `SampleSchema` gives 10 hits instead of 6, `tsimple` 3 instead of 1).
+- **Reason:** no duplicate hits, and a hit always opens a page that shows the matched value.
+- **Change:** `add-metadata-search`
+- **Applies to:** all web apps
+### Hits are in tree order
+
+- **Web app:** hits are listed in the order of the fully expanded structure tree.
+- **Desktop:** lists them in no fixed order (grouped in a `HashMap`).
+- **Reason:** a predictable list, and "Show more" continues it without repeating or skipping hits.
+- **Change:** `add-metadata-search`
+- **Applies to:** all web apps
+
+### A hit shows the page title, the matched fields and the parent objects
+
+- **Web app:** a hit shows in bold the page title (e.g. `Table TSIMPLE`, `SIARD file` for the database) and the number of matched fields in parentheses, then each matched field's label as a small tag, and below, small and grey, the parent objects (`SampleSchema › TSIMPLE`); long lines wrap.
+- **Desktop:** shows the number of matches and the full tree path (`SIARD > Schemas (1) > SampleSchema > Tables (2) > TSIMPLE`), which scrolls sideways when it is long.
+- **Reason:** readable without scrolling sideways, and the user sees what matched.
+- **Change:** `add-metadata-search`
+- **Applies to:** all web apps
+
+### Search button and dialog follow the web app's layout
+
+- **Web app:** "Search in metadata" is an outlined button like the archive page's Close, at the right of the page title, which wraps below the title in a narrow window. In the dialog the Search button sits next to the field and Enter searches; the dialog closes with the × at the top right, Escape or a click outside, and has no bottom button row.
+- **Desktop:** a borderless icon-and-text button at the right of the title. In the dialog Search is in the bottom button row next to a close button, Enter does nothing, and the × is at the top right.
+- **Reason:** the web app's secondary actions are outlined buttons and its windows can be as narrow as 360 px; Search next to the field works like the records search, which leaves the bottom row with only a close button that the × already provides.
+- **Change:** `add-metadata-search`
+- **Applies to:** all web apps
+
+### Search hits come 100 at a time
+
+- **Web app:** the dialog shows the first 100 hits and loads 100 more with "Show more" at the end of the list.
+- **Desktop:** shows all hits at once.
+- **Reason:** the response and the list stay small on large archives.
+- **Change:** `add-metadata-search`
+- **Applies to:** all web apps
+
+### The search uses this window's unsaved changes
+
+- **Web app:** the search sends this window's unsaved changes with each request, so drafted values are found instead of the saved ones. A save from another window while the dialog is open can make later "Show more" results repeat or skip hits; a new search fixes it.
+- **Desktop:** searches its in-memory model, which holds the unsaved edits; it has a single window.
+- **Reason:** the unsaved changes live in the browser, so they travel with the request.
+- **Change:** `add-metadata-search`
+- **Applies to:** all web apps
+
 ## Local App
 
 ### The start page adapts to the window and the keyboard
@@ -316,4 +365,12 @@ Desktop behaviour the web apps do not copy because it is a bug, not a decision.
 - **Desktop:** offers them as editable, but saving fails with the generic field error, because siard-api refuses to change them in an existing archive.
 - **Reason:** the desktop offers an edit it cannot save.
 - **Change:** `edit-archive-metadata`
+- **Applies to:** all web apps
+
+### Matching ignores case also for non-ASCII letters
+
+- **Web app:** the metadata search ignores case for all letters: `änderung` finds `ÄNDERUNG`.
+- **Desktop:** ignores case only for ASCII letters (`CASE_INSENSITIVE` without `UNICODE_CASE`), so `änderung` does not find `ÄNDERUNG`.
+- **Reason:** archive metadata is in German, French and Italian, and the desktop's ASCII-only matching (`MetaSearchTerm`) is an oversight, not a decision.
+- **Change:** `add-metadata-search`
 - **Applies to:** all web apps
