@@ -103,6 +103,18 @@ jobs:
             siard-web/remote/frontend/test-results/
           retention-days: 7
           if-no-files-found: warn
+      - name: Upload backend test reports
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: local-web-backend-test-reports-${{ matrix.os }}-${{ runner.arch }}
+          path: |
+            siard-web/backend-core/build/reports/tests/
+            siard-web/backend-core/build/test-results/
+            siard-web/local/backend/build/reports/tests/
+            siard-web/local/backend/build/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
   integration-tests:
     if: github.event_name != 'push' || github.ref == 'refs/heads/main'
