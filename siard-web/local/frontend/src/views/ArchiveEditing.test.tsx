@@ -714,7 +714,7 @@ test("moving in the tree and Save as from the action bar close nothing", async (
 // spec archive-browsing "Another archive starts without the previous archive's errors" (design D10): the
 // browser stays mounted when the page moves to another archive, as after Save as
 test("moving to another archive drops the load error of the previous one", async () => {
-  stubRoutes({
+  const requests = stubRoutes({
     "GET /api/archives/a1": [200, archive("old")],
     "GET /api/archives/a1/schemas/0": [500, { status: 500 }],
     "GET /api/archives/a2": [200, archive("new")],
@@ -733,6 +733,8 @@ test("moving to another archive drops the load error of the previous one", async
     "new",
   );
   expect(screen.queryByText(en.archive.contentLoadError)).toBeNull();
+  // the address moved to another archive without unmounting the page: the previous one is closed (design D4)
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 // the same requirement, scenarios "The new archive is not open" and "The new archive without a session"
