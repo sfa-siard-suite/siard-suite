@@ -171,23 +171,15 @@ describe("metadata search dialog", () => {
     renderBrowser();
     const dialog = await openDialog();
     searchFor(dialog, "c");
-    fireEvent.click(
-      await within(dialog).findByRole("button", { name: S.showMore }),
-    );
+    fireEvent.click(await within(dialog).findByText(S.showMore));
 
-    await waitFor(() =>
-      expect(
-        within(dialog).getAllByRole("button", { name: /^Column C/ }),
-      ).toHaveLength(150),
-    );
+    // the hits' titles by text: a role query computes 150 accessible names on every retry, too slow for jsdom
+    const titles = () => within(dialog).queryAllByText(/^Column C\d+ \(\d+\)$/);
+    await waitFor(() => expect(titles()).toHaveLength(150));
     expect(bodies.map((body) => body.offset)).toEqual([0, 100]);
-    expect(
-      within(dialog).getAllByRole("button", { name: /^Column C/ })[99],
-    ).toHaveTextContent("Column C99");
+    expect(titles()[99]).toHaveTextContent("Column C99");
     expect(within(dialog).getByText("Found on 150 pages")).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("button", { name: S.showMore }),
-    ).toBeNull();
+    expect(within(dialog).queryByText(S.showMore)).toBeNull();
   });
 
   it("opens a hit's page and closes", async () => {
