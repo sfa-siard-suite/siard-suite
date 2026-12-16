@@ -8,11 +8,11 @@ Gives the local web app's archive workflow the desktop app's wizard frame — a 
 
 ### Requirement: Wizard frame on archive pages
 
-The `/archive` and `/archive/connection` routes SHALL render inside a shared wizard frame consisting of a step indicator at the top and a bottom action bar. Routes outside the archive workflow (`/`, `/about`, `/launch-failed`) SHALL NOT show the frame. The frame SHALL be localized in de, fr, it and en and remain usable at 360 CSS pixels width without horizontal page scrolling.
+The `/archive`, `/archive/connection` and `/archive/preview/{previewId}` routes SHALL render inside a shared wizard frame consisting of a step indicator at the top and a bottom action bar. Routes outside the archive workflow (`/`, `/about`, `/launch-failed`) SHALL NOT show the frame. The frame SHALL be localized in de, fr, it and en and remain usable at 360 CSS pixels width without horizontal page scrolling.
 
 #### Scenario: Frame shown on archive steps
 - **GIVEN** a valid local session
-- **WHEN** the user visits `/archive` or `/archive/connection?dbms=postgresql`
+- **WHEN** the user visits `/archive`, `/archive/connection?dbms=postgresql` or the preview of a started preview
 - **THEN** a step indicator is shown at the top of the page
 - **AND** a bottom action bar with navigation controls is shown below the step content
 
@@ -23,7 +23,7 @@ The `/archive` and `/archive/connection` routes SHALL render inside a shared wiz
 
 #### Scenario: Narrow viewport
 - **GIVEN** a valid local session and a 360 by 800 CSS-pixel viewport
-- **WHEN** the user visits `/archive` or `/archive/connection?dbms=postgresql`
+- **WHEN** the user visits `/archive`, `/archive/connection?dbms=postgresql` or the preview of a started preview
 - **THEN** the step indicator and the action bar remain visible and reachable
 - **AND** the page scroll width is no greater than the viewport width
 
@@ -35,12 +35,12 @@ The `/archive` and `/archive/connection` routes SHALL render inside a shared wiz
 
 ### Requirement: Step indicator
 
-The step indicator SHALL list the archive workflow's implemented steps in order, each with a short title in the interface language, and SHALL mark the current step as active and earlier steps as completed. The step sequence SHALL be defined once so later archive steps can be appended without restructuring the indicator. The implemented steps are "Select connection" (`/archive`) and "Connection details" (`/archive/connection`).
+The step indicator SHALL list the archive workflow's implemented steps in order, each with a short title in the interface language, and SHALL mark the current step as active and earlier steps as completed. The step sequence SHALL be defined once so later archive steps can be appended without restructuring the indicator. The implemented steps are "Select connection" (`/archive`), "Connection details" (`/archive/connection`) and "Preview" (`/archive/preview/{previewId}`, while loading and when ready).
 
 #### Scenario: First step active
 - **GIVEN** a valid local session
 - **WHEN** the user visits `/archive`
-- **THEN** the indicator lists "Select connection" and "Connection details" in that order
+- **THEN** the indicator lists "Select connection", "Connection details" and "Preview" in that order
 - **AND** "Select connection" is marked as the current step
 - **AND** no step is marked as completed
 
@@ -49,6 +49,12 @@ The step indicator SHALL list the archive workflow's implemented steps in order,
 - **WHEN** the user visits `/archive/connection?dbms=postgresql`
 - **THEN** "Connection details" is marked as the current step
 - **AND** "Select connection" is marked as completed
+
+#### Scenario: Preview step active
+- **GIVEN** a valid local session and a started preview
+- **WHEN** the user is on its loading or preview page
+- **THEN** "Preview" is marked as the current step
+- **AND** "Select connection" and "Connection details" are marked as completed
 
 #### Scenario: Titles follow the interface language
 - **GIVEN** a browser whose preferred language is one of de, fr, it, en
@@ -59,23 +65,28 @@ The step indicator SHALL list the archive workflow's implemented steps in order,
 #### Scenario: Indicator does not depend on session data
 - **GIVEN** the agent is running and no valid session exists
 - **WHEN** the user visits `/archive`
-- **THEN** the step indicator still shows both step titles in the interface language
+- **THEN** the step indicator still shows all three step titles in the interface language
 
 ### Requirement: Bottom action bar and navigation
 
-Every archive wizard step SHALL show a bottom action bar with Cancel and, where the step defines them, Back and the step's primary action. Back SHALL navigate to the previous step (`/archive/connection` to `/archive`, `/archive` to `/`). The primary action SHALL keep the step's existing validation and forward behaviour. Cancel SHALL open a confirmation dialog; confirming SHALL navigate to `/`, and dismissing SHALL keep the current step.
+Every archive wizard step SHALL show a bottom action bar with Cancel and, where the step defines them, Back and the step's primary action. Back SHALL navigate to the previous step (`/archive/preview/{previewId}` to `/archive/connection` with the values entered before, `/archive/connection` to `/archive`, `/archive` to `/`). The primary action SHALL keep the step's existing validation and forward behaviour; the preview step has none. Cancel SHALL open a confirmation dialog; confirming SHALL navigate to `/`, and dismissing SHALL keep the current step.
 
 #### Scenario: Details step action bar
 - **GIVEN** a valid local session
 - **WHEN** the user visits `/archive/connection?dbms=postgresql`
-- **THEN** the action bar shows Back, the form's submit action and Cancel
+- **THEN** the action bar shows Back, the form's Connect action and Cancel
 - **AND** no Next-style button is shown
+
+#### Scenario: Preview step action bar
+- **GIVEN** a valid local session and a started preview
+- **WHEN** its loading or preview page is shown
+- **THEN** the action bar shows Back and Cancel and no primary action
 
 #### Scenario: Primary action keeps step validation
 - **GIVEN** the details step with a required field empty
-- **WHEN** the user activates the action bar's submit action
+- **WHEN** the user activates the action bar's Connect action
 - **THEN** inline validation messages appear on the invalid fields
-- **AND** no save request is sent
+- **AND** no save request and no preview request is sent
 
 #### Scenario: Back navigates to the previous step
 - **GIVEN** the user is on `/archive/connection?dbms=postgresql`
@@ -85,7 +96,7 @@ Every archive wizard step SHALL show a bottom action bar with Cancel and, where 
 - **THEN** the route becomes `/`
 
 #### Scenario: Cancel asks for confirmation and leaves on confirm
-- **GIVEN** the user is on `/archive` or `/archive/connection`
+- **GIVEN** the user is on `/archive`, `/archive/connection` or a preview page
 - **WHEN** the user activates Cancel and confirms the dialog
 - **THEN** the route becomes `/`
 

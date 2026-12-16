@@ -28,8 +28,11 @@ export function StructureTree({
   archiveId,
   mountPath,
   archive,
+  structureOnly = false,
 }: {
   archiveId: string;
+  /** Leaves out the "Records (n)" nodes, for an archive without table data. */
+  structureOnly?: boolean;
   /** Absolute, ending in "/": a relative link would be resolved against the current page. */
   mountPath: string;
   /** The archive metadata response; undefined while it loads. */
@@ -76,6 +79,7 @@ export function StructureTree({
                   mountPath={mountPath}
                   schema={schema}
                   folding={folding}
+                  structureOnly={structureOnly}
                 />
               ))}
             </TreeGroup>
@@ -167,11 +171,13 @@ function SchemaNode({
   mountPath,
   schema,
   folding,
+  structureOnly,
 }: {
   archiveId: string;
   mountPath: string;
   schema: SchemaRef;
   folding: Folding;
+  structureOnly: boolean;
 }) {
   const schemaNode = `schemas/${schema.index ?? 0}`;
   return (
@@ -188,6 +194,7 @@ function SchemaNode({
         mountPath={mountPath}
         schema={schema}
         folding={folding}
+        structureOnly={structureOnly}
       />
     </TreeGroup>
   );
@@ -198,11 +205,13 @@ function SchemaGroups({
   mountPath,
   schema,
   folding,
+  structureOnly,
 }: {
   archiveId: string;
   mountPath: string;
   schema: SchemaRef;
   folding: Folding;
+  structureOnly: boolean;
 }) {
   const { t } = useTranslation();
   const schemaIndex = schema.index ?? 0;
@@ -270,6 +279,7 @@ function SchemaGroups({
                     tableNode={`${groupNode}/${table.index}`}
                     table={table}
                     folding={folding}
+                    structureOnly={structureOnly}
                   />
                 ))
               : schemaDetail.data?.views.map((view) => (
@@ -519,6 +529,7 @@ function TableNode({
   tableNode,
   table,
   folding,
+  structureOnly,
 }: {
   archiveId: string;
   schemaIndex: number;
@@ -527,10 +538,12 @@ function TableNode({
   tableNode: string;
   table: TableRef;
   folding: Folding;
+  structureOnly: boolean;
 }) {
   const { t } = useTranslation();
   const columnCount = table.columnCount ?? 0;
-  const rows = table.rows ?? 0;
+  // a preview counts the rows but holds none
+  const rows = structureOnly ? 0 : (table.rows ?? 0);
   const tableExpanded = folding.isExpanded(tableNode);
   const tableDetail = coreApi.useQuery(
     "get",

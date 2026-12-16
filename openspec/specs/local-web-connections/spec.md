@@ -123,26 +123,37 @@ The agent SHALL expose the supported server-based DBMS through `GET /api/dbms`: 
 - **THEN** the response status is 401 with content type `application/problem+json`
 - **AND** the profile still exists
 
-### Requirement: Passwords are never stored or transmitted
+### Requirement: Passwords are never stored
 
-The connection details form SHALL offer a password field for server-based profiles, but its value SHALL NOT be sent to the agent, persisted, logged or included in any API payload in this change. Saved profiles SHALL NOT contain a password field.
+The connection details form SHALL offer a password field for server-based profiles. Its value SHALL be sent to the agent only in the request that starts a database preview, SHALL be held by the agent only in memory while that preview's database connection is open, and SHALL NOT be persisted, logged or included in any other request or in any API response. Saved profiles SHALL NOT contain a password field.
 
-#### Scenario: Password stays client-side
+#### Scenario: Password only in the preview request
 - **GIVEN** the details page for a new PostgreSQL connection and a network-request recorder
-- **WHEN** the user enters a password and submits the form with a connection name
-- **THEN** no recorded request payload contains the password
+- **WHEN** the user enters a password and activates Connect with a connection name
+- **THEN** the only recorded request payload containing the password is the `POST /api/database-previews` request
 - **AND** the saved profile and all API responses contain no password
 
 #### Scenario: Reopened profile has empty password
-- **GIVEN** a saved connection created with a password entered in the form
+- **GIVEN** a saved connection used with a password entered in the form
 - **WHEN** the user opens its details page again
 - **THEN** the password field is empty
 - **AND** no API response or page content reveals a stored password
 
 #### Scenario: Errors and logs disclose no password
 - **GIVEN** a password was entered in the details form
-- **WHEN** the form is submitted with invalid fields and the agent log is inspected
-- **THEN** no problem-details response and no log entry contains the password
+- **WHEN** the form is submitted with invalid fields, or a preview with that password fails, and the agent log is inspected
+- **THEN** no problem-details response, no preview event and no log entry contains the password
+
+#### Scenario: Agent's stored data holds no password
+- **GIVEN** a preview was started with a password and closed
+- **WHEN** the agent's application database and the temporary directory are inspected
+- **THEN** no file contains the password
+
+#### Scenario: Preview request without a session
+- **GIVEN** the agent is running
+- **WHEN** `POST /api/database-previews` is sent with a password but without a session cookie or with an invalid one
+- **THEN** the response status is 401
+- **AND** no database is contacted and no log entry contains the password
 
 ### Requirement: Profiles persist across restarts
 
@@ -216,9 +227,9 @@ The `/archive` route SHALL show a heading, the new-connection choices for the fi
 - **THEN** the localized missing-session message is shown instead of saved connections
 - **AND** no saved connection data is displayed
 
-### Requirement: Connection details page
+### Requirement: Connection details page connects
 
-The `/archive/connection` route SHALL show a responsive desktop-inspired form for the selected DBMS, with editable new-connection defaults or saved values and an empty password. The heading SHALL identify the fixed DBMS without a DBMS input. Saving SHALL depend only on the optional connection name, with no toggle. Submission SHALL return to `/archive`; unknown identifiers SHALL show an error state. Defaults and layout SHALL match the scenarios below.
+The `/archive/connection` route SHALL show a responsive form for the selected DBMS, prefilled with editable defaults or saved values and an empty password, under a heading naming the fixed DBMS. Its primary action Connect SHALL require a password, as the desktop app does, SHALL save the profile when a name is given, then start a database preview and open its page. Unknown identifiers SHALL show an error state. Defaults and layout SHALL match the scenarios below.
 
 #### Scenario: New connection defaults for each DBMS
 - **GIVEN** a valid local session and a new-connection choice for each supported server-based DBMS
@@ -259,8 +270,8 @@ The `/archive/connection` route SHALL show a responsive desktop-inspired form fo
 
 #### Scenario: Refined form preserves credential protection
 - **GIVEN** a valid local session, a new connection form and a network-request recorder
-- **WHEN** the user submits valid fields with a connection name and a password entered
-- **THEN** no recorded request payload contains the password
+- **WHEN** the user activates Connect with valid fields, a connection name and a password entered
+- **THEN** no recorded save request payload contains the password
 - **AND** the password input masks its value
 - **AND** the saved profile and API responses contain no password
 
@@ -270,6 +281,7 @@ The `/archive/connection` route SHALL show a responsive desktop-inspired form fo
 - **THEN** both pages use the wizard's centered content container with a maximum width of 960 CSS pixels
 - **AND** their headings have the same left edge
 - **AND** the container shrinks to the available width on narrow screens and DBMS choices wrap as needed
+- **AND** the preview step's loading page and messages keep the 960 CSS pixel content width inside the same frame, and only a ready preview's archive browser uses the whole window width
 
 #### Scenario: Connection details are separated from the profile name
 - **GIVEN** the connection details page
@@ -288,33 +300,52 @@ The `/archive/connection` route SHALL show a responsive desktop-inspired form fo
 
 #### Scenario: Validation blocks submit
 - **GIVEN** the details page for a new connection
-- **WHEN** the user submits with a required field empty or a port that is not a number between 1 and 65535
+- **WHEN** the user activates Connect with a required field empty or a port that is not a number between 1 and 65535
 - **THEN** inline validation messages appear on the invalid fields
-- **AND** no save request is sent
+- **AND** no save request and no preview request is sent
 
-#### Scenario: Save and return
+#### Scenario: Connect requires a password
+- **GIVEN** the details page for a new PostgreSQL connection with host, port, database name and user filled in
+- **WHEN** the user activates Connect with an empty password
+- **THEN** the password field shows the localized required message
+- **AND** no save request and no preview request is sent
+
+#### Scenario: Save and connect
 - **GIVEN** the details page for a new connection with all fields valid and the name "Archive B" entered
-- **WHEN** the user submits the form
+- **WHEN** the user activates Connect
 - **THEN** a `POST /api/connections` request is sent with the entered fields and name
-- **AND** the route returns to `/archive` where the new profile is listed
+- **AND** after it succeeds a `POST /api/database-previews` request is sent and the route becomes `/archive/preview/{previewId}`
+- **AND** the new profile is listed when the user later returns to `/archive`
 
 #### Scenario: Save an opened saved connection
 - **GIVEN** the details page for the saved connection "Archive A"
-- **WHEN** the user submits the form, with or without changes
+- **WHEN** the user activates Connect, with or without changes
 - **THEN** a `PUT /api/connections/{id}` request is sent for that profile and no `POST /api/connections` request
-- **AND** the route returns to `/archive`
+- **AND** the route becomes `/archive/preview/{previewId}`
 
 #### Scenario: Taken name shown on the name field
 - **GIVEN** the details page with a name that another saved connection already uses
-- **WHEN** the user submits the form and the save is rejected with 409
+- **WHEN** the user activates Connect and the save is rejected with 409
 - **THEN** the name field shows that the name is already taken and the route stays on the page
+- **AND** no preview request is sent
 - **AND** the message is cleared on the next submit
 
-#### Scenario: Submit without name does not save
+#### Scenario: Connect without name does not save
 - **GIVEN** the details page for a new connection with valid fields and an empty name field
-- **WHEN** the user submits the form
+- **WHEN** the user activates Connect
 - **THEN** no `POST /api/connections` request is sent
-- **AND** the route returns to `/archive`
+- **AND** a `POST /api/database-previews` request is sent and the route becomes `/archive/preview/{previewId}`
+
+#### Scenario: Values kept on return from the preview
+- **GIVEN** the user activated Connect with host `db.example.org`, a password and the name "Archive C"
+- **WHEN** the user activates Back on the preview step
+- **THEN** the details page shows host `db.example.org` and the name "Archive C"
+- **AND** the password field is empty
+
+#### Scenario: Preview start fails
+- **GIVEN** the details page with valid fields
+- **WHEN** the user activates Connect and `POST /api/database-previews` is answered with an error other than 401
+- **THEN** a localized error message is shown on the page and the route stays on the page with the entered values
 
 #### Scenario: Unknown identifier
 - **GIVEN** a valid local session

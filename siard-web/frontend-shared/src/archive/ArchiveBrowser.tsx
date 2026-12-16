@@ -43,6 +43,11 @@ export interface ArchiveBrowserProps {
    * Save as and Save while there are changes, else null; `controls` are for the host's own dialogs (design D13).
    */
   renderActions?: (actions: ReactNode, controls: DraftControls) => ReactNode;
+  /**
+   * For an archive with metadata but no table data, e.g. a database preview: table pages list the
+   * columns instead of rows, and the tables overview has no rows column.
+   */
+  structureOnly?: boolean;
 }
 
 /**
@@ -57,6 +62,7 @@ export function ArchiveBrowser({
   editing = false,
   saveAs,
   renderActions,
+  structureOnly = false,
 }: ArchiveBrowserProps) {
   const mountPath = useMountPath();
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -96,6 +102,7 @@ export function ArchiveBrowser({
               archiveId={archiveId}
               mountPath={mountPath}
               editing={editing}
+              structureOnly={structureOnly}
             />
           );
         }}
@@ -135,10 +142,12 @@ function Browser({
   archiveId,
   mountPath,
   editing,
+  structureOnly,
 }: {
   archiveId: string;
   mountPath: string;
   editing: boolean;
+  structureOnly: boolean;
 }) {
   const { t } = useTranslation();
   const archive = coreApi.useQuery("get", "/api/archives/{archiveId}", {
@@ -156,6 +165,7 @@ function Browser({
       <BrowserCard>
         <TreePane>
           <StructureTree
+            structureOnly={structureOnly}
             mountPath={mountPath}
             archiveId={archiveId}
             archive={archive.data}
@@ -177,7 +187,12 @@ function Browser({
             />
             <Route
               path="schemas/:s/tables"
-              element={<TablesView archiveId={archiveId} />}
+              element={
+                <TablesView
+                  archiveId={archiveId}
+                  structureOnly={structureOnly}
+                />
+              }
             />
             <Route
               path="schemas/:s/views"
@@ -189,14 +204,22 @@ function Browser({
                 <Route
                   key={path}
                   path={path}
-                  element={<TableView archiveId={archiveId} />}
+                  element={
+                    <TableView
+                      archiveId={archiveId}
+                      structureOnly={structureOnly}
+                    />
+                  }
                 />
               ),
             )}
-            <Route
-              path="schemas/:s/tables/:t/records"
-              element={<RecordsView archiveId={archiveId} />}
-            />
+            {/* a preview has no records to page through */}
+            {!structureOnly && (
+              <Route
+                path="schemas/:s/tables/:t/records"
+                element={<RecordsView archiveId={archiveId} />}
+              />
+            )}
             {/* the "Columns (n)" node shows its view's page, as in the desktop */}
             {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
               (path) => (

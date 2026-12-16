@@ -20,11 +20,13 @@ services:
       - 1521:1521
 
   postgres:
-    image: postgres:13
+    image: postgres:18
     environment:
       POSTGRES_DB: postgres
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    volumes:
+      - ./postgres:/docker-entrypoint-initdb.d:ro
     ports:
       - 5432:5432
   mariadb:
@@ -36,4 +38,3 @@ services:
       MYSQL_PASSWORD: public
     ports:
       - 3306:3306
-

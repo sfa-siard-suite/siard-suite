@@ -55,7 +55,7 @@ In the application, please carry out the following steps to archive data sources
 ### Microsoft SQL Server
   * Connection URL: jdbc:sqlserver://localhost:1433;databaseName=siard
   * Username: sa
-  * Password: Yukon900 (test password from `docker/docker-compose.yaml` — local test environment only, do not reuse elsewhere)
+  * Password: Yukon900 (test password from `docker/compose.yml` — local test environment only, do not reuse elsewhere)
 
 ### Oracle
    * Connection URL: jdbc:oracle:thin:@localhost:1521/siard

@@ -1,18 +1,11 @@
-import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { startAgent } from "./agent";
+import { openSample } from "./sample";
 
 // Spec requirement "Schema groups in the structure tree" of archive-browsing, scenarios "Toggles on
 // the left, depth by indentation", "Tree frame of a fixed size" and "Narrow window": positions and
 // sizes need a real layout, which the unit tests lack.
-
-const SAMPLE = fileURLToPath(
-  new URL(
-    "../../../../siard-api/src/test/resources/testfiles/sample.siard",
-    import.meta.url,
-  ),
-);
 
 const toggleName = (name: string) =>
   en.archive.structure.toggle.replace("{{name}}", name);
@@ -28,20 +21,6 @@ async function leftOf(page: Page, role: "button" | "link", name: string) {
   ).boundingBox();
   expect(box, `${role} ${name}`).not.toBeNull();
   return box!.x;
-}
-
-/** Opens `sample.siard` through the start page and the file chooser. */
-async function openSample(page: Page, launchUrl: string) {
-  await page.goto(launchUrl);
-  await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
-  await page.getByRole("button", { name: en.startPage.open }).click();
-  await page.getByRole("button", { name: en.open.chooseFile }).click();
-  const dialog = page.getByRole("dialog", { name: en.fileChooser.titleOpen });
-  const path = dialog.getByLabel(en.fileChooser.path);
-  await path.fill(SAMPLE);
-  await path.press("Enter");
-  await dialog.getByRole("button", { name: en.fileChooser.open }).click();
-  await expect(page.getByRole("navigation")).toBeVisible();
 }
 
 test("tree toggles on the left, depth by indentation", async ({ browser }) => {

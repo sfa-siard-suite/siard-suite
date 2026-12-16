@@ -8,7 +8,11 @@ export default function LoadErrorAlert({
   messageKey,
 }: {
   error: unknown;
-  messageKey: "archive.loadError" | "connections.loadError" | "open.loadError";
+  messageKey:
+    | "archive.loadError"
+    | "connections.loadError"
+    | "connections.previewStartError"
+    | "open.loadError";
 }) {
   const { t } = useTranslation();
   const unauthorized = isUnauthorized(error);

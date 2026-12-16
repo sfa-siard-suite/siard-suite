@@ -5,6 +5,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import Toolbar from "@mui/material/Toolbar";
 import Typography from "@mui/material/Typography";
 import { ThemeProvider } from "@mui/material/styles";
+import { useState } from "react";
 import { Link, Outlet, Route, Routes, useMatch } from "react-router";
 import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
@@ -14,15 +15,20 @@ import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
+import DatabasePreviewView from "./views/DatabasePreviewView";
 import LaunchFailedView from "./views/LaunchFailedView";
 import OpenView from "./views/OpenView";
 import StartView from "./views/StartView";
+import { WideContentContext } from "./wideContent";
 import ArchiveWizardLayout from "./wizard/ArchiveWizardLayout";
 
 function Layout({ navigation }: { navigation: boolean }) {
   const { t } = useTranslation();
-  // the archive browser uses the full window width, as in the desktop app; other pages stay narrow
-  const fullWidth = useMatch("/archives/*") !== null;
+  // the archive browser uses the full window width, as in the desktop app; other pages stay
+  // narrow. In the wizard's preview step only the browser widens it, not the loading page
+  const browsing = useMatch("/archives/*");
+  const [wideContent, setWideContent] = useState(false);
+  const fullWidth = browsing !== null || wideContent;
   // the archive page asks before these links leave unsaved changes (edit-archive-metadata design D8)
   const toHome = useGuardedClick("/");
   const toAbout = useGuardedClick("/about");
@@ -59,7 +65,9 @@ function Layout({ navigation }: { navigation: boolean }) {
           minHeight: "calc(100dvh - 48px)",
         }}
       >
-        <Outlet />
+        <WideContentContext value={setWideContent}>
+          <Outlet />
+        </WideContentContext>
       </Container>
     </>
   );
@@ -91,6 +99,10 @@ export default function App() {
           <Route path="archive" element={<ArchiveWizardLayout />}>
             <Route index element={<ArchiveView />} />
             <Route path="connection" element={<ConnectionDetailsView />} />
+            <Route
+              path="preview/:previewId/*"
+              element={<DatabasePreviewView />}
+            />
           </Route>
         </Route>
         {/* no session here, so no event stream and no navigation into the app */}
