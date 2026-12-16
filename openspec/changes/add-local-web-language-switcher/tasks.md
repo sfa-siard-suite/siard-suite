@@ -25,7 +25,7 @@
 ## 5. Integration check
 
 - [x] 5.1 Run `./gradlew :siard-web:check` and verify it passes, including the module boundary checks (the remote frontend is unchanged).
-- [ ] 5.2 User step: start the packaged local app on Windows (Edge app mode), choose Deutsch, close the window, start again and check the app starts in German without English text flashing first. The agent does not mark this done without the user's report.
+- [x] 5.2 User step: start the packaged local app on Windows (Edge app mode), choose Deutsch, close the window, start again and check the app starts in German without English text flashing first. The agent does not mark this done without the user's report.
 
 ## Workflow follow-up
 
