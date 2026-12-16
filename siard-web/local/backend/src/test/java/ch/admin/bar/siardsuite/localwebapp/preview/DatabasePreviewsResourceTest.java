@@ -84,6 +84,10 @@ class DatabasePreviewsResourceTest {
                         throw new SQLException("connection closed");
                     }
                 }
+                // a released loader of a cancelled preview must not write into the temporary folder
+                if (progress.cancelRequested()) {
+                    throw new SQLException("connection closed");
+                }
                 PreviewFixtures.writeStructure(file);
                 return new Loaded(file, connection);
             }
@@ -92,8 +96,9 @@ class DatabasePreviewsResourceTest {
 
     @AfterEach
     void closeAll() {
-        release.countDown();
+        // cancel first: a released loader that is still loading writes a file the folder's deletion races with
         started.forEach(previews::delete);
+        release.countDown();
         registry.closeAll();
     }
 
