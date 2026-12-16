@@ -18,7 +18,7 @@ const OVERVIEW_COLUMNS = [
 ] as const;
 
 /** The routine's fields in the desktop's order, without its name (the heading); source and body are code. */
-const ROUTINE_FIELDS = [
+export const ROUTINE_FIELDS = [
   "specificName",
   "source",
   "body",
@@ -32,7 +32,7 @@ const CODE_FIELDS: readonly string[] = ["source", "body"];
 const EDITABLE: readonly string[] = ["body", "description"];
 
 /** A parameter's fields, without its name: the heading shows it. */
-const PARAMETER_FIELDS = [
+export const PARAMETER_FIELDS = [
   "position",
   "mode",
   "type",

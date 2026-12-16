@@ -27,7 +27,12 @@ export function ViewsView({ archiveId }: { archiveId: string }) {
 }
 
 /** The view's fields in the desktop's order, without its name (the heading); both queries are code. */
-const VIEW_FIELDS = ["queryOriginal", "query", "rows", "description"] as const;
+export const VIEW_FIELDS = [
+  "queryOriginal",
+  "query",
+  "rows",
+  "description",
+] as const;
 
 const CODE_FIELDS: readonly string[] = ["queryOriginal", "query"];
 

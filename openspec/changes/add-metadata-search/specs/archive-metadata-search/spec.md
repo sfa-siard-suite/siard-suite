@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets a user find a term in an archive's metadata across all pages of the web browse views and open the page that holds it, like the desktop's "Search metadata".
+Lets a user find a term in an archive's metadata across all pages of the web browse views and open the page that holds it, like the desktop's "Search in metadata".
 
 ## ADDED Requirements
 
@@ -104,11 +104,11 @@ Hits SHALL be ordered as their pages appear in the fully expanded structure tree
 
 ### Requirement: Search metadata button and dialog
 
-The browse views SHALL show a "Search metadata" button at the top right of the content pane on every page. It SHALL open a dialog with a title, a short text, a search field with a Search button next to it, and an × with the accessible name "Close" at the top right. Enter in the field SHALL search; Search SHALL be disabled while the field is blank. The dialog SHALL close with the ×, Escape or a click outside, and have no bottom button row.
+The browse views SHALL show a "Search in metadata" button at the top right of the content pane on every page. It SHALL open a dialog with a title, a short text, a search field with a Search button next to it, and an × with the accessible name "Close" at the top right. Enter in the field SHALL search; Search SHALL be disabled while the field is blank. The dialog SHALL close with the ×, Escape or a click outside, and have no bottom button row.
 
 #### Scenario: Opening and searching
 - **GIVEN** the browse views show `sample.siard`
-- **WHEN** the user clicks "Search metadata", types `tsimple` and presses Enter
+- **WHEN** the user clicks "Search in metadata", types `tsimple` and presses Enter
 - **THEN** one search request is sent with `q` `tsimple` and `offset` 0, and the dialog shows "Found on n pages" with n the response's `total`, above the hit list
 
 #### Scenario: Narrow viewport

@@ -10,7 +10,7 @@ import { useSchema } from "./SchemaView";
 const EDITABLE: readonly string[] = ["mimeType", "description"];
 
 /** The column's fields in the desktop column form's order, without its name: the heading shows it. */
-const COLUMN_FIELDS = [
+export const COLUMN_FIELDS = [
   "position",
   "lobFolder",
   "mimeType",

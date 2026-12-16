@@ -22,10 +22,13 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.archivalDate;
@@ -71,13 +74,17 @@ final class MetadataSearch {
     /** The number of hits in one answer: the dialog's "Show more" batch. */
     static final int BATCH = 100;
 
-    private final Pattern pattern;
-    private final Map<String, String> drafted;
-    private final List<MetadataHitDto> hits = new ArrayList<>();
+    /** Receives each object page of the walk with its fields in page order and their saved values. */
+    @FunctionalInterface
+    private interface PageVisitor {
+        void visit(String path, SearchKind kind, String objectName, List<String> parents,
+                   Map<SearchField, Object> values);
+    }
 
-    private MetadataSearch(String q, Map<String, String> drafted) {
-        this.pattern = Pattern.compile(Pattern.quote(q), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
-        this.drafted = drafted;
+    private final PageVisitor visitor;
+
+    private MetadataSearch(PageVisitor visitor) {
+        this.visitor = visitor;
     }
 
     /**
@@ -85,9 +92,33 @@ final class MetadataSearch {
      * that names no object, a field that is not editable or a missing value answers 400.
      */
     static List<MetadataHitDto> search(Archive archive, String q, List<ChangeDto> changes) throws IOException {
-        MetadataSearch search = new MetadataSearch(q, drafted(archive, changes));
-        search.walk(archive.getMetaData());
-        return search.hits;
+        Pattern pattern = Pattern.compile(Pattern.quote(q), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+        Map<String, String> drafted = drafted(archive, changes);
+        List<MetadataHitDto> hits = new ArrayList<>();
+        new MetadataSearch((path, kind, objectName, parents, values) -> {
+            List<SearchField> matched = new ArrayList<>();
+            values.forEach((field, saved) -> {
+                String key = key(path, field.name());
+                String value = drafted.containsKey(key) ? drafted.get(key) : text(saved);
+                if (value != null && pattern.matcher(value).find()) {
+                    matched.add(field);
+                }
+            });
+            if (!matched.isEmpty()) {
+                hits.add(new MetadataHitDto(path, kind, objectName == null ? "" : objectName, parents,
+                        List.copyOf(matched)));
+            }
+        }).walk(archive.getMetaData());
+        return hits;
+    }
+
+    /** The fields the search tests per kind, for the kinds the archive has (MetadataSearchFieldsTest). */
+    static Map<SearchKind, Set<SearchField>> fieldsByKind(Archive archive) throws IOException {
+        Map<SearchKind, Set<SearchField>> fields = new EnumMap<>(SearchKind.class);
+        new MetadataSearch((path, kind, objectName, parents, values) ->
+                fields.computeIfAbsent(kind, k -> new LinkedHashSet<>()).addAll(values.keySet()))
+                .walk(archive.getMetaData());
+        return fields;
     }
 
     /** The batch of {@code size} hits from {@code offset}. */
@@ -204,21 +235,10 @@ final class MetadataSearch {
         }
     }
 
-    /** Adds a hit for the page at {@code path} when one of its values, drafted or saved, contains the term. */
+    /** Hands the page at {@code path} to the visitor: the search adds a hit when one of its values matches. */
     private void test(String path, SearchKind kind, String objectName, List<String> parents,
                       Map<SearchField, Object> values) {
-        List<SearchField> matched = new ArrayList<>();
-        values.forEach((field, saved) -> {
-            String key = key(path, field.name());
-            String value = drafted.containsKey(key) ? drafted.get(key) : text(saved);
-            if (value != null && pattern.matcher(value).find()) {
-                matched.add(field);
-            }
-        });
-        if (!matched.isEmpty()) {
-            hits.add(new MetadataHitDto(path, kind, objectName == null ? "" : objectName, parents,
-                    List.copyOf(matched)));
-        }
+        visitor.visit(path, kind, objectName, parents, values);
     }
 
     /** A page's fields in its order, as alternating field and value; a missing value is null. */

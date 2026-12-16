@@ -389,12 +389,13 @@ describe("ArchiveBrowser", () => {
       expect(valueOf(metadata, label)).toBe(value);
     }
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    // the tree's group toggles are the only buttons: there is nothing to save
+    // besides the tree's group toggles only the metadata search is a button: there is nothing to save
     expect(
       screen
         .queryAllByRole("button")
-        .filter((button) => !button.hasAttribute("aria-expanded")),
-    ).toHaveLength(0);
+        .filter((button) => !button.hasAttribute("aria-expanded"))
+        .map((button) => button.textContent),
+    ).toEqual([en.archive.metadataSearch.open]);
   });
 
   // spec requirement "Database metadata view", scenario "Back to the metadata from a table"
@@ -658,6 +659,7 @@ describe("ArchiveBrowser", () => {
         queryToggle("Schemas (1)"),
         queryToggle("HR"),
         queryToggle("Tables (6)"),
+        screen.getByRole("button", { name: en.archive.metadataSearch.open }),
       ]);
     });
 

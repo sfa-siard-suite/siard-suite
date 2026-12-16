@@ -9,7 +9,7 @@ import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { GroupOverview, useSchema } from "./SchemaView";
 
 /** A type's fields; its page leaves out the name, which its heading shows. */
-const TYPE_FIELDS = [
+export const TYPE_FIELDS = [
   "category",
   "instantiable",
   "final",
@@ -21,7 +21,7 @@ const TYPE_FIELDS = [
 const OVERVIEW_COLUMNS = ["name", ...TYPE_FIELDS, "attributeCount"] as const;
 
 /** An attribute's fields, without its name: the heading shows it. */
-const ATTRIBUTE_FIELDS = [
+export const ATTRIBUTE_FIELDS = [
   "position",
   "type",
   "typeSchema",

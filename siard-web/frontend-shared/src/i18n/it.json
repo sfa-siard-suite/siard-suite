@@ -330,6 +330,19 @@
         "notOpen": "L'archivio non è più aperto. Aprirlo di nuovo e inserire di nuovo le modifiche seguenti.",
         "changes": "Modifiche non salvate"
       }
+    },
+    "metadataSearch": {
+      "open": "Cerca nei metadati",
+      "title": "Cerca nei metadati",
+      "text": "Cosa stai cercando?",
+      "term": "Termine di ricerca",
+      "search": "Cerca",
+      "close": "Chiudi",
+      "foundOne": "Trovato in 1 pagina",
+      "foundOther": "Trovato in {{total}} pagine",
+      "nodata": "Nessun risultato di ricerca",
+      "showMore": "Mostra altro",
+      "name": "Nome"
     }
   },
   "archiveWizard": {

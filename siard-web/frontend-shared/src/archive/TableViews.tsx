@@ -50,7 +50,13 @@ export function TablesView({
 }
 
 /** The table's fields in the desktop table form's order, without its name: the heading shows it. */
-const TABLE_FIELDS = ["rows", "description"] as const;
+export const TABLE_FIELDS = ["rows", "description"] as const;
+
+/** The label keys of the table's fields, shared with the metadata search's hits. */
+export const TABLE_LABELS = {
+  rows: "tableContainer.labelNumberOfRows",
+  description: "archive.table.field.description",
+} as const satisfies Record<(typeof TABLE_FIELDS)[number], string>;
 
 const COLUMN_FIELDS = ["position", "name", "type"] as const;
 
@@ -79,10 +85,6 @@ export function TableView({
   if (!data) {
     return null;
   }
-  const labels = {
-    rows: t("tableContainer.labelNumberOfRows"),
-    description: t("archive.table.field.description"),
-  };
   const columnsTitle = t("tableContainer.title.columns");
   return (
     <>
@@ -92,7 +94,7 @@ export function TableView({
           (field) => (
             <MetadataField
               key={field}
-              label={labels[field]}
+              label={t(TABLE_LABELS[field])}
               value={displayValue(data[field], t)}
               edit={
                 field === "description"
