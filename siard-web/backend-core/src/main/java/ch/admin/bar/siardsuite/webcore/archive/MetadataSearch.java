@@ -32,6 +32,9 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.archivalDate;
+import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.instantiable;
+import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.isFinal;
+import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.nullable;
 import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.archiver;
 import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.archiverContact;
 import static ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchField.base;
@@ -173,14 +176,16 @@ final class MetadataSearch {
             MetaType mt = types.get(t);
             String typePath = path + "/types/" + t;
             test(typePath, SearchKind.type, mt.getName(), inSchema, fields(name, mt.getName(),
-                    category, mt.getCategory(), base, mt.getBase(), description, mt.getDescription()));
+                    category, mt.getCategory(), instantiable, mt.isInstantiable(), isFinal, mt.isFinal(),
+                    base, mt.getBase(), description, mt.getDescription()));
             List<MetaAttribute> attributes = mt.getMetaAttributes();
             for (int a = 0; a < attributes.size(); a++) {
                 MetaAttribute ma = attributes.get(a);
                 test(typePath + "/attributes/" + a, SearchKind.attribute, ma.getName(),
                         List.of(schemaName, mt.getName()), fields(name, ma.getName(), position, ma.getPosition(),
                                 type, ma.getType(), typeSchema, ma.getTypeSchema(), typeName, ma.getTypeName(),
-                                typeOriginal, ma.getTypeOriginal(), defaultValue, ma.getDefaultValue(),
+                                typeOriginal, ma.getTypeOriginal(), nullable, ma.isNullable(),
+                                defaultValue, ma.getDefaultValue(),
                                 cardinality, cardinality(ma.getCardinality()), description, ma.getDescription()));
             }
         }
@@ -230,7 +235,7 @@ final class MetadataSearch {
             test(parentPath + "/columns/" + c, SearchKind.column, mc.getName(), parents, fields(name, mc.getName(),
                     position, mc.getPosition(), lobFolder, mc.getLobFolder(), mimeType, mc.getMimeType(),
                     type, mc.getType(), typeSchema, mc.getTypeSchema(), typeName, mc.getTypeName(),
-                    typeOriginal, mc.getTypeOriginal(), defaultValue, mc.getDefaultValue(),
+                    typeOriginal, mc.getTypeOriginal(), nullable, mc.isNullable(), defaultValue, mc.getDefaultValue(),
                     cardinality, cardinality(mc.getCardinality()), description, mc.getDescription()));
         }
     }
@@ -250,7 +255,7 @@ final class MetadataSearch {
         return fields;
     }
 
-    /** A value as the page shows it: text and numbers as they are, a folder as stored, a date as ISO date. */
+    /** A value as the page shows it: text, numbers and booleans ({@code true}/{@code false}) as they are, a folder as stored, a date as ISO date. */
     private static String text(Object value) {
         if (value == null) {
             return null;

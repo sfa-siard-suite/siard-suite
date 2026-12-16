@@ -41,7 +41,6 @@ export function GroupOverview({
   /** Translated by the caller, whose i18n keys are checked. */
   columns: MetadataColumn[];
 }) {
-  const { t } = useTranslation();
   const schema = useSchema(archiveId);
   const entries: object[] | undefined = schema.data?.[kind];
   return (
@@ -52,7 +51,6 @@ export function GroupOverview({
         columns={columns}
         entries={displayed(
           entries?.map((entry, index) => ({ row: index + 1, ...entry })),
-          t,
         )}
         loading={schema.isLoading}
         label={title}
@@ -138,7 +136,7 @@ export function SchemasView({ archiveId }: { archiveId: string }) {
           field,
           headerName: t(`archive.schemas.column.${field}`),
         }))}
-        entries={displayed(entries, t)}
+        entries={displayed(entries)}
         loading={archive.isLoading}
         label={title}
       />

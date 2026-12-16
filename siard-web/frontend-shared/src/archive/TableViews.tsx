@@ -95,7 +95,7 @@ export function TableView({
             <MetadataField
               key={field}
               label={t(TABLE_LABELS[field])}
-              value={displayValue(data[field], t)}
+              value={displayValue(data[field])}
               edit={
                 field === "description"
                   ? {
@@ -115,7 +115,7 @@ export function TableView({
           field,
           headerName: t(`archive.column.header.${field}`),
         }))}
-        entries={displayed(data.columns, t)}
+        entries={displayed(data.columns)}
         loading={false}
         label={columnsTitle}
       />

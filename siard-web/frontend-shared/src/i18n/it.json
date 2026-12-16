@@ -194,10 +194,6 @@
         "description": "Descrizione del parametro"
       }
     },
-    "boolean": {
-      "true": "Sì",
-      "false": "No"
-    },
     "schema": {
       "field": {
         "name": "Nome dello schema",

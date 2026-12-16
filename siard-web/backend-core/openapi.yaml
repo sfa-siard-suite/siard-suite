@@ -441,6 +441,9 @@ components:
       - body
       - characteristics
       - returnType
+      - nullable
+      - instantiable
+      - final
     SearchKind:
       type: string
       enum:

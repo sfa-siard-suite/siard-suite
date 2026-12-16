@@ -68,7 +68,9 @@ public final class ArchiveDtos {
         name, version, dbName, databaseProduct, connection, databaseUser, description, dataOwner,
         dataOriginTimespan, archivalDate, archiver, archiverContact, lobFolder, rows, queryOriginal, query,
         position, mode, mimeType, type, typeSchema, typeName, typeOriginal, defaultValue, cardinality, category,
-        base, specificName, source, body, characteristics, returnType
+        base, specificName, source, body, characteristics, returnType, nullable, instantiable,
+        /** A type's final; {@code final} is a Java keyword. */
+        @JsonProperty("final") isFinal
     }
 
     /**

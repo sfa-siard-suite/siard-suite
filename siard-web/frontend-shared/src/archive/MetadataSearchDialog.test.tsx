@@ -311,7 +311,7 @@ describe("metadata search dialog", () => {
  * every response field but the ones below (MetadataSearchFieldsTest), so each must be shown on its page (design D2).
  */
 type Schemas = components["schemas"];
-/** The same exceptions as MetadataSearchFieldsTest: indexes, counts, lists, app state and Yes/No fields. */
+/** The same exceptions as MetadataSearchFieldsTest: indexes, counts, lists and app state. */
 type NotSearched =
   | "index"
   | "columns"
@@ -329,10 +329,7 @@ type NotSearched =
   | "fileWritable"
   | "revision"
   | "fileName"
-  | "lob"
-  | "nullable"
-  | "instantiable"
-  | "final";
+  | "lob";
 /** The searched fields of a response that its page does not show; the name is shown in the heading. */
 type NotShown<Response, Shown extends string> = Exclude<
   keyof Response,

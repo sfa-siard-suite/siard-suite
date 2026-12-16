@@ -239,6 +239,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Reason:** no duplicate hits, and a hit always opens a page that shows the matched value.
 - **Change:** `add-metadata-search`
 - **Applies to:** all web apps
+
 ### Hits are in tree order
 
 - **Web app:** hits are listed in the order of the fully expanded structure tree.

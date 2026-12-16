@@ -101,7 +101,7 @@ export function RoutineView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.routine.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             code={CODE_FIELDS.includes(field)}
             edit={
               EDITABLE.includes(field)
@@ -119,7 +119,7 @@ export function RoutineView({ archiveId }: { archiveId: string }) {
           field,
           headerName: t(`archive.parameter.column.${field}`),
         }))}
-        entries={displayed(data.parameters, t)}
+        entries={displayed(data.parameters)}
         loading={false}
         label={parametersTitle}
       />
@@ -143,7 +143,7 @@ export function ParameterView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.parameter.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             edit={
               field === "description"
                 ? {

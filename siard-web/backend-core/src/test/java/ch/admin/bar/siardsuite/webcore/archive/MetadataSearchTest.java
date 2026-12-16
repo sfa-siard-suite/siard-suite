@@ -67,6 +67,23 @@ class MetadataSearchTest {
     }
 
     @Test
+    void booleansAreSearchedAsStoredLikeAnyOtherText() throws IOException {
+        // a part of the value matches, as for any other field
+        assertEquals(search("true"), search("TRU"));
+        List<MetadataHitDto> hits = search("true");
+
+        // the same 40 pages as the desktop's search for "true" on sample.siard: every nullable column and attribute,
+        // and the three types, which are instantiable and final
+        assertEquals(40, hits.size(), hits::toString);
+        List<MetadataHitDto> types = hits.stream().filter(hit -> hit.kind() == SearchKind.type).toList();
+        assertEquals(3, types.size());
+        assertTrue(types.stream().allMatch(hit ->
+                hit.fields().equals(List.of(SearchField.instantiable, SearchField.isFinal))), types::toString);
+        assertTrue(hits.stream().filter(hit -> hit.kind() == SearchKind.column || hit.kind() == SearchKind.attribute)
+                .allMatch(hit -> hit.fields().equals(List.of(SearchField.nullable))), hits::toString);
+    }
+
+    @Test
     void noMatch() throws IOException {
         assertEquals(List.of(), search("zz-no-such-value-zz"));
     }

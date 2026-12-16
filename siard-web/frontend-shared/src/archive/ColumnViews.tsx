@@ -66,7 +66,7 @@ export function ColumnView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.column.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             edit={
               EDITABLE.includes(field)
                 ? {

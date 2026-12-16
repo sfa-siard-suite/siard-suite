@@ -1311,7 +1311,7 @@ describe("ArchiveBrowser", () => {
       ).toBeInTheDocument();
       expect(valueOf(document.body, field.position)).toBe("14");
       expect(valueOf(document.body, field.type)).toBe("INTEGER");
-      expect(valueOf(document.body, field.nullable)).toBe("No");
+      expect(valueOf(document.body, field.nullable)).toBe("false");
       for (const empty of [
         field.typeSchema,
         field.typeName,
@@ -1563,7 +1563,7 @@ describe("ArchiveBrowser", () => {
       expect(
         screen.getByRole("columnheader", { name: "Basistyp" }),
       ).toBeInTheDocument();
-      expect(within(dataRows()[0]).getAllByText("Ja")).toHaveLength(2);
+      expect(within(dataRows()[0]).getAllByText("true")).toHaveLength(2);
       expect(
         screen.getByRole("link", { name: "Typen (3)" }),
       ).toBeInTheDocument();

@@ -69,7 +69,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.view.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             code={CODE_FIELDS.includes(field)}
             edit={
               EDITABLE.includes(field)
@@ -89,7 +89,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
           field,
           headerName: t(`archive.column.header.${field}`),
         }))}
-        entries={displayed(data.columns, t)}
+        entries={displayed(data.columns)}
         loading={false}
         label={columnsTitle}
       />

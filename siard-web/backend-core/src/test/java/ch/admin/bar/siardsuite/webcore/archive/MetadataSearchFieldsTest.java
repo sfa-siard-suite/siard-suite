@@ -32,11 +32,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 class MetadataSearchFieldsTest {
 
-    /** Response fields that are not searched: indexes, counts, lists and app state; Yes/No fields (design D2). */
+    /** Response fields that are not searched: indexes, counts, lists and app state (design D2). */
     private static final Set<String> NOT_SEARCHED = Set.of(
             "index", "columns", "attributes", "parameters", "tables", "views", "types", "routines",
             "userCount", "roleCount", "privilegeCount", "schemas", "formatEditable", "fileWritable", "revision",
-            "fileName", "lob", "nullable", "instantiable", "isFinal");
+            "fileName", "lob");
 
     @Test
     void searchedFieldsAreTheFieldsOfEachResponse() throws IOException {

@@ -31,12 +31,17 @@ Lets a user find a term in an archive's metadata across all pages of the web bro
 
 ### Requirement: Searched values
 
-The search SHALL look at the values of the fields shown on the page of the database, a schema, table, view, column, type, attribute, routine or parameter, including the object's name, each value only on the page of the object it belongs to. It SHALL NOT search Yes/No fields (shown in the interface language), grid cells, records, the group pages ("Schemas (n)", "Tables (n)", "Columns (n)", ...), the "Records (n)" page or the users, roles and privileges lists.
+The search SHALL look at the values of the fields shown on the page of the database, a schema, table, view, column, type, attribute, routine or parameter, including the object's name, each value only on the page of the object it belongs to. Booleans SHALL be searched as `true` or `false`, the stored value the pages show. It SHALL NOT search grid cells, records, the group pages ("Schemas (n)", "Tables (n)", "Columns (n)", ...), the "Records (n)" page or the users, roles and privileges lists.
 
 #### Scenario: A schema value is found once
 - **GIVEN** `sample.siard` is opened
 - **WHEN** the search is requested with `q` `SampleSchema`
 - **THEN** exactly one hit has `kind` `schema` and `name` `SampleSchema` with `fields` containing `name`, and no hit has a group page, a "Records (n)" page or a users, roles or privileges list as its `path`
+
+#### Scenario: Booleans match as stored
+- **GIVEN** `sample.siard` is opened
+- **WHEN** the search is requested with `q` `TRU`
+- **THEN** the hits are the same as for `true`: 40 pages, among them every type with `fields` `instantiable` and `final`, and every nullable column and attribute with `fields` `nullable`
 
 #### Scenario: No match
 - **GIVEN** `sample.siard` is opened

@@ -12,7 +12,7 @@ export interface MetadataColumn {
  * A complete list of archive metadata (users, types, attributes, ...), read-only, in a data grid
  * with the grid's own quick filter (design: the grid's default quick filter): the whole list is in
  * the browser, so filtering needs no request. Named like `MetadataField`; the title is the caller's.
- * Values are shown as given, so the caller formats them (e.g. booleans as Yes/No) and the filter
+ * Values are shown as given, so the caller formats them (e.g. a missing value as empty) and the filter
  * matches what is shown.
  */
 export function MetadataGrid({
