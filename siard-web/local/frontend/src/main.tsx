@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { routes } from "./App";
 import { ApiError } from "./api/client";
 import "@siard-web/shared";
+import { applyStoredLanguage, followInterfaceLanguage } from "./storedLanguage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -15,6 +16,10 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+followInterfaceLanguage();
+// nothing is shown until the language is known, so no text appears in the wrong language first
+await applyStoredLanguage(window.location.pathname);
 
 const router = createBrowserRouter(routes);
 

@@ -38,7 +38,7 @@ This reverses the "not persisted" part of D12 of `add-local-web-app-setup`.
 - *Alternative: render at once and switch when the answer arrives (B).* Rejected by the user: users with a stored language would see the other language flash at every start.
 - *Alternative: the agent writes the language into `index.html`.* Rejected: it couples static serving to the settings store and needs HTML rewriting, for a gain of one localhost request.
 
-The plain `fetch` is used instead of the TanStack Query client, because the request runs before React and the query client exist. The `frontend-shared` i18n module is unchanged, apart from its comment, which no longer says the language is never stored.
+The typed `fetchClient` is used instead of TanStack Query, because the request runs before React and the query client exist; `fetchClient` does not need either. The `frontend-shared` i18n module is unchanged, apart from its comment, which no longer says the language is never stored.
 
 ### D4: Language menu
 

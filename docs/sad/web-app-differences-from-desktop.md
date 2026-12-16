@@ -248,6 +248,30 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `connection-profile-management`
 - **Applies to:** local app
 
+### The chosen language is remembered
+
+- **Web app:** the language chosen in the language menu is stored and used on every later start; until one is chosen, the browser's language is used, and English if it is not one of the four.
+- **Desktop:** always starts in the system language, and English if it is not one of the four; a language chosen in the menu applies only until the app is closed.
+- **Reason:** requested in issue #244.
+- **Change:** `add-local-web-language-switcher`
+- **Applies to:** local app
+
+### Languages are named in their own language
+
+- **Web app:** the language menu lists Deutsch, Français, Italiano and English, whatever the current language.
+- **Desktop:** the names are translated into the current language, for example "Tedesco" for German in Italian.
+- **Reason:** a user who switched to a language they cannot read still finds their own.
+- **Change:** `add-local-web-language-switcher`
+- **Applies to:** local app
+
+### The language menu is a menu of its own
+
+- **Web app:** the language menu is a separate button in the toolbar, next to Info; in narrow windows it shows only its icon.
+- **Desktop:** the languages are a submenu of the main menu.
+- **Reason:** decided for this change; the web toolbar has no main menu.
+- **Change:** `add-local-web-language-switcher`
+- **Applies to:** local app
+
 ## Archive Wizard
 
 ### Only one database preview at a time

@@ -142,6 +142,15 @@ final class PackagedAgent implements AutoCloseable {
         return HTTP.send(request.build(), HttpResponse.BodyHandlers.ofString());
     }
 
+    HttpResponse<String> putJson(String path, String json, String cookie) throws IOException, InterruptedException {
+        HttpRequest request = HttpRequest.newBuilder(uri(path)).timeout(Duration.ofSeconds(10))
+                .header("Content-Type", "application/json")
+                .header("Cookie", cookie)
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        return HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+    }
+
     /** Exchanges the launch token for a session; returns the cookie as {@code name=value}. */
     String sessionCookie() throws IOException, InterruptedException {
         return get("/launch?token=" + token).headers().firstValue("Set-Cookie")

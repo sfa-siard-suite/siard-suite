@@ -18,8 +18,8 @@ const resources: Record<Language, { translation: typeof en }> = {
 
 /**
  * The browser's first preferred language that the frontend supports, otherwise English.
- * Taken on every start and never stored (design D12): the origin changes with every port,
- * and the desktop app does not remember the language either.
+ * The start language of every app; the local app then switches to the language its agent
+ * stored, if any (add-local-web-language-switcher design D3).
  */
 export function startLanguage(
   browser: Pick<Navigator, "languages" | "language"> = navigator,

@@ -16,6 +16,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
 import { theme } from "@siard-web/shared";
+import LanguageMenu from "./LanguageMenu";
 import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveView from "./views/ArchiveView";
@@ -46,9 +47,12 @@ function Layout({ navigation }: { navigation: boolean }) {
             SIARD Suite
           </Typography>
           {navigation && (
-            <Button color="inherit" component={Link} to="/about">
-              {t("menu.item.info")}
-            </Button>
+            <>
+              <LanguageMenu />
+              <Button color="inherit" component={Link} to="/about">
+                {t("menu.item.info")}
+              </Button>
+            </>
           )}
         </Toolbar>
       </AppBar>
