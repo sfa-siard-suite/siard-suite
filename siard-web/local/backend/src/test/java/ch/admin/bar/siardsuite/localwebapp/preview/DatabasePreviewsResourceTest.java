@@ -208,7 +208,9 @@ class DatabasePreviewsResourceTest {
         release.countDown();
         String archiveId = awaitReady(first);
 
-        start();
+        // the latch is already open, so the second job writes its file; wait for it, or it can
+        // still hold the file open while the temporary folder is deleted (Windows refuses)
+        awaitReady(start());
 
         Sessions.authenticated().get("/api/archives/" + archiveId).then().statusCode(404);
         assertTrue(closed.get(0).get());
