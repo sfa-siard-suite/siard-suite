@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md - Why. The agent logs through Quarkus' JBoss log manager to the console only; logback is excluded in `build.gradle.kts`. The per-OS application-data folder is computed by `ConnectionPaths.appDataDirectory()` (`%APPDATA%\siard-suite-web`, `~/Library/Application Support/siard-suite-web`, `~/.local/share/siard-suite-web`), and `AppDatabase` creates it owner-only for the SQLite file, unless it already exists. `POST /api/files/reveal` (`FileManagerLauncher`) already shows a file selected in the system file manager on all three platforms. `LaunchUrlLogger` logs the launch URL with its token at INFO. The toolbar has the language menu and an Info link; both the home link and Info go through the leave guard (`useGuardedClick`).
+See proposal.md - Why. The agent logs through Quarkus' JBoss log manager to the console only; logback is excluded in `build.gradle.kts`. The per-OS application-data folder is computed by `ConnectionPaths.appDataDirectory()` (`%APPDATA%\siard-suite-web`, `~/Library/Application Support/siard-suite-web`, `~/.local/share/siard-suite-web`), and `AppDatabase` creates it owner-only for the SQLite file, unless it already exists. `POST /api/files/reveal` (`FileManagerLauncher`) already shows a file selected in the system file manager on all three platforms. `LaunchUrlLogger` logs the launch URL with its token at INFO. The toolbar has the language menu and an Info link; leaving the archive page with unsaved changes asks first through the navigation blocker (`useBlocker` in `InspectActions`).
 
 ## Goals / Non-Goals
 
@@ -50,7 +50,7 @@ On Windows, reading a file the handler holds open works, because the handler doe
 
 ### D5: App menu and log page in the frontend
 
-`AppMenu` sits in the toolbar after `LanguageMenu`, only when `navigation` is true. It is an icon button (`Menu` icon from `@mui/icons-material`) with the accessible name `t("menu.title")` and an MUI `Menu`. Its items are links to `/about` and `/log` with `useGuardedClick`, so the leave guard asks first, as the Info link does today. The separate Info button is removed.
+`AppMenu` sits in the toolbar after `LanguageMenu`, only when `navigation` is true. It is an icon button (`Menu` icon from `@mui/icons-material`) with the accessible name `t("menu.title")` and an MUI `Menu`. Its items are plain links to `/about` and `/log`; the archive page's navigation blocker asks first with unsaved changes, as for the Info link today. The separate Info button is removed.
 
 `LogView` at `/log` follows the About page's layout: an `h1` heading styled `h5`, then the content in a `Stack`. It uses `$api.useQuery("get", "/api/log")`. The lines are shown in a `Box component="pre"` with a monospace font, `overflow: auto` and a maximum height, so long lines scroll inside the box at 360 px. Refresh calls `refetch`, Download is an anchor to `/api/log/file` with `download`, and Show in file browser posts the path to `/api/files/reveal`, as the file chooser does. The texts reuse `fileChooser.reveal` and `fileChooser.error.revealFailed`. A 401 shows `session.missing`, as `AboutView` does.
 
@@ -58,7 +58,7 @@ Texts: `menu.title` (new: Menu, Menü, Menu, Menu), `menu.item.showLogFile` take
 
 ### D6: Test harnesses use a temp log folder
 
-`PackagedAgent` (backend integration tests) and `e2e/agent.ts` pass `-Dsiard.agent.log-directory=<temp folder>` next to their temp database. In the `%test` profile, `siard.agent.log-directory` points to `${java.io.tmpdir}/siard-suite-web-tests/logs`. Tests that need their own folder override it with a test profile.
+`PackagedAgent` (backend integration tests) and `e2e/agent.ts` pass `-Dsiard.agent.log-directory=<temp folder>` next to their temp database. The config source reads only system properties and environment variables, so the `%test` profile sets `quarkus.log.file.path` itself, to a fixed file below `${java.io.tmpdir}/siard-suite-web-tests/logs` (`application.properties` has the higher ordinal). Tests that need their own file override it with a test profile.
 
 ### D7: Deviations from the desktop app
 

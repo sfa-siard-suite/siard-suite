@@ -33,7 +33,8 @@ test("launch, About view and exit after the window closes", async ({
   );
 
   // client-side navigation, as a user would do it
-  await page.getByRole("link", { name: "Info" }).click();
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Info" }).click();
   await expect(page).toHaveURL(`${origin}/about`);
   await expect(
     page.getByRole("heading", {

@@ -12,9 +12,11 @@
     "text": "Bienvenue à la SIARD Suite!"
   },
   "menu": {
+    "title": "Menu",
     "item": {
       "info": "Info",
-      "language": "Langue"
+      "language": "Langue",
+      "showLogFile": "Afficher les fichiers journaux"
     }
   },
   "info": {
@@ -31,6 +33,12 @@
   },
   "language": {
     "saveError": "La langue n'a pas pu être enregistrée. Elle ne s'applique que jusqu'à la fermeture de SIARD Suite."
+  },
+  "log": {
+    "title": "Fichier journal",
+    "refresh": "Actualiser",
+    "download": "Télécharger",
+    "loadError": "Le fichier journal n'a pas pu être lu."
   },
   "about": {
     "loadError": "Les informations n'ont pas pu être chargées."
