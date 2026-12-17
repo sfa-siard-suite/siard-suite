@@ -322,6 +322,22 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `add-local-web-language-switcher`
 - **Applies to:** local app
 
+### Each run writes its own log file
+
+- **Web app:** every run writes its own file in the `logs` folder of the application-data folder, at most 10 MB plus one backup; at startup only the 20 newest runs' files are kept. The launch URL is never written to the file.
+- **Desktop:** one rolling file `~/SIARD-Suite/siard-suite.log` for all runs, 50 MB per file and up to 10 files.
+- **Reason:** two instances of the web app can run at the same time, and a shared file cannot be rotated on Windows while the other instance holds it open.
+- **Change:** `add-local-web-log-file`
+- **Applies to:** local app
+
+### The log is shown in the app
+
+- **Web app:** "View log files" in the app menu opens a page with the last 100 lines of the current run's file, Refresh, Download and Show in file browser.
+- **Desktop:** the menu item opens the log file's folder in the file browser.
+- **Reason:** requested in issue #244, so users can see the log and send it to support without searching for the folder.
+- **Change:** `add-local-web-log-file`
+- **Applies to:** local app
+
 ## Archive Wizard
 
 ### Only one database preview at a time

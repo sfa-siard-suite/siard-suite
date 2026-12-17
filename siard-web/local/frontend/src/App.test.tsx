@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import en from "@siard-web/shared/i18n/en.json";
 import { renderAt, systemInfo } from "./test/render";
@@ -19,10 +19,14 @@ test("renders the start, about, archive and launch-failed routes", async () => {
 
   const start = renderAt("/");
   expect(screen.getByRole("region", { name: "SIARD" })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: en.menu.item.info })).toHaveAttribute(
-    "href",
-    "/about",
-  );
+  // Info is in the app menu, not in the toolbar
+  expect(
+    screen.queryByRole("link", { name: en.menu.item.info }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: en.menu.title }));
+  expect(
+    screen.getByRole("menuitem", { name: en.menu.item.info }),
+  ).toHaveAttribute("href", "/about");
   expect(screen.queryByTestId("archive-stepper")).not.toBeInTheDocument();
   expect(screen.queryByTestId("wizard-actions")).not.toBeInTheDocument();
   start.unmount();
@@ -41,6 +45,11 @@ test("renders the start, about, archive and launch-failed routes", async () => {
   ).toBeInTheDocument();
   expect(screen.getByTestId("archive-stepper")).toBeInTheDocument();
   expect(screen.getByTestId("wizard-actions")).toBeInTheDocument();
+  // a direct visit keeps the header and app menu
+  expect(screen.getByRole("link", { name: "SIARD Suite" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("button", { name: en.menu.title }),
+  ).toBeInTheDocument();
   archive.unmount();
 
   const details = renderAt("/archive/connection?dbms=postgresql");

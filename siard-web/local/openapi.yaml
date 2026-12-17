@@ -279,6 +279,25 @@ components:
       format: date
       examples:
       - 2022-03-10
+    LogTail:
+      description: The end of the current run's log file
+      type: object
+      required:
+      - fileName
+      - path
+      - lines
+      properties:
+        fileName:
+          type: string
+          description: Name of the log file
+        path:
+          type: string
+          description: Absolute path of the log file
+        lines:
+          type: array
+          items:
+            type: string
+          description: "The last 100 lines, oldest first"
     MetadataHitDto:
       type: object
       required:
@@ -1761,6 +1780,32 @@ paths:
           description: No file manager could be started
       tags:
       - Files Resource
+  /api/log:
+    get:
+      summary: The current run's log file and its last 100 lines
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogTail"
+        "404":
+          description: The log file does not exist
+      tags:
+      - Log Resource
+  /api/log/file:
+    get:
+      summary: The whole current log file as a download
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain: {}
+        "404":
+          description: The log file does not exist
+      tags:
+      - Log Resource
   /api/recent-files:
     get:
       summary: "All recently opened archives, most recent first"

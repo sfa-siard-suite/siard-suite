@@ -324,12 +324,18 @@ test("Close with changes asks, and Discard closes the archive and goes home", as
 
 test.each([
   ["home link", "SIARD Suite"],
-  ["about link", en.menu.item.info],
+  ["app menu's Info", en.menu.item.info],
+  ["app menu's log file entry", en.menu.item.showLogFile],
 ])("the app bar's %s asks, and Stay keeps the page", async (_, name) => {
   const requests = stubArchive();
   await changeDescription();
 
-  fireEvent.click(screen.getByRole("link", { name }));
+  if (name === "SIARD Suite") {
+    fireEvent.click(screen.getByRole("link", { name }));
+  } else {
+    fireEvent.click(screen.getByRole("button", { name: en.menu.title }));
+    fireEvent.click(screen.getByRole("menuitem", { name }));
+  }
   const dialog = screen.getByRole("dialog", { name: leave.title });
   fireEvent.click(within(dialog).getByRole("button", { name: leave.stay }));
 

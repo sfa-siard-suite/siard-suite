@@ -89,6 +89,8 @@ final class PackagedAgent implements AutoCloseable {
         // a temp connection store, so tests never touch the user's real saved connections
         Path dataDirectory = Files.createTempDirectory("siard-packaged-agent");
         command.add("-Dsiard.agent.db=" + dataDirectory.resolve("siard-suite.db"));
+        // and a temp log folder, so tests never write into the user's real one; a later -D overrides it
+        command.add("-Dsiard.agent.log-directory=" + dataDirectory.resolve("logs"));
         command.addAll(List.of(extraJvmArgs));
         command.add("-jar");
         command.add(RUN_JAR.toString());
@@ -126,6 +128,11 @@ final class PackagedAgent implements AutoCloseable {
     /** The agent's output so far (stdout and stderr). */
     List<String> output() {
         return List.copyOf(output);
+    }
+
+    /** The temp log folder the agent writes to, unless a test passed its own. */
+    Path logDirectory() {
+        return dataDirectory.resolve("logs");
     }
 
     /** The agent process and the processes it started. */

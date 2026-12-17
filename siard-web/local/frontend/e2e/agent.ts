@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 /** The packaged agent as a separate process, started like an installed app. */
 export interface Agent {
@@ -63,6 +63,8 @@ export async function startAgent(
       "-Dsiard.agent.open-browser=false",
       `-Dsiard.agent.idle-exit-grace=${idleExitGraceSeconds}s`,
       `-Dsiard.agent.db=${database ?? join(dataDirectory!, "siard-suite.db")}`,
+      // and its log next to it, never in the user's real log folder
+      `-Dsiard.agent.log-directory=${join(database ? dirname(database) : dataDirectory!, "logs")}`,
       "-jar",
       required("E2E_AGENT_JAR"),
     ],

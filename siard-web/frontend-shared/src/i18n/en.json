@@ -12,9 +12,11 @@
     "text": "Welcome to SIARD Suite!"
   },
   "menu": {
+    "title": "Menu",
     "item": {
       "info": "Info",
-      "language": "Language"
+      "language": "Language",
+      "showLogFile": "View log files"
     }
   },
   "info": {
@@ -31,6 +33,12 @@
   },
   "language": {
     "saveError": "The language could not be saved. It applies only until SIARD Suite is closed."
+  },
+  "log": {
+    "title": "Log file",
+    "refresh": "Refresh",
+    "download": "Download",
+    "loadError": "The log file could not be read."
   },
   "about": {
     "loadError": "The information could not be loaded."
