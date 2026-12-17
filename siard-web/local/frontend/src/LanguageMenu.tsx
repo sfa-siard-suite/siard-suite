@@ -1,5 +1,5 @@
 import CheckIcon from "@mui/icons-material/Check";
-import TranslateIcon from "@mui/icons-material/Translate";
+import LanguageIcon from "@mui/icons-material/Language";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -7,7 +7,7 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Snackbar from "@mui/material/Snackbar";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Language } from "@siard-web/shared";
 import { fetchClient, isUnauthorized } from "./api/client";
@@ -26,15 +26,34 @@ export default function LanguageMenu() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [failure, setFailure] = useState<"session" | "error" | null>(null);
 
+  // one store request at a time, so the agent keeps the last choice; a choice made meanwhile waits here
+  const saving = useRef(false);
+  const waiting = useRef<Language | null>(null);
+
   async function choose(language: Language) {
     setAnchor(null);
     await i18n.changeLanguage(language);
-    try {
-      await fetchClient.PUT("/api/settings/language", { body: { language } });
-      setFailure(null);
-    } catch (error) {
-      setFailure(isUnauthorized(error) ? "session" : "error");
+    if (saving.current) {
+      waiting.current = language;
+      return;
     }
+    saving.current = true;
+    let next: Language | null = language;
+    while (next !== null) {
+      let outcome: typeof failure = null;
+      try {
+        await fetchClient.PUT("/api/settings/language", {
+          body: { language: next },
+        });
+      } catch (error) {
+        outcome = isUnauthorized(error) ? "session" : "error";
+      }
+      next = waiting.current;
+      waiting.current = null;
+      // only the last choice reports its outcome
+      if (next === null) setFailure(outcome);
+    }
+    saving.current = false;
   }
 
   return (
@@ -46,7 +65,7 @@ export default function LanguageMenu() {
         aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
-        <TranslateIcon fontSize="small" />
+        <LanguageIcon fontSize="small" />
         {/* icon only in narrow windows, so the toolbar fits at 360 px */}
         <Box
           component="span"

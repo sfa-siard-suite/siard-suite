@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { i18n } from "@siard-web/shared";
 import de from "@siard-web/shared/i18n/de.json";
+import { jsonResponse } from "@siard-web/shared/test";
 import { renderAt, systemInfo } from "./test/render";
 import { type Answer, stubRoutes } from "./test/routes";
 
@@ -74,6 +75,37 @@ test("store fails", async () => {
 
   expect(screen.getByText(de.info.dialog.text)).toBeInTheDocument();
   expect(await screen.findByText(de.language.saveError)).toBeInTheDocument();
+});
+
+test("choices made while storing wait, and only the last one is stored", async () => {
+  const stored: string[] = [];
+  let answerFirst: (response: Response) => void = () => {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      if (request.method !== "PUT") return jsonResponse(200, systemInfo);
+      stored.push(JSON.parse(await request.text()).language);
+      if (stored.length === 1) {
+        return new Promise<Response>((resolve) => (answerFirst = resolve));
+      }
+      return new Response(null, { status: 204 });
+    }),
+  );
+  renderAt("/about");
+  await screen.findByText(systemInfo.appVersion, { exact: false });
+
+  await choose("Français");
+  await waitFor(() => expect(stored).toEqual(["fr"]));
+  await choose("Italiano");
+  await choose("Deutsch");
+  expect(stored).toEqual(["fr"]);
+
+  // the earlier choice fails after the later ones were made: its error is not shown
+  answerFirst(jsonResponse(500, { status: 500 }));
+
+  await waitFor(() => expect(stored).toEqual(["fr", "de"]));
+  expect(screen.getByText(de.info.dialog.text)).toBeInTheDocument();
+  expect(screen.queryByText(de.language.saveError)).not.toBeInTheDocument();
 });
 
 test("switch without a session", async () => {
