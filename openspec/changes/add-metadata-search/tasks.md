@@ -17,7 +17,7 @@
 
 - [x] 3.1 Add `siard-web/local/frontend/e2e/metadata-search.spec.ts`: search `tsimple`, click the TSIMPLE hit and check the heading `Table TSIMPLE`; at 360 × 800 search `e` and check that field, Search and × are visible and the dialog's `scrollWidth` is at most its `clientWidth`. Verify by running `./gradlew :siard-web:local:e2eTest` as its own command.
 - [x] 3.2 Compare the dialog with the desktop's search dialog by running the desktop app on `sample.siard` (same term, same hits apart from the recorded deviations), and add the deviations of design.md to `docs/sad/web-app-differences-from-desktop.md` (web app, desktop, reason, change `add-metadata-search`). Verify every row of the design's deviation table has an entry.
-- [ ] 3.3 (User) Run the backend tests on Windows in CI (the pull request's `siard-web` workflow) and check that the metadata search tests pass and no temporary-folder cleanup fails. Report the result; the agent does not tick this off.
+- [x] 3.3 (User) Run the backend tests on Windows in CI (the pull request's `siard-web` workflow) and check that the metadata search tests pass and no temporary-folder cleanup fails. Report the result; the agent does not tick this off.
 
 ## 4. Preview after rebasing onto main
 

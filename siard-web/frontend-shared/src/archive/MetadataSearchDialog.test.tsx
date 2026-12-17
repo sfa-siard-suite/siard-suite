@@ -238,6 +238,101 @@ describe("metadata search dialog", () => {
     expect(screen.queryByRole("button", { name: /Table TSIMPLE/ })).toBeNull();
   });
 
+  it("hands a lost session on Show more to the host and keeps no hit", async () => {
+    const all = Array.from({ length: 150 }, (_, i) => columnHit(i));
+    mockSearch((body) =>
+      body.offset === 0
+        ? [200, { total: 150, offset: 0, hits: all.slice(0, 100) }]
+        : [401, { title: "Unauthorized" }],
+    );
+    const onUnauthorized = vi.fn();
+    renderBrowser("", onUnauthorized);
+    const dialog = await openDialog();
+    searchFor(dialog, "c");
+
+    fireEvent.click(await within(dialog).findByText(S.showMore));
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(screen.queryByText(/^Column C\d+ \(\d+\)$/)).toBeNull();
+  });
+
+  it("hands a lost session to the host when searching again after the focus came back", async () => {
+    let sessionLost = false;
+    mockSearch(() =>
+      sessionLost ? [401, { title: "Unauthorized" }] : found([TSIMPLE_HIT]),
+    );
+    const onUnauthorized = vi.fn();
+    renderBrowser("", onUnauthorized);
+    const dialog = await openDialog();
+    searchFor(dialog, "tsimple");
+    await within(dialog).findByText("Found on 1 page");
+    sessionLost = true;
+    fireEvent.focus(window);
+
+    searchFor(dialog, "tsimple");
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(screen.queryByText(/^Found on /)).toBeNull();
+    expect(screen.queryByRole("button", { name: /Table TSIMPLE/ })).toBeNull();
+  });
+
+  it("hands a lost session to the host when an opened hit's page is refused", async () => {
+    const TABLE = "/api/archives/a1/schemas/0/tables/0";
+    mockApi((path, query, sent) => {
+      if (path === SEARCH && sent?.method === "POST") {
+        return found([TSIMPLE_HIT]);
+      }
+      if (path === TABLE) {
+        return [401, { title: "Unauthorized" }];
+      }
+      return archiveHandler({ tables: SAMPLE_TABLES, views: SAMPLE_VIEWS })(
+        path,
+        query,
+      );
+    });
+    const onUnauthorized = vi.fn();
+    renderBrowser("", onUnauthorized);
+    const dialog = await openDialog();
+    searchFor(dialog, "tsimple");
+
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: /Table TSIMPLE/ }),
+    );
+
+    await waitFor(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(
+      screen.queryByText("Sample table with all predefined SQL data types"),
+    ).toBeNull();
+  });
+
+  it("lists the unsaved changes when Show more finds the archive closed", async () => {
+    const all = Array.from({ length: 150 }, (_, i) => columnHit(i));
+    mockSearch((body) =>
+      body.offset === 0
+        ? [200, { total: 150, offset: 0, hits: all.slice(0, 100) }]
+        : [404, { title: "Not Found" }],
+    );
+    renderBrowser("/schemas/0/tables/0", () => {}, { editing: true });
+    fireEvent.change(
+      await screen.findByRole("textbox", {
+        name: en.archive.table.field.description,
+      }),
+      { target: { value: "a draftonly text" } },
+    );
+    const dialog = await openDialog();
+    searchFor(dialog, "c");
+
+    fireEvent.click(await within(dialog).findByText(S.showMore));
+
+    expect(
+      await screen.findByText(en.archive.edit.lost.notOpen),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(en.archive.edit.lost.changes),
+    ).toHaveTextContent("a draftonly text");
+    expect(screen.queryByText(/^Column C\d+ \(\d+\)$/)).toBeNull();
+  });
+
   it("shows the closed-archive message when the archive is gone", async () => {
     mockSearch(() => [404, { title: "Not Found" }]);
     renderBrowser();

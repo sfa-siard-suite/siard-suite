@@ -21,7 +21,7 @@ The desktop archive browser has a metadata search ("Search in metadata"): it fin
 - `archive-metadata-search`: searching an archive's metadata for a term across all pages of the browse views, the search API and its dialog.
 
 ### Modified Capabilities
-- `archive-browsing`: the structure-only mode (database preview) shows the tables' number of records again, as the desktop's preview does; it still hides the "Records (n)" nodes and requests no rows.
+- `archive-browsing`: the requirement "Structure-only mode of the shared browse views" is replaced by "Structure-only mode without records": the mode (database preview) shows the tables' number of records again, as the desktop's preview does; it still hides the "Records (n)" nodes and requests no rows.
 
 ## Impact
 

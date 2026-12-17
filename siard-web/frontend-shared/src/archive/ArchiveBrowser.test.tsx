@@ -1951,7 +1951,7 @@ describe("ArchiveBrowser", () => {
     });
   });
 
-  // spec requirement "Structure-only mode of the shared browse views"
+  // spec requirement "Structure-only mode without records"
   describe("structure-only mode", () => {
     const sample = () =>
       archiveHandler({ tables: [TSIMPLE, TCOMPLEX], views: SAMPLE_VIEWS });

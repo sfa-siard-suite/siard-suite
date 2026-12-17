@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -82,8 +84,10 @@ class MetadataSearchResourceTest {
         String archive = open();
         String tsimple = TestArchives.tablePath("sample.siard", "TSIMPLE");
         long recordsRead = registry.recordsRead();
+        byte[] file = Files.readAllBytes(TestArchives.fixture("sample.siard"));
 
-        for (Map<String, Object> request : List.of(request("tsimple", List.of(), 0),
+        // a plain search, a non-ASCII term, a draft and a later offset: all refused before anything is searched
+        for (Map<String, Object> request : List.of(request("tsimple", List.of(), 0), request("änderung", List.of(), 0),
                 request("tsimple", List.of(change(tsimple, "description", "x")), 2))) {
             given().contentType("application/json").body(request).post(archive + "/metadata/search")
                     .then().statusCode(401)
@@ -91,6 +95,7 @@ class MetadataSearchResourceTest {
                             not(containsString("hits")), not(containsString("total")));
         }
         assertEquals(recordsRead, registry.recordsRead());
+        assertArrayEquals(file, Files.readAllBytes(TestArchives.fixture("sample.siard")), "archive file changed");
     }
 
     @Test
