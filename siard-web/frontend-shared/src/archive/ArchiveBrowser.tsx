@@ -227,12 +227,7 @@ function Browser({
               />
               <Route
                 path="schemas/:s/tables"
-                element={
-                  <TablesView
-                    archiveId={archiveId}
-                    structureOnly={structureOnly}
-                  />
-                }
+                element={<TablesView archiveId={archiveId} />}
               />
               <Route
                 path="schemas/:s/views"
@@ -244,12 +239,7 @@ function Browser({
                   <Route
                     key={path}
                     path={path}
-                    element={
-                      <TableView
-                        archiveId={archiveId}
-                        structureOnly={structureOnly}
-                      />
-                    }
+                    element={<TableView archiveId={archiveId} />}
                   />
                 ),
               )}

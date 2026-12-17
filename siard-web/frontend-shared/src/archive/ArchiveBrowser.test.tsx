@@ -1956,7 +1956,7 @@ describe("ArchiveBrowser", () => {
     const sample = () =>
       archiveHandler({ tables: [TSIMPLE, TCOMPLEX], views: SAMPLE_VIEWS });
 
-    it("table page lists columns", async () => {
+    it("table page lists columns and the number of records", async () => {
       const requests = mockApi(sample());
       renderBrowser("", () => {}, { structureOnly: true });
       await openGroup("Schemas (1)");
@@ -1973,11 +1973,10 @@ describe("ArchiveBrowser", () => {
         await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" }),
       ).toBeInTheDocument();
       await waitFor(() => expect(dataRows()).toHaveLength(25));
-      expect(
-        screen.queryByText(en.tableContainer.labelNumberOfRows, {
-          selector: "dt",
-        }),
-      ).toBeNull();
+      // the preview counts each table's records while loading, as the desktop's preview shows them
+      expect(valueOf(document.body, en.tableContainer.labelNumberOfRows)).toBe(
+        "4",
+      );
       expect(valueOf(document.body, en.archive.table.field.description)).toBe(
         "Sample table with all predefined SQL data types",
       );
@@ -1999,14 +1998,14 @@ describe("ArchiveBrowser", () => {
       ).toHaveLength(0);
     });
 
-    it("tables overview without rows", async () => {
+    it("tables overview with the number of records", async () => {
       mockApi(sample());
       renderBrowser("/schemas/0/tables", () => {}, { structureOnly: true });
 
       await waitFor(() => expect(dataRows()).toHaveLength(2));
       expect(
         screen.getAllByRole("columnheader").map((header) => header.textContent),
-      ).toEqual(["Row", "Table name", "Columns"]);
+      ).toEqual(["Row", "Table name", "Columns", "Records"]);
     });
 
     it("normal mode unchanged", async () => {

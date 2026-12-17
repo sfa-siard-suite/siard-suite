@@ -19,6 +19,10 @@
 - [x] 3.2 Compare the dialog with the desktop's search dialog by running the desktop app on `sample.siard` (same term, same hits apart from the recorded deviations), and add the deviations of design.md to `docs/sad/web-app-differences-from-desktop.md` (web app, desktop, reason, change `add-metadata-search`). Verify every row of the design's deviation table has an entry.
 - [ ] 3.3 (User) Run the backend tests on Windows in CI (the pull request's `siard-web` workflow) and check that the metadata search tests pass and no temporary-folder cleanup fails. Report the result; the agent does not tick this off.
 
+## 4. Preview after rebasing onto main
+
+- [x] 4.1 Show the number of records in the structure-only mode (design D10): drop the `structureOnly` handling of `rows` in `TablesView` and `TableView`, keep hiding the "Records (n)" nodes and the records route. Verify with the structure-only tests in `ArchiveBrowser.test.tsx` (number `4` on TSIMPLE's page, a records column in the tables overview, no rows request) and `./gradlew :siard-web:check`.
+
 ## Workflow follow-up
 
 - Archive the change after review.

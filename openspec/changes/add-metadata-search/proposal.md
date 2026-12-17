@@ -12,6 +12,7 @@ The desktop archive browser has a metadata search ("Search in metadata"): it fin
 - The browse views show a boolean (a column's or attribute's nullable, a type's instantiable and final) as stored, `true` or `false`, like the desktop, instead of Yes/No in the interface language: archive data is not translated. The search matches these values like any other text.
 - The shared browse views get a "Search in metadata" button at the top right of the content pane. It opens a dialog with a search field and a Search button next to it (Enter also searches), the total as "Found on n pages", and a scrolling list that loads 100 hits at a time with "Show more" as its last entry. Each hit shows the page title as the page heading shows it (kind and name, "SIARD file" for the database), the number of matched fields and their names, and in grey the parent objects. Clicking a hit opens its page and closes the dialog. The dialog closes with an × at the top right, Escape or a click outside; it has no bottom button row.
 - Deliberate deviations from the desktop (Unicode case matching, each value once, tree order, the two-line hit instead of the full tree path, Search next to the field, no bottom close button) are recorded in design.md and `docs/sad/web-app-differences-from-desktop.md`.
+- The database preview's structure-only mode shows the number of records of each table again (the tables overview and the table page), as the desktop's preview does: the preview counts them anyway while loading the structure, and a search hit on a table's number of records must open a page that shows it.
 - Known limitation: a save from another tab while the dialog is open can make later "Show more" results repeat or skip hits.
 
 ## Capabilities
@@ -20,7 +21,7 @@ The desktop archive browser has a metadata search ("Search in metadata"): it fin
 - `archive-metadata-search`: searching an archive's metadata for a term across all pages of the browse views, the search API and its dialog.
 
 ### Modified Capabilities
-<!-- none: the browse views only gain the button, specified with the new capability -->
+- `archive-browsing`: the structure-only mode (database preview) shows the tables' number of records again, as the desktop's preview does; it still hides the "Records (n)" nodes and requests no rows.
 
 ## Impact
 
