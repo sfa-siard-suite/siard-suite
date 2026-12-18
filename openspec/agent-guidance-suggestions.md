@@ -18,6 +18,12 @@ Reason: Add to "Web apps": user settings of the local app are stored by the agen
 Suggestion: [add-local-web-language-switcher] in AGENTS.md
 Reason: Add to "Web app tests": the local frontend has no `@testing-library/user-event`; tests use `fireEvent` and wait for the result (`findBy…`, `waitFor`). The first menu test imported `user-event` and failed to load.
 
+Suggestion: [add-local-web-log-file] in AGENTS.md
+Reason: Add to "Web app tests": a test that puts a file path into a request URL encodes it (`URLEncoder`), most of all with RestAssured's `urlEncodingEnabled(false)`. `LogResourceTest` passed on Linux (`/tmp/...`) but failed on the Windows CI with `URISyntaxException`, because a Windows path has a drive letter and backslashes.
+
+Suggestion: [add-local-web-log-file] in AGENTS.md
+Reason: Add to "Web app tests": the frontend's `src/api/schema.d.ts` is generated and gitignored, so after a rebase or pull that changes `openapi.yaml` it is out of date; run `npm run gen:api` (or `openapi-typescript ../openapi.yaml -o src/api/schema.d.ts`) before `tsc`. After the rebase onto main, `tsc` reported missing `/api/log` types that were only stale generated code.
+
 ## Processed
 
 - [local-web-archive-wizard] authorization scenario for the local web app: config.yaml `rules.specs` now names the missing/invalid session case (2026-11-20).

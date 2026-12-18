@@ -12,9 +12,11 @@
     "text": "Bienvenuti à SIARD Suite!"
   },
   "menu": {
+    "title": "Menu",
     "item": {
       "info": "Informazioni",
-      "language": "Linguaggio"
+      "language": "Linguaggio",
+      "showLogFile": "Visualizzare i file di registro"
     }
   },
   "info": {
@@ -31,6 +33,12 @@
   },
   "language": {
     "saveError": "Non è stato possibile salvare la lingua. Vale solo fino alla chiusura di SIARD Suite."
+  },
+  "log": {
+    "title": "File di registro",
+    "refresh": "Aggiorna",
+    "download": "Scarica",
+    "loadError": "Non è stato possibile leggere il file di registro."
   },
   "about": {
     "loadError": "Non è stato possibile caricare le informazioni."

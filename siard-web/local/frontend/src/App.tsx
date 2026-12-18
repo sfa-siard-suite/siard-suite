@@ -1,5 +1,4 @@
 import AppBar from "@mui/material/AppBar";
-import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import CssBaseline from "@mui/material/CssBaseline";
 import Toolbar from "@mui/material/Toolbar";
@@ -13,9 +12,9 @@ import {
   Route,
   useMatch,
 } from "react-router";
-import { useTranslation } from "react-i18next";
 import { useAgentEvents } from "./api/events";
 import { theme } from "@siard-web/shared";
+import AppMenu from "./AppMenu";
 import LanguageMenu from "./LanguageMenu";
 import AboutView from "./views/AboutView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
@@ -23,13 +22,13 @@ import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
 import DatabasePreviewView from "./views/DatabasePreviewView";
 import LaunchFailedView from "./views/LaunchFailedView";
+import LogView from "./views/LogView";
 import OpenView from "./views/OpenView";
 import StartView from "./views/StartView";
 import { WideContentContext } from "./wideContent";
 import ArchiveWizardLayout from "./wizard/ArchiveWizardLayout";
 
 function Layout({ navigation }: { navigation: boolean }) {
-  const { t } = useTranslation();
   // the archive browser uses the full window width, as in the desktop app; other pages stay
   // narrow. In the wizard's preview step only the browser widens it, not the loading page
   const browsing = useMatch("/archives/*");
@@ -49,9 +48,7 @@ function Layout({ navigation }: { navigation: boolean }) {
           {navigation && (
             <>
               <LanguageMenu />
-              <Button color="inherit" component={Link} to="/about">
-                {t("menu.item.info")}
-              </Button>
+              <AppMenu />
             </>
           )}
         </Toolbar>
@@ -94,6 +91,7 @@ export const routes = createRoutesFromElements(
     <Route element={<ConnectedLayout />}>
       <Route index element={<StartView />} />
       <Route path="about" element={<AboutView />} />
+      <Route path="log" element={<LogView />} />
       <Route path="open" element={<OpenView />} />
       <Route path="archives/:archiveId/*" element={<ArchiveInspectView />} />
       <Route path="archive" element={<ArchiveWizardLayout />}>

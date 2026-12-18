@@ -11,7 +11,7 @@ import { startAgent } from "./agent";
 
 const WIDTH = 360;
 
-test(`language menu and Info at ${WIDTH}px`, async ({ browser }) => {
+test(`language menu and app menu at ${WIDTH}px`, async ({ browser }) => {
   const agent = await startAgent(10);
   const context = await browser.newContext({
     locale: "en",
@@ -26,7 +26,7 @@ test(`language menu and Info at ${WIDTH}px`, async ({ browser }) => {
       page.getByRole("button", { name: en.menu.item.language }),
     ).toBeVisible();
     await expect(
-      page.getByRole("link", { name: en.menu.item.info }),
+      page.getByRole("button", { name: en.menu.title }),
     ).toBeVisible();
     expect(
       await page.locator("html").evaluate((element) => element.scrollWidth),
