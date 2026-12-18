@@ -27,7 +27,12 @@ export function ViewsView({ archiveId }: { archiveId: string }) {
 }
 
 /** The view's fields in the desktop's order, without its name (the heading); both queries are code. */
-const VIEW_FIELDS = ["queryOriginal", "query", "rows", "description"] as const;
+export const VIEW_FIELDS = [
+  "queryOriginal",
+  "query",
+  "rows",
+  "description",
+] as const;
 
 const CODE_FIELDS: readonly string[] = ["queryOriginal", "query"];
 
@@ -64,7 +69,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.view.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             code={CODE_FIELDS.includes(field)}
             edit={
               EDITABLE.includes(field)
@@ -84,7 +89,7 @@ export function ViewView({ archiveId }: { archiveId: string }) {
           field,
           headerName: t(`archive.column.header.${field}`),
         }))}
-        entries={displayed(data.columns, t)}
+        entries={displayed(data.columns)}
         loading={false}
         label={columnsTitle}
       />

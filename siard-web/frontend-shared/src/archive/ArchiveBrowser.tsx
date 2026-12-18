@@ -1,4 +1,5 @@
 import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +20,8 @@ import {
   type SaveAsTarget,
 } from "./editing/ArchiveEditor";
 import { LostArchive } from "./editing/LostArchive";
+import { MetadataSearchDialog } from "./MetadataSearchDialog";
+import { PaneActionsContext } from "./PaneTitle";
 import { PrivilegesView, RolesView, UsersView } from "./AccessListView";
 import { ParameterView, RoutinesView, RoutineView } from "./RoutineViews";
 import { SchemasView, SchemaView } from "./SchemaView";
@@ -160,6 +163,7 @@ function Browser({
   });
   useReportError(archive.error);
   const fileName = archive.data?.fileName;
+  const [searching, setSearching] = useState(false);
   return (
     <>
       {editing && archive.data?.formatEditable === false && (
@@ -189,118 +193,134 @@ function Browser({
           />
         </TreePane>
         <ContentPane aria-label={t("archive.content")}>
-          <Routes>
-            <Route
-              index
-              element={<ArchiveMetadataView archiveId={archiveId} />}
+          {searching && (
+            <MetadataSearchDialog
+              archiveId={archiveId}
+              mountPath={mountPath}
+              onClose={() => setSearching(false)}
             />
-            <Route
-              path="schemas"
-              element={<SchemasView archiveId={archiveId} />}
-            />
-            <Route
-              path="schemas/:s"
-              element={<SchemaView archiveId={archiveId} />}
-            />
-            <Route
-              path="schemas/:s/tables"
-              element={
-                <TablesView
-                  archiveId={archiveId}
-                  structureOnly={structureOnly}
+          )}
+          {/* at the right of every page title, like the desktop's metadata search button (design D7) */}
+          <PaneActionsContext.Provider
+            value={
+              <Button
+                variant="outlined"
+                size="small"
+                onClick={() => setSearching(true)}
+              >
+                {t("archive.metadataSearch.open")}
+              </Button>
+            }
+          >
+            <Routes>
+              <Route
+                index
+                element={<ArchiveMetadataView archiveId={archiveId} />}
+              />
+              <Route
+                path="schemas"
+                element={<SchemasView archiveId={archiveId} />}
+              />
+              <Route
+                path="schemas/:s"
+                element={<SchemaView archiveId={archiveId} />}
+              />
+              <Route
+                path="schemas/:s/tables"
+                element={<TablesView archiveId={archiveId} />}
+              />
+              <Route
+                path="schemas/:s/views"
+                element={<ViewsView archiveId={archiveId} />}
+              />
+              {/* the "Columns (n)" node shows its table's page, as in the desktop */}
+              {["schemas/:s/tables/:t", "schemas/:s/tables/:t/columns"].map(
+                (path) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={<TableView archiveId={archiveId} />}
+                  />
+                ),
+              )}
+              {/* a preview has no records to page through */}
+              {!structureOnly && (
+                <Route
+                  path="schemas/:s/tables/:t/records"
+                  element={<RecordsView archiveId={archiveId} />}
                 />
-              }
-            />
-            <Route
-              path="schemas/:s/views"
-              element={<ViewsView archiveId={archiveId} />}
-            />
-            {/* the "Columns (n)" node shows its table's page, as in the desktop */}
-            {["schemas/:s/tables/:t", "schemas/:s/tables/:t/columns"].map(
-              (path) => (
+              )}
+              {/* the "Columns (n)" node shows its view's page, as in the desktop */}
+              {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
+                (path) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={<ViewView archiveId={archiveId} />}
+                  />
+                ),
+              )}
+              {[
+                "schemas/:s/tables/:t/columns/:c",
+                "schemas/:s/views/:v/columns/:c",
+              ].map((path) => (
                 <Route
                   key={path}
                   path={path}
-                  element={
-                    <TableView
-                      archiveId={archiveId}
-                      structureOnly={structureOnly}
-                    />
-                  }
+                  element={<ColumnView archiveId={archiveId} />}
                 />
-              ),
-            )}
-            {/* a preview has no records to page through */}
-            {!structureOnly && (
+              ))}
               <Route
-                path="schemas/:s/tables/:t/records"
-                element={<RecordsView archiveId={archiveId} />}
+                path="schemas/:s/types"
+                element={<TypesView archiveId={archiveId} />}
               />
-            )}
-            {/* the "Columns (n)" node shows its view's page, as in the desktop */}
-            {["schemas/:s/views/:v", "schemas/:s/views/:v/columns"].map(
-              (path) => (
+              {/* the "Attributes (n)" node shows its type's page */}
+              {["schemas/:s/types/:t", "schemas/:s/types/:t/attributes"].map(
+                (path) => (
+                  <Route
+                    key={path}
+                    path={path}
+                    element={<TypeView archiveId={archiveId} />}
+                  />
+                ),
+              )}
+              <Route
+                path="schemas/:s/types/:t/attributes/:a"
+                element={<AttributeView archiveId={archiveId} />}
+              />
+              <Route
+                path="schemas/:s/routines"
+                element={<RoutinesView archiveId={archiveId} />}
+              />
+              {/* the "Parameters (n)" node shows its routine's page, as in the desktop */}
+              {[
+                "schemas/:s/routines/:r",
+                "schemas/:s/routines/:r/parameters",
+              ].map((path) => (
                 <Route
                   key={path}
                   path={path}
-                  element={<ViewView archiveId={archiveId} />}
+                  element={<RoutineView archiveId={archiveId} />}
                 />
-              ),
-            )}
-            {[
-              "schemas/:s/tables/:t/columns/:c",
-              "schemas/:s/views/:v/columns/:c",
-            ].map((path) => (
+              ))}
               <Route
-                key={path}
-                path={path}
-                element={<ColumnView archiveId={archiveId} />}
+                path="schemas/:s/routines/:r/parameters/:p"
+                element={<ParameterView archiveId={archiveId} />}
               />
-            ))}
-            <Route
-              path="schemas/:s/types"
-              element={<TypesView archiveId={archiveId} />}
-            />
-            {/* the "Attributes (n)" node shows its type's page */}
-            {["schemas/:s/types/:t", "schemas/:s/types/:t/attributes"].map(
-              (path) => (
-                <Route
-                  key={path}
-                  path={path}
-                  element={<TypeView archiveId={archiveId} />}
-                />
-              ),
-            )}
-            <Route
-              path="schemas/:s/types/:t/attributes/:a"
-              element={<AttributeView archiveId={archiveId} />}
-            />
-            <Route
-              path="schemas/:s/routines"
-              element={<RoutinesView archiveId={archiveId} />}
-            />
-            {/* the "Parameters (n)" node shows its routine's page, as in the desktop */}
-            {[
-              "schemas/:s/routines/:r",
-              "schemas/:s/routines/:r/parameters",
-            ].map((path) => (
               <Route
-                key={path}
-                path={path}
-                element={<RoutineView archiveId={archiveId} />}
+                path="users"
+                element={<UsersView archiveId={archiveId} />}
               />
-            ))}
-            <Route
-              path="schemas/:s/routines/:r/parameters/:p"
-              element={<ParameterView archiveId={archiveId} />}
-            />
-            <Route path="users" element={<UsersView archiveId={archiveId} />} />
-            <Route path="roles" element={<RolesView archiveId={archiveId} />} />
-            <Route
-              path="privileges"
-              element={<PrivilegesView archiveId={archiveId} />}
-            />
-          </Routes>
+              <Route
+                path="roles"
+                element={<RolesView archiveId={archiveId} />}
+              />
+              <Route
+                path="privileges"
+                element={<PrivilegesView archiveId={archiveId} />}
+              />
+            </Routes>
+          </PaneActionsContext.Provider>
         </ContentPane>
       </BrowserCard>
     </>

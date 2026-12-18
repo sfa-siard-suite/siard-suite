@@ -279,6 +279,58 @@ components:
       format: date
       examples:
       - 2022-03-10
+    MetadataHitDto:
+      type: object
+      required:
+      - path
+      - kind
+      - name
+      - parents
+      - fields
+      properties:
+        path:
+          type: string
+        kind:
+          $ref: "#/components/schemas/SearchKind"
+        name:
+          type: string
+        parents:
+          type: array
+          items:
+            type: string
+        fields:
+          type: array
+          items:
+            $ref: "#/components/schemas/SearchField"
+    MetadataSearchDto:
+      type: object
+      required:
+      - total
+      - offset
+      - hits
+      properties:
+        total:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+        hits:
+          type: array
+          items:
+            $ref: "#/components/schemas/MetadataHitDto"
+    MetadataSearchRequest:
+      type: object
+      properties:
+        q:
+          type: string
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChangeDto"
+        offset:
+          type: integer
+          format: int64
     NullCell:
       type: object
     OpenArchiveRequest:
@@ -698,6 +750,56 @@ components:
         nextRow:
           type: integer
           format: int64
+    SearchField:
+      type: string
+      enum:
+      - name
+      - version
+      - dbName
+      - databaseProduct
+      - connection
+      - databaseUser
+      - description
+      - dataOwner
+      - dataOriginTimespan
+      - archivalDate
+      - archiver
+      - archiverContact
+      - lobFolder
+      - rows
+      - queryOriginal
+      - query
+      - position
+      - mode
+      - mimeType
+      - type
+      - typeSchema
+      - typeName
+      - typeOriginal
+      - defaultValue
+      - cardinality
+      - category
+      - base
+      - specificName
+      - source
+      - body
+      - characteristics
+      - returnType
+      - nullable
+      - instantiable
+      - final
+    SearchKind:
+      type: string
+      enum:
+      - database
+      - schema
+      - table
+      - view
+      - column
+      - type
+      - attribute
+      - routine
+      - parameter
     Settings:
       description: The user's settings
       type: object
@@ -1021,6 +1123,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
       summary: Save
+      tags:
+      - Metadata Resource
+  /api/archives/{archiveId}/metadata/search:
+    parameters:
+    - name: archiveId
+      in: path
+      required: true
+      schema:
+        type: string
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MetadataSearchRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MetadataSearchDto"
+        "400":
+          description: "Blank q, negative offset or an invalid change"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: No such archive
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      summary: Search
       tags:
       - Metadata Resource
   /api/archives/{archiveId}/privileges:

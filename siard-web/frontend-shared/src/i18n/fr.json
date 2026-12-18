@@ -194,10 +194,6 @@
         "description": "Description du paramètre"
       }
     },
-    "boolean": {
-      "true": "Oui",
-      "false": "Non"
-    },
     "schema": {
       "field": {
         "name": "Nom du schéma",
@@ -330,6 +326,19 @@
         "notOpen": "L'archive n'est plus ouverte. Ouvrez-la à nouveau et saisissez à nouveau les modifications ci-dessous.",
         "changes": "Modifications non enregistrées"
       }
+    },
+    "metadataSearch": {
+      "open": "Rechercher dans les métadonnées",
+      "title": "Chercher dans les métadonnées",
+      "text": "Que cherchez-vous ?",
+      "term": "Terme de recherche",
+      "search": "Rechercher",
+      "close": "Fermer",
+      "foundOne": "Trouvé sur 1 page",
+      "foundOther": "Trouvé sur {{total}} pages",
+      "nodata": "Aucun résultat de recherche",
+      "showMore": "Afficher plus",
+      "name": "Nom"
     }
   },
   "archiveWizard": {

@@ -194,10 +194,6 @@
         "description": "Parameter description"
       }
     },
-    "boolean": {
-      "true": "Yes",
-      "false": "No"
-    },
     "schema": {
       "field": {
         "name": "Name of the schema",
@@ -330,6 +326,19 @@
         "notOpen": "The archive is no longer open. Open it again and enter the changes below again.",
         "changes": "Unsaved changes"
       }
+    },
+    "metadataSearch": {
+      "open": "Search in metadata",
+      "title": "Search in metadata",
+      "text": "What are you searching for?",
+      "term": "Search term",
+      "search": "Search",
+      "close": "Close",
+      "foundOne": "Found on 1 page",
+      "foundOther": "Found on {{total}} pages",
+      "nodata": "No search hits",
+      "showMore": "Show more",
+      "name": "Name"
     }
   },
   "archiveWizard": {

@@ -9,7 +9,7 @@ import { PaneTitle, SectionTitle } from "./PaneTitle";
 import { GroupOverview, useSchema } from "./SchemaView";
 
 /** A type's fields; its page leaves out the name, which its heading shows. */
-const TYPE_FIELDS = [
+export const TYPE_FIELDS = [
   "category",
   "instantiable",
   "final",
@@ -21,7 +21,7 @@ const TYPE_FIELDS = [
 const OVERVIEW_COLUMNS = ["name", ...TYPE_FIELDS, "attributeCount"] as const;
 
 /** An attribute's fields, without its name: the heading shows it. */
-const ATTRIBUTE_FIELDS = [
+export const ATTRIBUTE_FIELDS = [
   "position",
   "type",
   "typeSchema",
@@ -91,7 +91,7 @@ export function TypeView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.type.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             edit={
               field === "description"
                 ? { path, field, location: [schemaName, data.name ?? ""] }
@@ -106,7 +106,7 @@ export function TypeView({ archiveId }: { archiveId: string }) {
           field,
           headerName: t(`archive.attribute.column.${field}`),
         }))}
-        entries={displayed(data.attributes, t)}
+        entries={displayed(data.attributes)}
         loading={false}
         label={attributesTitle}
       />
@@ -130,7 +130,7 @@ export function AttributeView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.attribute.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             edit={
               field === "description"
                 ? {

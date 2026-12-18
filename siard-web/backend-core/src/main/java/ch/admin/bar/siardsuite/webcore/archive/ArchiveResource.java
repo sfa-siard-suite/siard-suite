@@ -60,11 +60,12 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 import java.util.stream.IntStream;
+
+import static ch.admin.bar.siardsuite.webcore.archive.MetadataValues.cardinality;
+import static ch.admin.bar.siardsuite.webcore.archive.MetadataValues.toLocalDate;
 
 /**
  * The read-only archive API (spec archive-browsing) and explicit close (spec archive-registry).
@@ -174,7 +175,7 @@ public class ArchiveResource {
             List<ViewRef> views = IntStream.range(0, viewList.size())
                     .mapToObj(v -> {
                         MetaView mv = viewList.get(v);
-                        return new ViewRef(v, mv.getName(), mv.getMetaColumns().size(), rows(mv));
+                        return new ViewRef(v, mv.getName(), mv.getMetaColumns().size(), MetadataValues.rows(mv));
                     })
                     .toList();
             List<TypeRef> types = IntStream.range(0, typeList.size())
@@ -227,16 +228,6 @@ public class ArchiveResource {
         }
     }
 
-    /** siard-api reports a view's missing number of records (early SIARD files) as -1. */
-    private static Long rows(MetaView mv) {
-        return mv.getRows() < 0 ? null : mv.getRows();
-    }
-
-    /** siard-api reports a missing cardinality (not an array) as -1. */
-    private static Integer cardinality(int cardinality) {
-        return cardinality < 0 ? null : cardinality;
-    }
-
     @GET
     @Path("/schemas/{s}/tables/{t}")
     public TableDto table(@PathParam("s") int s, @PathParam("t") int t) throws IOException {
@@ -261,8 +252,8 @@ public class ArchiveResource {
             for (MetaColumn mc : mv.getMetaColumns()) {
                 columns.add(column(mc));
             }
-            return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), mv.getQueryOriginal(), rows(mv),
-                    columns);
+            return new ViewDto(v, mv.getName(), mv.getDescription(), mv.getQuery(), mv.getQueryOriginal(),
+                    MetadataValues.rows(mv), columns);
         }
     }
 
@@ -408,9 +399,5 @@ public class ArchiveResource {
         } catch (NumberFormatException e) {
             throw new ProblemException(400, name + " must be a whole number");
         }
-    }
-
-    private static LocalDate toLocalDate(Calendar calendar) {
-        return calendar == null ? null : LocalDate.ofInstant(calendar.toInstant(), calendar.getTimeZone().toZoneId());
     }
 }

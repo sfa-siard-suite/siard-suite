@@ -25,23 +25,14 @@ type GridRow = { id: number } & Record<string, CellDto | number>;
 const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
 
 /** The schema's tables, as the desktop's schema overview with its row number. */
-export function TablesView({
-  archiveId,
-  structureOnly = false,
-}: {
-  archiveId: string;
-  structureOnly?: boolean;
-}) {
+export function TablesView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
-  const fields = structureOnly
-    ? OVERVIEW_COLUMNS.filter((field) => field !== "rows")
-    : OVERVIEW_COLUMNS;
   return (
     <GroupOverview
       archiveId={archiveId}
       kind="tables"
       title={t("tableContainer.title.tables")}
-      columns={fields.map((field) => ({
+      columns={OVERVIEW_COLUMNS.map((field) => ({
         field,
         headerName: t(`archive.tables.column.${field}`),
       }))}
@@ -50,7 +41,13 @@ export function TablesView({
 }
 
 /** The table's fields in the desktop table form's order, without its name: the heading shows it. */
-const TABLE_FIELDS = ["rows", "description"] as const;
+export const TABLE_FIELDS = ["rows", "description"] as const;
+
+/** The label keys of the table's fields, shared with the metadata search's hits. */
+export const TABLE_LABELS = {
+  rows: "tableContainer.labelNumberOfRows",
+  description: "archive.table.field.description",
+} as const satisfies Record<(typeof TABLE_FIELDS)[number], string>;
 
 const COLUMN_FIELDS = ["position", "name", "type"] as const;
 
@@ -58,14 +55,7 @@ const COLUMN_FIELDS = ["position", "name", "type"] as const;
  * A table, as the desktop's table form: its name as the heading, its number of records and
  * description and a grid of its columns. Also the page of its "Columns (n)" node; its records have their own page.
  */
-export function TableView({
-  archiveId,
-  structureOnly = false,
-}: {
-  archiveId: string;
-  /** Leaves out the number of records, for an archive without table data. */
-  structureOnly?: boolean;
-}) {
+export function TableView({ archiveId }: { archiveId: string }) {
   const { t } = useTranslation();
   const { s, t: tableIndex } = useParams();
   const table = coreApi.useQuery(
@@ -79,33 +69,27 @@ export function TableView({
   if (!data) {
     return null;
   }
-  const labels = {
-    rows: t("tableContainer.labelNumberOfRows"),
-    description: t("archive.table.field.description"),
-  };
   const columnsTitle = t("tableContainer.title.columns");
   return (
     <>
       <PaneTitle kind={t("archive.kind.table")}>{data.name}</PaneTitle>
       <MetadataFieldGroup>
-        {TABLE_FIELDS.filter((field) => !structureOnly || field !== "rows").map(
-          (field) => (
-            <MetadataField
-              key={field}
-              label={labels[field]}
-              value={displayValue(data[field], t)}
-              edit={
-                field === "description"
-                  ? {
-                      path: `/schemas/${s}/tables/${tableIndex}`,
-                      field,
-                      location: [schemaName, data.name ?? ""],
-                    }
-                  : undefined
-              }
-            />
-          ),
-        )}
+        {TABLE_FIELDS.map((field) => (
+          <MetadataField
+            key={field}
+            label={t(TABLE_LABELS[field])}
+            value={displayValue(data[field])}
+            edit={
+              field === "description"
+                ? {
+                    path: `/schemas/${s}/tables/${tableIndex}`,
+                    field,
+                    location: [schemaName, data.name ?? ""],
+                  }
+                : undefined
+            }
+          />
+        ))}
       </MetadataFieldGroup>
       <SectionTitle>{columnsTitle}</SectionTitle>
       <MetadataGrid
@@ -113,7 +97,7 @@ export function TableView({
           field,
           headerName: t(`archive.column.header.${field}`),
         }))}
-        entries={displayed(data.columns, t)}
+        entries={displayed(data.columns)}
         loading={false}
         label={columnsTitle}
       />

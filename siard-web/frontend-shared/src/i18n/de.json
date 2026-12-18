@@ -194,10 +194,6 @@
         "description": "Beschreibung des Parameters"
       }
     },
-    "boolean": {
-      "true": "Ja",
-      "false": "Nein"
-    },
     "schema": {
       "field": {
         "name": "Name des Schemas",
@@ -330,6 +326,19 @@
         "notOpen": "Das Archiv ist nicht mehr geöffnet. Öffnen Sie es erneut und geben Sie die Änderungen unten erneut ein.",
         "changes": "Nicht gespeicherte Änderungen"
       }
+    },
+    "metadataSearch": {
+      "open": "In Metadaten suchen",
+      "title": "In Metadaten suchen",
+      "text": "Wonach suchen Sie?",
+      "term": "Suchbegriff",
+      "search": "Suchen",
+      "close": "Schliessen",
+      "foundOne": "Auf 1 Seite gefunden",
+      "foundOther": "Auf {{total}} Seiten gefunden",
+      "nodata": "Keine Suchtreffer",
+      "showMore": "Mehr anzeigen",
+      "name": "Name"
     }
   },
   "archiveWizard": {
