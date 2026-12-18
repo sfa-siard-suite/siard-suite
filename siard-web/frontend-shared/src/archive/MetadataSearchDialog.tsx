@@ -171,7 +171,10 @@ export function MetadataSearchDialog({
         report(error);
         return;
       }
-      setResult(null);
+      // a failed "Show more" keeps the hits already shown
+      if (!previous) {
+        setResult(null);
+      }
       setFailed(true);
     } finally {
       if (current === generation.current) {

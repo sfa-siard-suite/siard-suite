@@ -226,6 +226,22 @@ describe("metadata search dialog", () => {
     );
   });
 
+  it("keeps the shown hits when Show more fails", async () => {
+    mockSearch((body) =>
+      body.offset === 0 ? found([TSIMPLE_HIT], 2) : [500, { title: "boom" }],
+    );
+    renderBrowser();
+    const dialog = await openDialog();
+    searchFor(dialog, "tsimple");
+
+    fireEvent.click(await within(dialog).findByText(S.showMore));
+
+    expect(
+      await within(dialog).findByText(en.archive.contentLoadError),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("Table TSIMPLE (1)")).toBeInTheDocument();
+  });
+
   it("hands a lost session to the host and shows no hit", async () => {
     mockSearch(() => [401, { title: "Unauthorized" }]);
     const onUnauthorized = vi.fn();

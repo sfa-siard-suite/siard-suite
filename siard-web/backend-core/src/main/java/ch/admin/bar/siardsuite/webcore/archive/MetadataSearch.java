@@ -19,9 +19,7 @@ import ch.admin.bar.siardsuite.webcore.error.ProblemException;
 
 import java.io.IOException;
 import java.net.URI;
-import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -154,7 +152,7 @@ final class MetadataSearch {
         database.put(description, md.getDescription());
         database.put(dataOwner, md.getDataOwner());
         database.put(dataOriginTimespan, md.getDataOriginTimespan());
-        database.put(archivalDate, date(md.getArchivalDate()));
+        database.put(archivalDate, MetadataValues.toLocalDate(md.getArchivalDate()));
         database.put(archiver, md.getArchiver());
         database.put(archiverContact, md.getArchiverContact());
         database.put(lobFolder, md.getLobFolder());
@@ -186,7 +184,8 @@ final class MetadataSearch {
                                 type, ma.getType(), typeSchema, ma.getTypeSchema(), typeName, ma.getTypeName(),
                                 typeOriginal, ma.getTypeOriginal(), nullable, ma.isNullable(),
                                 defaultValue, ma.getDefaultValue(),
-                                cardinality, cardinality(ma.getCardinality()), description, ma.getDescription()));
+                                cardinality, MetadataValues.cardinality(ma.getCardinality()),
+                                description, ma.getDescription()));
             }
         }
 
@@ -214,7 +213,8 @@ final class MetadataSearch {
                         List.of(schemaName, mr.getName()), fields(name, mp.getName(), position, mp.getPosition(),
                                 mode, mp.getMode(), type, mp.getType(), typeSchema, mp.getTypeSchema(),
                                 typeName, mp.getTypeName(), typeOriginal, mp.getTypeOriginal(),
-                                cardinality, cardinality(mp.getCardinality()), description, mp.getDescription()));
+                                cardinality, MetadataValues.cardinality(mp.getCardinality()),
+                                description, mp.getDescription()));
             }
         }
 
@@ -224,7 +224,7 @@ final class MetadataSearch {
             String viewPath = path + "/views/" + v;
             test(viewPath, SearchKind.view, mv.getName(), inSchema, fields(name, mv.getName(),
                     queryOriginal, mv.getQueryOriginal(), query, mv.getQuery(),
-                    rows, mv.getRows() < 0 ? null : mv.getRows(), description, mv.getDescription()));
+                    rows, MetadataValues.rows(mv), description, mv.getDescription()));
             columns(viewPath, List.of(schemaName, mv.getName()), mv.getMetaColumns());
         }
     }
@@ -236,7 +236,8 @@ final class MetadataSearch {
                     position, mc.getPosition(), lobFolder, mc.getLobFolder(), mimeType, mc.getMimeType(),
                     type, mc.getType(), typeSchema, mc.getTypeSchema(), typeName, mc.getTypeName(),
                     typeOriginal, mc.getTypeOriginal(), nullable, mc.isNullable(), defaultValue, mc.getDefaultValue(),
-                    cardinality, cardinality(mc.getCardinality()), description, mc.getDescription()));
+                    cardinality, MetadataValues.cardinality(mc.getCardinality()),
+                    description, mc.getDescription()));
         }
     }
 
@@ -264,15 +265,6 @@ final class MetadataSearch {
             return uri.toString();
         }
         return String.valueOf(value);
-    }
-
-    /** siard-api reports a missing cardinality (not an array) as -1. */
-    private static Integer cardinality(int cardinality) {
-        return cardinality < 0 ? null : cardinality;
-    }
-
-    private static LocalDate date(Calendar calendar) {
-        return calendar == null ? null : LocalDate.ofInstant(calendar.toInstant(), calendar.getTimeZone().toZoneId());
     }
 
     private static String key(String path, String field) {
