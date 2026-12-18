@@ -2,7 +2,7 @@
 
 ## 1. Backend: write the log file
 
-- [x] 1.1 Add `LogFileConfigSource` (registered in `META-INF/services/org.eclipse.microprofile.config.spi.ConfigSource`) providing `quarkus.log.file.path` from `siard.agent.log-directory` or `ConnectionPaths.appDataDirectory()/logs`, creating the folders owner-only first; turn on `quarkus.log.file` with `rotation.max-file-size=10M` and `rotation.max-backup-index=1`; set `%test.siard.agent.log-directory` to a temp folder (design D1, D6). Verify with a unit test of the name and folder (pattern, pid, owner-only folders on POSIX, the override).
+- [x] 1.1 Add `LogFileConfigSource` (registered in `META-INF/services/org.eclipse.microprofile.config.spi.ConfigSource`) providing `quarkus.log.file.path` from `siard.agent.log-directory` or `ConnectionPaths.appDataDirectory()/logs`, creating the folders owner-only first; turn on `quarkus.log.file` with `rotation.max-file-size=10M` and `rotation.max-backup-index=1`; set `%test.quarkus.log.file.path` to a fixed file below `${java.io.tmpdir}/siard-suite-web-tests/logs` (design D1, D6). Verify with a unit test of the name and folder (pattern, pid, owner-only folders on POSIX, the override).
 - [x] 1.2 Add the `console-only` `@LoggingFilter` for `LaunchUrlLogger` and link it with `quarkus.log.file.filter` (design D2); verify with a unit test that the filter rejects a `LaunchUrlLogger` record and accepts others.
 - [x] 1.3 Make `PackagedAgent` pass `-Dsiard.agent.log-directory=<temp folder>` and give it access to that folder; add packaged-agent tests for "Started agent writes its file", "Two instances write two files", "Token only on the console" and "Folder readable only by the user" (POSIX only), and a test for "Size cap" with the cap lowered by a system property; verify with `./gradlew :siard-web:local:backend:quarkusIntTest`.
 
@@ -30,7 +30,7 @@
 ## 6. Integration check
 
 - [x] 6.1 Run `./gradlew :siard-web:check` and verify it passes.
-- [ ] 6.2 User step: start the packaged local app on Windows, open Menu, then View log files, and check that the lines show, Download saves the file, and Show in file browser opens Explorer with the file selected in `%APPDATA%\siard-suite-web\logs`; start a second instance and check it writes its own file. The agent does not mark this done without the user's report.
+- [x] 6.2 User step: start the packaged local app on Windows, open Menu, then View log files, and check that the lines show, Download saves the file, and Show in file browser opens Explorer with the file selected in `%APPDATA%\siard-suite-web\logs`; start a second instance and check it writes its own file. The agent does not mark this done without the user's report.
 
 ## Workflow follow-up
 
