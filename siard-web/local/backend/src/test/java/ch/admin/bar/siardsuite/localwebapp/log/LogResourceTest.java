@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -90,10 +92,12 @@ class LogResourceTest {
     void noOtherFileCanBeRead() throws IOException {
         writeLines(3);
         Path other = Files.writeString(file.resolveSibling("siard-suite.db"), SECRET_FILE_LINE);
+        // encoded here, because encoding is off for the raw ..%2F segment; a Windows path has backslashes
+        String otherPath = URLEncoder.encode(other.toString(), StandardCharsets.UTF_8);
         try {
             for (String path : new String[] {
-                    "/api/log/file?path=" + other, "/api/log/file/..%2F" + other.getFileName(),
-                    "/api/log?path=" + other}) {
+                    "/api/log/file?path=" + otherPath, "/api/log/file/..%2F" + other.getFileName(),
+                    "/api/log?path=" + otherPath}) {
                 String body = authenticated().urlEncodingEnabled(false).get(path).then().extract().asString();
                 assertFalse(body.contains(SECRET_FILE_LINE), path + " answered " + body);
             }
