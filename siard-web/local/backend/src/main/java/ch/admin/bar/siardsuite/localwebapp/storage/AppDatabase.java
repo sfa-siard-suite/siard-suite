@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The agent's single SQLite file, shared by the saved-connection and recent-file stores
+ * The agent's single SQLite file, shared by the saved-connection, recent-file and settings stores
  * (add-recent-files design D1): one lazily opened connection is enough for a local single-writer
  * app, and a database that cannot be opened fails the request instead of keeping the agent down.
  * Stores synchronise on this bean around every use of {@link #connection()}.
@@ -64,6 +64,11 @@ public class AppDatabase {
                 id          INTEGER PRIMARY KEY AUTOINCREMENT,
                 path        TEXT NOT NULL UNIQUE,
                 opened_at   TEXT NOT NULL
+            )""",
+            """
+            CREATE TABLE IF NOT EXISTS settings (
+                key         TEXT PRIMARY KEY,
+                value       TEXT NOT NULL
             )""");
 
     private final Path databaseFile;

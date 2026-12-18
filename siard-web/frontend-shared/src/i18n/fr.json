@@ -13,7 +13,8 @@
   },
   "menu": {
     "item": {
-      "info": "Info"
+      "info": "Info",
+      "language": "Langue"
     }
   },
   "info": {
@@ -27,6 +28,9 @@
   },
   "session": {
     "missing": "Cette fenêtre n'est plus connectée à SIARD Suite. Veuillez redémarrer SIARD Suite."
+  },
+  "language": {
+    "saveError": "La langue n'a pas pu être enregistrée. Elle ne s'applique que jusqu'à la fermeture de SIARD Suite."
   },
   "about": {
     "loadError": "Les informations n'ont pas pu être chargées."

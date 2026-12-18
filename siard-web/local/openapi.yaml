@@ -255,6 +255,19 @@ components:
       format: date-time
       examples:
       - 2022-03-10T16:15:50Z
+    LanguageRequest:
+      description: A new interface language
+      type: object
+      required:
+      - language
+      properties:
+        language:
+          type: string
+          enum:
+          - de
+          - fr
+          - it
+          - en
     LobCell:
       type: object
       properties:
@@ -685,6 +698,22 @@ components:
         nextRow:
           type: integer
           format: int64
+    Settings:
+      description: The user's settings
+      type: object
+      required:
+      - language
+      properties:
+        language:
+          type:
+          - string
+          - "null"
+          description: Interface language; null until the user chooses one
+          enum:
+          - de
+          - fr
+          - it
+          - en
     SystemInfo:
       type: object
       required:
@@ -1624,6 +1653,34 @@ paths:
           description: Not Found
       tags:
       - Recent Files Resource
+  /api/settings:
+    get:
+      summary: The stored settings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+      tags:
+      - Settings Resource
+  /api/settings/language:
+    put:
+      summary: Store the interface language
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LanguageRequest"
+        required: true
+      responses:
+        "204":
+          description: Stored
+        "400":
+          description: "Not one of de, fr, it, en"
+      tags:
+      - Settings Resource
   /api/system/info:
     get:
       summary: Version and runtime of the agent

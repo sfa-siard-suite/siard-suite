@@ -13,7 +13,8 @@
   },
   "menu": {
     "item": {
-      "info": "Info"
+      "info": "Info",
+      "language": "Language"
     }
   },
   "info": {
@@ -27,6 +28,9 @@
   },
   "session": {
     "missing": "This window is no longer connected to SIARD Suite. Please restart SIARD Suite."
+  },
+  "language": {
+    "saveError": "The language could not be saved. It applies only until SIARD Suite is closed."
   },
   "about": {
     "loadError": "The information could not be loaded."

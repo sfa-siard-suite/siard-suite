@@ -9,6 +9,15 @@ Reason: Add to `rules.design`: when a design holds a JDBC connection open beyond
 Suggestion: [add-local-web-database-preview] in openspec/config.yaml
 Reason: Add to `rules.specs`: a page with several states (loading, failure, content) states its width and frame per state, with an e2e scenario for each. The preview step's full width was specified for the route, so the loading and failure screens were wider than the other steps until the user noticed it.
 
+Suggestion: [add-local-web-language-switcher] in AGENTS.md
+Reason: The "Web app tests" note names only `cdn.playwright.dev` for the first `e2eTest`, but the browser download also needed `playwright.download.prss.microsoft.com` and `storage.googleapis.com`; the run failed twice before all three hosts were allowed.
+
+Suggestion: [add-local-web-language-switcher] in AGENTS.md
+Reason: Add to "Web apps": user settings of the local app are stored by the agent (its SQLite database), never in browser storage, because the agent's random port changes the origin on every launch. This had to be worked out again while exploring, and an earlier decision (D12 of add-local-web-app-setup) had used the same fact to not store the language at all.
+
+Suggestion: [add-local-web-language-switcher] in AGENTS.md
+Reason: Add to "Web app tests": the local frontend has no `@testing-library/user-event`; tests use `fireEvent` and wait for the result (`findBy…`, `waitFor`). The first menu test imported `user-event` and failed to load.
+
 ## Processed
 
 - [local-web-archive-wizard] authorization scenario for the local web app: config.yaml `rules.specs` now names the missing/invalid session case (2026-11-20).

@@ -35,12 +35,21 @@ export function required(name: string): string {
 
 /**
  * Starts the agent built by quarkusBuild with no browser of its own and the given grace period,
- * and waits for the launch URL in its log.
+ * and waits for the launch URL in its log. Without `database` it uses a temp database that is
+ * removed when the agent ends; a given one is kept, so a test can start the agent again on it.
  */
-export async function startAgent(idleExitGraceSeconds: number): Promise<Agent> {
+export async function startAgent(
+  idleExitGraceSeconds: number,
+  database?: string,
+): Promise<Agent> {
   // a temp connection store, so tests never touch the user's real saved connections
-  const dataDirectory = mkdtempSync(join(tmpdir(), "siard-e2e-"));
+  const dataDirectory = database
+    ? undefined
+    : mkdtempSync(join(tmpdir(), "siard-e2e-"));
   const removeDataDirectory = () => {
+    if (!dataDirectory) {
+      return;
+    }
     try {
       rmSync(dataDirectory, { recursive: true, force: true });
     } catch {
@@ -53,7 +62,7 @@ export async function startAgent(idleExitGraceSeconds: number): Promise<Agent> {
       ...SIARD_JVM_ARGS,
       "-Dsiard.agent.open-browser=false",
       `-Dsiard.agent.idle-exit-grace=${idleExitGraceSeconds}s`,
-      `-Dsiard.agent.db=${join(dataDirectory, "siard-suite.db")}`,
+      `-Dsiard.agent.db=${database ?? join(dataDirectory!, "siard-suite.db")}`,
       "-jar",
       required("E2E_AGENT_JAR"),
     ],
