@@ -10,7 +10,7 @@ import { useSchema } from "./SchemaView";
 const EDITABLE: readonly string[] = ["mimeType", "description"];
 
 /** The column's fields in the desktop column form's order, without its name: the heading shows it. */
-const COLUMN_FIELDS = [
+export const COLUMN_FIELDS = [
   "position",
   "lobFolder",
   "mimeType",
@@ -66,7 +66,7 @@ export function ColumnView({ archiveId }: { archiveId: string }) {
           <MetadataField
             key={field}
             label={t(`archive.column.field.${field}`)}
-            value={displayValue(data[field], t)}
+            value={displayValue(data[field])}
             edit={
               EDITABLE.includes(field)
                 ? {

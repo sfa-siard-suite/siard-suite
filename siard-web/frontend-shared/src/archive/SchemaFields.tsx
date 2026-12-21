@@ -3,6 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { MetadataField, MetadataFieldGroup } from "./MetadataField";
 
+/** The label keys of the schema's fields, shared with the metadata search's hits. */
+export const SCHEMA_LABELS = {
+  name: "archive.schema.field.name",
+  description: "archive.schema.field.description",
+} as const;
+
 /**
  * The schema's name and description above a schema's overview (types, routines), as the desktop's
  * overview forms show them. The schema's own page leaves out the name (`withName={false}`), which
@@ -25,12 +31,12 @@ export function SchemaFields({
       <MetadataFieldGroup>
         {withName && (
           <MetadataField
-            label={t("archive.schema.field.name")}
+            label={t(SCHEMA_LABELS.name)}
             value={schema.name ?? ""}
           />
         )}
         <MetadataField
-          label={t("archive.schema.field.description")}
+          label={t(SCHEMA_LABELS.description)}
           value={schema.description ?? ""}
           edit={{
             path: `/schemas/${s}`,

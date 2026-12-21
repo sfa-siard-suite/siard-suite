@@ -62,11 +62,15 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - The desktop app is the reference for look and behaviour: follow its FXML/CSS for layout (frame, panes, fields, sizing), and check its behaviour by running its code path on a fixture, not only by reading code. Record every deliberate deviation in design.md with its reason and add it to `docs/sad/web-app-differences-from-desktop.md`.
 - A list the backend always sends is marked required in the OpenAPI description (`@Schema(required = true)`), so the frontend needs no fallback for it.
 - Archive metadata text is what siard-api returns (it turns raw line breaks into spaces): check scenario values through siard-api, not in the raw XML.
+- Archive values are shown as stored, never translated (a boolean is `true`/`false`, not Yes/No in the interface language), as in the desktop; only the app's own labels are translated.
+- A page's secondary action (one that opens a dialog or a side task) is an outlined button, like the archive page's Close; a contained button is for a step's primary action.
+- If a page would leave out a field the desktop shows although its data is available (in the API response or the archive's metadata), ask the user whether that is on purpose before implementing it, and record the answer as a deviation.
 
 ## Web app tests
 
 - `./gradlew :siard-web:check` does not run the Playwright tests. Layout and viewport scenarios (for example 360 px) need an e2e test in `siard-web/local/frontend/e2e/`; run `./gradlew :siard-web:local:e2eTest` separately, as its own command.
 - In the sandbox, Quarkus packaging (`openApiUpdate`, `e2eTest`) needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR`, because `/tmp` is read-only. The first `e2eTest` downloads its browser from `cdn.playwright.dev`.
+- Query long lists by text, not by role with an accessible name: a role query computes every element's accessible name on each `waitFor` retry and makes the test hit vitest's time limit on a busy machine.
 - CI also runs the backend tests on Windows, which refuses to delete a file that is open. A test closes every file, database and archive it opens before its temporary folder is removed, and never deletes or moves a file the app still holds open.
 
 ## Approach

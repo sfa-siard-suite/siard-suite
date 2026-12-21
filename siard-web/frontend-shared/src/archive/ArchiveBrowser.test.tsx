@@ -389,12 +389,13 @@ describe("ArchiveBrowser", () => {
       expect(valueOf(metadata, label)).toBe(value);
     }
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    // the tree's group toggles are the only buttons: there is nothing to save
+    // besides the tree's group toggles only the metadata search is a button: there is nothing to save
     expect(
       screen
         .queryAllByRole("button")
-        .filter((button) => !button.hasAttribute("aria-expanded")),
-    ).toHaveLength(0);
+        .filter((button) => !button.hasAttribute("aria-expanded"))
+        .map((button) => button.textContent),
+    ).toEqual([en.archive.metadataSearch.open]);
   });
 
   // spec requirement "Database metadata view", scenario "Back to the metadata from a table"
@@ -658,6 +659,7 @@ describe("ArchiveBrowser", () => {
         queryToggle("Schemas (1)"),
         queryToggle("HR"),
         queryToggle("Tables (6)"),
+        screen.getByRole("button", { name: en.archive.metadataSearch.open }),
       ]);
     });
 
@@ -1309,7 +1311,7 @@ describe("ArchiveBrowser", () => {
       ).toBeInTheDocument();
       expect(valueOf(document.body, field.position)).toBe("14");
       expect(valueOf(document.body, field.type)).toBe("INTEGER");
-      expect(valueOf(document.body, field.nullable)).toBe("No");
+      expect(valueOf(document.body, field.nullable)).toBe("false");
       for (const empty of [
         field.typeSchema,
         field.typeName,
@@ -1561,7 +1563,7 @@ describe("ArchiveBrowser", () => {
       expect(
         screen.getByRole("columnheader", { name: "Basistyp" }),
       ).toBeInTheDocument();
-      expect(within(dataRows()[0]).getAllByText("Ja")).toHaveLength(2);
+      expect(within(dataRows()[0]).getAllByText("true")).toHaveLength(2);
       expect(
         screen.getByRole("link", { name: "Typen (3)" }),
       ).toBeInTheDocument();
@@ -1949,12 +1951,12 @@ describe("ArchiveBrowser", () => {
     });
   });
 
-  // spec requirement "Structure-only mode of the shared browse views"
+  // spec requirement "Structure-only mode without records"
   describe("structure-only mode", () => {
     const sample = () =>
       archiveHandler({ tables: [TSIMPLE, TCOMPLEX], views: SAMPLE_VIEWS });
 
-    it("table page lists columns", async () => {
+    it("table page lists columns and the number of records", async () => {
       const requests = mockApi(sample());
       renderBrowser("", () => {}, { structureOnly: true });
       await openGroup("Schemas (1)");
@@ -1971,11 +1973,10 @@ describe("ArchiveBrowser", () => {
         await screen.findByRole("heading", { level: 2, name: "Table TSIMPLE" }),
       ).toBeInTheDocument();
       await waitFor(() => expect(dataRows()).toHaveLength(25));
-      expect(
-        screen.queryByText(en.tableContainer.labelNumberOfRows, {
-          selector: "dt",
-        }),
-      ).toBeNull();
+      // the preview counts each table's records while loading, as the desktop's preview shows them
+      expect(valueOf(document.body, en.tableContainer.labelNumberOfRows)).toBe(
+        "4",
+      );
       expect(valueOf(document.body, en.archive.table.field.description)).toBe(
         "Sample table with all predefined SQL data types",
       );
@@ -1997,14 +1998,14 @@ describe("ArchiveBrowser", () => {
       ).toHaveLength(0);
     });
 
-    it("tables overview without rows", async () => {
+    it("tables overview with the number of records", async () => {
       mockApi(sample());
       renderBrowser("/schemas/0/tables", () => {}, { structureOnly: true });
 
       await waitFor(() => expect(dataRows()).toHaveLength(2));
       expect(
         screen.getAllByRole("columnheader").map((header) => header.textContent),
-      ).toEqual(["Row", "Table name", "Columns"]);
+      ).toEqual(["Row", "Table name", "Columns", "Records"]);
     });
 
     it("normal mode unchanged", async () => {

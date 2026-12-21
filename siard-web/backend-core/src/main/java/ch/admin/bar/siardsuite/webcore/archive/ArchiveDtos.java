@@ -48,6 +48,49 @@ public final class ArchiveDtos {
     public record SaveMetadataRequest(String revision, List<ChangeDto> changes) {
     }
 
+    /**
+     * A metadata search (spec archive-metadata-search): the term {@code q}, the browser's unsaved {@code changes},
+     * whose values are searched in place of the saved ones, and the {@code offset} of the first hit to answer.
+     */
+    public record MetadataSearchRequest(String q, List<ChangeDto> changes, Long offset) {
+    }
+
+    /** The kind of object whose page a search hit opens. The constants are the wire values. */
+    public enum SearchKind {
+        database, schema, table, view, column, type, attribute, routine, parameter
+    }
+
+    /**
+     * A field a search can match: the browse API's property name of a field shown on an object's page; {@code name}
+     * also stands for a name shown only in the page heading. The constants are the wire values.
+     */
+    public enum SearchField {
+        name, version, dbName, databaseProduct, connection, databaseUser, description, dataOwner,
+        dataOriginTimespan, archivalDate, archiver, archiverContact, lobFolder, rows, queryOriginal, query,
+        position, mode, mimeType, type, typeSchema, typeName, typeOriginal, defaultValue, cardinality, category,
+        base, specificName, source, body, characteristics, returnType, nullable, instantiable,
+        /** A type's final; {@code final} is a Java keyword. */
+        @JsonProperty("final") isFinal
+    }
+
+    /**
+     * One page with a match: its archive API {@code path} ({@code ""} for the database), its {@code kind} and
+     * {@code name}, the names of the enclosing schema and table, view, type or routine, and the matched fields in
+     * the page's order.
+     */
+    public record MetadataHitDto(@Schema(required = true) String path,
+                                 @Schema(required = true) SearchKind kind,
+                                 @Schema(required = true) String name,
+                                 @Schema(required = true) List<String> parents,
+                                 @Schema(required = true) List<SearchField> fields) {
+    }
+
+    /** {@code total} pages with a match, and at most one batch of hits from {@code offset}, in tree order. */
+    public record MetadataSearchDto(@Schema(required = true) long total,
+                                    @Schema(required = true) long offset,
+                                    @Schema(required = true) List<MetadataHitDto> hits) {
+    }
+
     /** The archive file's revision after a successful save. */
     public record SavedDto(@Schema(required = true) String revision) {
     }

@@ -20,6 +20,10 @@ Reason: Add to "Web app tests": the local frontend has no `@testing-library/user
 
 ## Processed
 
+- [add-metadata-search] ask before leaving out a desktop field whose data is available: AGENTS.md "Web apps (siard-web)" (2026-12-17).
+- [add-metadata-search] query long lists by text in tests: AGENTS.md "Web app tests" (2026-12-17).
+- [add-metadata-search] archive values shown as stored, never translated: AGENTS.md "Web apps (siard-web)" (2026-12-17).
+- [add-metadata-search] secondary actions as outlined buttons: AGENTS.md "Web apps (siard-web)" (2026-12-17).
 - [local-web-archive-wizard] authorization scenario for the local web app: config.yaml `rules.specs` now names the missing/invalid session case (2026-11-20).
 - [fix-postgres-import-memory] scenario rule not enforced: config.yaml `operations.apply` now treats a missing scenario type as CRITICAL during verification (2026-11-20).
 - [consolidate-oracle-regression-fixtures] Testcontainers in sandbox: AGENTS.md "Integration tests (Docker)" section (2026-11-20).

@@ -9,7 +9,7 @@ import { PaneTitle } from "./PaneTitle";
  * The metadata fields in the order and the two groups of the desktop app's metadata form: the
  * source database, then the archive's description.
  */
-const GROUPS = [
+export const GROUPS = [
   ["version", "dbName", "databaseProduct", "connection", "databaseUser"],
   [
     "description",
