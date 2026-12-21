@@ -58,6 +58,9 @@ tasks.test {
     useJUnitPlatform {
         excludeTags("large-table")
     }
+    // expected exports hold Zurich times; Java on Windows ignores the CI's TZ variable, and DU caches
+    // its formats with the zone they were created in, so a later TimeZone.setDefault is too late
+    systemProperty("user.timezone", "Europe/Zurich")
 }
 
 // exports a table larger than the heap (spec archive-html-export, "Tables of any size")

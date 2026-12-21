@@ -16,7 +16,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Locale;
-import java.util.TimeZone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -27,22 +26,18 @@ public class HtmlExportTest {
     private static final File DATALINK_SIARD = new File("src/test/resources/testfiles/sample-datalink-2-2.siard");
 
     private static Locale defaultLocale;
-    private static TimeZone defaultTimeZone;
 
-    // dates and times are written in the default locale's short format and time zone; the expected files
-    // use en_US and Europe/Zurich, while Windows hands Java the runner's own regional format and ignores TZ
+    // dates and times are written in the default locale's short format; the expected files use en_US,
+    // while Windows hands Java the runner's own regional format (the time zone is pinned in build.gradle.kts)
     @BeforeAll
-    static void useExpectedLocaleAndTimeZone() {
+    static void useExpectedLocale() {
         defaultLocale = Locale.getDefault();
-        defaultTimeZone = TimeZone.getDefault();
         Locale.setDefault(Locale.US);
-        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Zurich"));
     }
 
     @AfterAll
-    static void restoreLocaleAndTimeZone() {
+    static void restoreLocale() {
         Locale.setDefault(defaultLocale);
-        TimeZone.setDefault(defaultTimeZone);
     }
 
     @Test
