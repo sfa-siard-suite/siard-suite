@@ -497,5 +497,26 @@
       "unreachable": "No database answers at this host and port.",
       "other": "The database structure could not be loaded."
     }
+  },
+  "export": {
+    "button": "Export",
+    "title": "Export SIARD archive",
+    "text": "Select tables you want to export",
+    "tables": "Tables",
+    "chooseFolder": "Choose folder…",
+    "noFolder": "No folder chosen",
+    "start": "Start",
+    "cancel": "Cancel",
+    "close": "Close",
+    "ok": "OK",
+    "table": "Exporting {{table}}",
+    "progress": "Export progress",
+    "tablesDone": "{{done}} of {{total}} tables",
+    "done": "Your data has been successfully exported to:",
+    "failed": "Export failed.",
+    "targetExists": "\"{{path}}\" already exists in the chosen folder. Choose another folder.",
+    "running": "This archive is being exported already.",
+    "startFailed": "The export could not be started.",
+    "unsavedChanges": "Save or discard your changes before exporting."
   }
 }

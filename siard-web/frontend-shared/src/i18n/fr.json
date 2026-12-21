@@ -497,5 +497,26 @@
       "unreachable": "Aucune base de données ne répond sur cet hôte et ce port.",
       "other": "La structure de la base de données n'a pas pu être chargée."
     }
+  },
+  "export": {
+    "button": "Exporter",
+    "title": "Exporter l'archive SIARD",
+    "text": "Sélectionnez les tables que vous souhaitez exporter",
+    "tables": "Tables",
+    "chooseFolder": "Choisir un dossier…",
+    "noFolder": "Aucun dossier choisi",
+    "start": "Démarrer",
+    "cancel": "Annuler",
+    "close": "Fermer",
+    "ok": "OK",
+    "table": "Exportation de {{table}}",
+    "progress": "Progression de l'exportation",
+    "tablesDone": "{{done}} sur {{total}} tables",
+    "done": "Vos données ont été exportées avec succès vers :",
+    "failed": "L'exportation a échoué.",
+    "targetExists": "« {{path}} » existe déjà dans le dossier choisi. Choisissez un autre dossier.",
+    "running": "Cette archive est déjà en cours d'exportation.",
+    "startFailed": "L'exportation n'a pas pu être démarrée.",
+    "unsavedChanges": "Enregistrez ou annulez vos modifications avant d'exporter."
   }
 }

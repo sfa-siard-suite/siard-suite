@@ -38,12 +38,15 @@ export default function InspectActions({
   controls,
   current,
   onClose,
+  onExport,
 }: {
   actions: ReactNode;
   controls: DraftControls;
   /** The shown archive's id; Save as changes it before showing the new archive (design D3). */
   current: RefObject<string>;
   onClose: () => void;
+  /** Opens the export dialog; not while there are unsaved changes (add-html-table-export design D11). */
+  onExport: () => void;
 }) {
   const { t } = useTranslation();
   // while a save started here runs, its own dialogs replace the leave dialog
@@ -108,6 +111,13 @@ export default function InspectActions({
       >
         {t("inspect.close")}
       </Button>
+      <ReasonedButton
+        reason={controls.changedCount > 0 ? t("export.unsavedChanges") : null}
+        onClick={onExport}
+        sx={{ minWidth: 148, minHeight: 42 }}
+      >
+        {t("export.button")}
+      </ReasonedButton>
       {actions}
       <Dialog
         open={blocker.state === "blocked" && !saving}

@@ -497,5 +497,26 @@
       "unreachable": "Unter diesem Host und Port antwortet keine Datenbank.",
       "other": "Die Datenbankstruktur konnte nicht geladen werden."
     }
+  },
+  "export": {
+    "button": "Exportieren",
+    "title": "SIARD Archiv exportieren",
+    "text": "Wählen Sie Tabellen, die Sie exportieren möchten",
+    "tables": "Tabellen",
+    "chooseFolder": "Ordner wählen…",
+    "noFolder": "Kein Ordner gewählt",
+    "start": "Starten",
+    "cancel": "Abbrechen",
+    "close": "Schliessen",
+    "ok": "OK",
+    "table": "{{table}} wird exportiert",
+    "progress": "Fortschritt des Exports",
+    "tablesDone": "{{done}} von {{total}} Tabellen",
+    "done": "Ihre Daten wurden erfolgreich exportiert nach:",
+    "failed": "Export fehlgeschlagen.",
+    "targetExists": "\"{{path}}\" existiert bereits im gewählten Ordner. Wählen Sie einen anderen Ordner.",
+    "running": "Dieses Archiv wird bereits exportiert.",
+    "startFailed": "Der Export konnte nicht gestartet werden.",
+    "unsavedChanges": "Speichern oder verwerfen Sie Ihre Änderungen vor dem Exportieren."
   }
 }

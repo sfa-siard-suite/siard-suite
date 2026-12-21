@@ -19,7 +19,7 @@
 
 ## 3. Desktop
 
-- [ ] 3.1 `TableExporterService` takes `(schema, table)` pairs and runs `TableExport`; the dialog's tree items carry their schema (design D7); verify a test of `TableExporterService` exporting only `A.customer` of an archive with `A.customer` and `B.customer` writes `A/customer.html` only
+- [x] 3.1 `TableExporterService` takes `(schema, table)` pairs and runs `TableExport`; the dialog's tree items carry their schema (design D7); verify a test of `TableExporterService` exporting only `A.customer` of an archive with `A.customer` and `B.customer` writes `A/customer.html` only
 - [ ] 3.2 Show `View.ERROR` with the export's message on failure instead of the success dialog; verify by running the desktop (`./gradlew :siard-suite-app:run`) with `sample.siard`: export `TSIMPLE` to an empty folder (success, `SampleSchema/TSIMPLE.html` exists), then again to the same folder (error dialog names the file, file unchanged)
 
 ## 4. Local backend: export job
@@ -32,18 +32,18 @@
 
 ## 5. Local frontend
 
-- [ ] 5.1 Move the preview's `EventSource` handling into a shared hook if it is inside `DatabasePreviewView` (design D11); verify `DatabasePreviewView.test.tsx` passes unchanged
-- [ ] 5.2 `ExportDialog`: schema/table checkboxes, folder chooser, Start/Cancel; verify tests "Choose tables and folder", "Nothing chosen", "Another tab closed the archive" (404 → message, OK → `/`), "Window regains focus" (selection kept), "Without a session" (401 → session warning, no token in requests)
-- [ ] 5.3 Progress and result in the dialog; verify tests "Successful export" (reveal request with the folder), "Cancel from the dialog" (Escape and backdrop do not close while running), "Session lost while running", and the 409 `export-target-exists` message keeping the dialog open
-- [ ] 5.4 Export button in `InspectActions` next to Close, outlined, disabled with tooltip on unsaved changes; verify tests "Open the dialog", "Unsaved changes", "Without a session"
-- [ ] 5.5 i18n keys in de, en, fr, it; verify the existing i18n completeness test passes and no raw keys appear in the dialog tests run in all four languages
+- [x] 5.1 Move the preview's `EventSource` handling into a shared hook if it is inside `DatabasePreviewView` (design D11); verify `DatabasePreviewView.test.tsx` passes unchanged
+- [x] 5.2 `ExportDialog`: schema/table checkboxes, folder chooser, Start/Cancel; verify tests "Choose tables and folder", "Nothing chosen", "Another tab closed the archive" (404 → message, OK → `/`), "Window regains focus" (selection kept), "Without a session" (401 → session warning, no token in requests)
+- [x] 5.3 Progress and result in the dialog; verify tests "Successful export" (reveal request with the folder), "Cancel from the dialog" (Escape and backdrop do not close while running), "Session lost while running", and the 409 `export-target-exists` message keeping the dialog open
+- [x] 5.4 Export button in `InspectActions` next to Close, outlined, disabled with tooltip on unsaved changes; verify tests "Open the dialog", "Unsaved changes", "Without a session"
+- [x] 5.5 i18n keys in de, en, fr, it; verify the existing i18n completeness test passes and no raw keys appear in the dialog tests run in all four languages
 - [ ] 5.6 Ask the user to approve replacing the Export assertions in `StartView.test.tsx` (design "Replaced test assertions", rows 3 and 4); only after approval implement the `/export` route (`OpenView` with `purpose="export"`, router state `{export: true}`) and change the tests; verify new tests "Export from the start page", "Back home and reload", "Export without a session" and the Upload-only inert tests pass
 
 ## 6. End-to-end and documentation
 
 - [ ] 6.1 Ask the user to approve changing the Export branch in `e2e/start-feedback.spec.ts` (design "Replaced test assertions", row 5); after approval change it and add `e2e/export.spec.ts`: open `sample.siard`, export `TSIMPLE` to a temp folder, wait for done, check `SampleSchema/TSIMPLE.html` exists; the dialog at 360 px has no horizontal scroll; verify `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR ./gradlew :siard-web:local:e2eTest` passes (run as its own command)
-- [ ] 6.2 Add the deviations of design "Deviations from the desktop" to `docs/sad/web-app-differences-from-desktop.md`; verify each entry names the reason and links this change
-- [ ] 6.3 Mention the new export layout (per schema and table, external LOBs by name) in the desktop user manual's export section if it describes the layout; verify by grep for `lobs` in `docs/user-manual` that no outdated description remains
+- [x] 6.2 Add the deviations of design "Deviations from the desktop" to `docs/sad/web-app-differences-from-desktop.md`; verify each entry names the reason and links this change
+- [x] 6.3 Mention the new export layout (per schema and table, external LOBs by name) in the desktop user manual's export section if it describes the layout; verify by grep for `lobs` in `docs/user-manual` that no outdated description remains
 
 ## 7. Integration
 

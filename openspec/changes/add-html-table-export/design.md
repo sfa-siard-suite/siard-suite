@@ -85,6 +85,7 @@ Searched: `siard-api/src/test` (export), `siard-suite-app/src/test` (no export t
 | `StartView.test.tsx` "query text is ignored and pointer and keyboard activation are inert": loops over Upload and Export | Export navigates now | loop over Upload only; new test "export button navigates to /export" (pointer, Enter, Space) |
 | `StartView.test.tsx` "without a session, Upload and Export stay inert and send no request" | same | Upload only; Export without a session covered by a new test: route `/export`, session warning, no token in requests |
 | `e2e/start-feedback.spec.ts` activation loop: Export's `else` branch expects URL `/` and no dialog | same | Export gets its own branch like Open: URL `/export`, no dialog, `goBack` |
+| `ArchiveEditing.test.tsx` "the bottom row has Close on the left and the draft's actions while there are changes": the row's buttons are `[Close]`, then `[Close, Discard, Save as, Save]` | the row gets Export next to Close (D11) | same test, lists `[Close, Export]` and `[Close, Export, Discard, Save as, Save]` |
 
 `e2e/start-page.spec.ts` (layout of the export flow) and the hover/focus feedback assertions for Export are unchanged.
 
