@@ -37,7 +37,7 @@
 - [x] 5.3 Progress and result in the dialog; verify tests "Successful export" (reveal request with the folder), "Cancel from the dialog" (Escape and backdrop do not close while running), "Session lost while running", and the 409 `export-target-exists` message keeping the dialog open
 - [x] 5.4 Export button in `InspectActions` next to Close, outlined, disabled with tooltip on unsaved changes; verify tests "Open the dialog", "Unsaved changes", "Without a session"
 - [x] 5.5 i18n keys in de, en, fr, it; verify the existing i18n completeness test passes and no raw keys appear in the dialog tests run in all four languages
-- [ ] 5.6 Ask the user to approve replacing the Export assertions in `StartView.test.tsx` (design "Replaced test assertions", rows 3 and 4); only after approval implement the `/export` route (`OpenView` with `purpose="export"`, router state `{export: true}`) and change the tests; verify new tests "Export from the start page", "Back home and reload", "Export without a session" and the Upload-only inert tests pass
+- [x] 5.6 Ask the user to approve replacing the Export assertions in `StartView.test.tsx` (design "Replaced test assertions", rows 3 and 4); only after approval implement the `/export` route (`OpenView` with `purpose="export"`, router state `{export: true}`) and change the tests; verify new tests "Export from the start page", "Back home and reload", "Export without a session" and the Upload-only inert tests pass
 
 ## 6. End-to-end and documentation
 

@@ -55,8 +55,16 @@ function removeFailure(error: unknown): Failure {
     : { key: "open.removeError", severity: "error" };
 }
 
-/** Open page: the file chooser above the recently opened archives (add-recent-files design D6). */
-export default function OpenView() {
+/**
+ * Open page: the file chooser above the recently opened archives (add-recent-files design D6). With `purpose="export"`
+ * it is the start page's Export step: the opened archive's page starts with the export dialog open
+ * (add-html-table-export design D11).
+ */
+export default function OpenView({
+  purpose = "open",
+}: {
+  purpose?: "open" | "export";
+}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -80,7 +88,9 @@ export default function OpenView() {
         body: { path },
       });
       if (data) {
-        void navigate(`/archives/${encodeURIComponent(data.archiveId)}`);
+        void navigate(`/archives/${encodeURIComponent(data.archiveId)}`, {
+          state: purpose === "export" ? { export: true } : undefined,
+        });
       }
     } catch (error) {
       setFailure(openFailure(error));
@@ -120,7 +130,7 @@ export default function OpenView() {
       sx={{ display: "flex", flexDirection: "column", flex: 1, gap: 3 }}
     >
       <Typography component="h1" variant="h5">
-        {t("open.title")}
+        {t(purpose === "export" ? "export.title" : "open.title")}
       </Typography>
       {failure && <Alert severity={failure.severity}>{t(failure.key)}</Alert>}
       {chooser}
