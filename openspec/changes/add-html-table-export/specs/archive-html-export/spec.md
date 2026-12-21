@@ -100,9 +100,9 @@ A LOB stored inside the archive SHALL be copied unchanged into the table's LOB f
 
 A LOB stored outside the archive (in a LOB folder next to it) SHALL be shown in its cell by its file name as text, without a link. The export SHALL NOT read, open, copy or check the external file.
 
-#### Scenario: External LOBs of sample-datalink-2-2.siard
-- **GIVEN** `sample-datalink-2-2.siard`, whose external LOB folder does not exist on this computer
-- **WHEN** a table with external LOBs is exported
+#### Scenario: External LOBs of sql2008.siard
+- **GIVEN** `sql2008.siard`, whose column `CCLOB` of `TESTSCHEMA.TESTSIMPLETABLE` is stored in the external LOB folder `../lobs/`, which does not exist next to it
+- **WHEN** that table is exported
 - **THEN** the export succeeds and each external LOB cell shows its file name with no `a` element
 - **AND** no file is accessed outside the archive and the target folder
 

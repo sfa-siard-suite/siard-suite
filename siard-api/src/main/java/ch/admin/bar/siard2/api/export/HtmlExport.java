@@ -40,9 +40,22 @@ public class HtmlExport {
     }
 
     public void write(OutputStream outputStream, File folderLobs) {
-        try (Writer writer = new BufferedWriter(new OutputStreamWriter(outputStream, config.charset()));
-             TableRecordDispenserImpl dispenser = new TableRecordDispenserImpl(metaTable.getTable())) {
-            ValueRenderingContext context = new ValueRenderingContext(new LobFileHandler(folderLobs), config, rendererRegistry);
+        try (Writer writer = new BufferedWriter(new OutputStreamWriter(outputStream, config.charset()))) {
+            write(writer, new LobFileHandler(folderLobs), rows -> {
+            });
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Called after each written row with the number of rows written; may throw to stop the export. */
+    interface RowListener {
+        void rowDone(long rows) throws IOException;
+    }
+
+    void write(Writer writer, LobFileHandler lobFileHandler, RowListener rowListener) throws IOException {
+        try (TableRecordDispenserImpl dispenser = new TableRecordDispenserImpl(metaTable.getTable())) {
+            ValueRenderingContext context = new ValueRenderingContext(lobFileHandler, config, rendererRegistry);
             writer.write(HtmlTemplate.documentStart(metaTable.getName(), metaTable.getName(), metaTable.getDescription()));
             writer.write(HtmlTemplate.rowStart());
             for (MetaColumn column : metaTable.getMetaColumns()) {
@@ -55,10 +68,9 @@ public class HtmlExport {
                     writer.write(HtmlTemplate.tableCell(rendererRegistry.render(cell, context)));
                 }
                 writer.write(HtmlTemplate.rowEnd());
+                rowListener.rowDone(row + 1);
             }
             writer.write(HtmlTemplate.documentEnd());
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
         }
     }
 }

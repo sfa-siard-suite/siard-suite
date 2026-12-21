@@ -55,7 +55,25 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags("large-table")
+    }
+}
+
+// exports a table larger than the heap (spec archive-html-export, "Tables of any size")
+val largeTableTest = tasks.register<Test>("largeTableTest") {
+    description = "Exports a table whose HTML page is larger than the test JVM's heap."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("large-table")
+    }
+    maxHeapSize = "64m"
+}
+
+tasks.check {
+    dependsOn(largeTableTest)
 }
 
 // Create necessary directories

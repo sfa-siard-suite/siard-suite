@@ -19,9 +19,10 @@ class LobValueRenderer implements ValueRenderer {
     @Override
     public String render(Value value, ValueRenderingContext context) {
         String fileName = value.getFilename();
-        String processedFileName = context.lobFileHandler()
-                                          .processLobFile(value, fileName);
-        return HtmlTemplate.link(processedFileName, fileName);
+        String link = context.lobFileHandler()
+                             .processLobFile(value, fileName);
+        // a LOB stored outside the archive is only named, never read or linked (design D4)
+        return link == null ? HtmlTemplate.escape(fileName) : HtmlTemplate.link(link, fileName);
     }
 
     @Override

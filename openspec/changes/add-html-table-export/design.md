@@ -31,7 +31,8 @@ A new class in `ch.admin.bar.siard2.api.export`, modern style: built with the `A
 1. resolve the tables (unknown → `ExportException`), compute names (D3), check targets (D5);
 2. export table after table; check `cancelRequested()` after each row;
 3. on cancel or any failure delete what it created (D6) and throw `ExportCancelledException` / `ExportException` with a message naming the path.
-`Table.exportAsHtml(OutputStream, File)` stays for existing callers and uses the streaming writer.
+`Table.exportAsHtml(OutputStream, File)` stays for existing callers and uses the streaming writer; it keeps overwriting existing LOB files as before, because only `TableExport` promises not to overwrite (its callers check the target first).
+`TableExport.check()` runs the checks of step 1 without writing, so the web job can answer a conflict synchronously (D8). File and table names are computed over the whole archive, so a table's file name does not depend on which other tables are selected.
 Why not siard-utilities' `Progress`: it only knows percent; the web needs the current table. The web job converts rows to percent.
 
 ### D3 File names

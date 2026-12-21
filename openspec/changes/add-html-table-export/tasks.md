@@ -8,14 +8,14 @@
 
 ## 2. siard-api: `TableExport` (layout, LOBs, safety, progress)
 
-- [ ] 2.1 Add `ExportNames` with the file name rules of design D3; verify unit tests for `a:b?` → `a_b_`, `CON` → `CON_`, `x/y` and `x_y` → `x_y`, `x_y_2`, `..` → `__`, and that every resolved path stays below the target (spec "File names valid on every platform")
-- [ ] 2.2 Add `TableExport` with `ExportListener` (design D2): resolves `(schema, table)` pairs, writes `<schema>/<table>.html`, fails on unknown tables; verify tests "One table of sample.siard", "Same table name in two schemas" (archive built in the test with siard-api) and "Unknown table is rejected"
-- [ ] 2.3 Internal LOBs below `<schema>/<table>/` with the prefix stripped, relative URL-encoded links, UTF-8 text LOBs, path check (design D4); verify tests "Binary and text LOBs of sample.siard" (bytes and characters equal) and "LOB path leaving its folder" (archive with a crafted `file` attribute built in the test)
-- [ ] 2.4 External LOBs as escaped name only, no file access (design D4); verify test "External LOBs of sample-datalink-2-2.siard": no `a` element in those cells and the export succeeds without the external folder
-- [ ] 2.5 Up-front target check and `CREATE_NEW` writes (design D5); verify tests "Page already exists", "LOB folder already exists", "Unrelated files stay", "Target is not writable" (skipped on Windows if the folder cannot be made read-only there)
-- [ ] 2.6 Progress, cancel and clean-up in reverse creation order, streams closed first (design D6); verify tests "Progress of TSIMPLE", "Cancel deletes what was written", "Failure cleans up"; each test closes the archive before its temp folder is removed
-- [ ] 2.7 Large table test: generate an archive with one table whose page is at least 3× the heap and export it in a test task with `maxHeapSize = "64m"`; verify it passes (spec "Table larger than the memory")
-- [ ] 2.8 Let `Table.exportAsHtml(OutputStream, File)` use the streaming writer for existing callers; verify `./gradlew :siard-api:test` passes
+- [x] 2.1 Add `ExportNames` with the file name rules of design D3; verify unit tests for `a:b?` → `a_b_`, `CON` → `CON_`, `x/y` and `x_y` → `x_y`, `x_y_2`, `..` → `__`, and that every resolved path stays below the target (spec "File names valid on every platform")
+- [x] 2.2 Add `TableExport` with `ExportListener` (design D2): resolves `(schema, table)` pairs, writes `<schema>/<table>.html`, fails on unknown tables; verify tests "One table of sample.siard", "Same table name in two schemas" (archive built in the test with siard-api) and "Unknown table is rejected"
+- [x] 2.3 Internal LOBs below `<schema>/<table>/` with the prefix stripped, relative URL-encoded links, UTF-8 text LOBs, path check (design D4); verify tests "Binary and text LOBs of sample.siard" (bytes and characters equal) and "LOB path leaving its folder" (archive with a crafted `file` attribute built in the test)
+- [x] 2.4 External LOBs as escaped name only, no file access (design D4); verify test "External LOBs of sql2008.siard": no `a` element in the `CCLOB` cells and the export succeeds without the external folder
+- [x] 2.5 Up-front target check and `CREATE_NEW` writes (design D5); verify tests "Page already exists", "LOB folder already exists", "Unrelated files stay", "Target is not writable" (skipped on Windows if the folder cannot be made read-only there)
+- [x] 2.6 Progress, cancel and clean-up in reverse creation order, streams closed first (design D6); verify tests "Progress of TSIMPLE", "Cancel deletes what was written", "Failure cleans up"; each test closes the archive before its temp folder is removed
+- [x] 2.7 Large table test: generate an archive with one table whose page is at least 3× the heap and export it in a test task with `maxHeapSize = "64m"`; verify it passes (spec "Table larger than the memory")
+- [x] 2.8 Let `Table.exportAsHtml(OutputStream, File)` use the streaming writer for existing callers; verify `./gradlew :siard-api:test` passes
 
 ## 3. Desktop
 
