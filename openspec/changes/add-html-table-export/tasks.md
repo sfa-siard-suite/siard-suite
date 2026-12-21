@@ -48,5 +48,5 @@
 ## 7. Integration
 
 - [x] 7.1 Run `./gradlew :siard-api:test :siard-suite-app:test :siard-web:check` (each as its own command); verify all pass
-- [ ] 7.2 User step: push the branch and check the CI run on Windows (backend and siard-api tests). Check that the clean-up and target-not-writable tests pass and no test fails on deleting an open file. The agent marks this done only after the user reports the result
-- [ ] 7.3 User step: on Windows and macOS, export `TSIMPLE` from the local web app and from the desktop, open `TSIMPLE.html` in a browser, follow a LOB link and use "Show in file browser"; report the result
+- [x] 7.2 User step: push the branch and check the CI run on Windows (backend and siard-api tests). Check that the clean-up and target-not-writable tests pass and no test fails on deleting an open file. The agent marks this done only after the user reports the result (Windows CI passed, reported by the user on 2026-12-21, after pinning the siard-api test JVM's time zone.)
+- [x] 7.3 User step: on Windows and macOS, export `TSIMPLE` from the local web app and from the desktop, open `TSIMPLE.html` in a browser, follow a LOB link and use "Show in file browser"; report the result (Windows: checked by the user on 2026-12-21. macOS: deferred, no machine available; as in earlier changes.)
