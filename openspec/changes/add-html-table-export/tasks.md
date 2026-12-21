@@ -20,7 +20,7 @@
 ## 3. Desktop
 
 - [x] 3.1 `TableExporterService` takes `(schema, table)` pairs and runs `TableExport`; the dialog's tree items carry their schema (design D7); verify a test of `TableExporterService` exporting only `A.customer` of an archive with `A.customer` and `B.customer` writes `A/customer.html` only
-- [ ] 3.2 Show `View.ERROR` with the export's message on failure instead of the success dialog; verify by running the desktop (`./gradlew :siard-suite-app:run`) with `sample.siard`: export `TSIMPLE` to an empty folder (success, `SampleSchema/TSIMPLE.html` exists), then again to the same folder (error dialog names the file, file unchanged)
+- [x] 3.2 Show `View.ERROR` with the export's message on failure instead of the success dialog; verify by running the desktop (`./gradlew :siard-suite-app:run`) with `sample.siard`: export `TSIMPLE` to an empty folder (success, `SampleSchema/TSIMPLE.html` exists), then again to the same folder (error dialog names the file, file unchanged)
 
 ## 4. Local backend: export job
 
@@ -41,12 +41,12 @@
 
 ## 6. End-to-end and documentation
 
-- [ ] 6.1 Ask the user to approve changing the Export branch in `e2e/start-feedback.spec.ts` (design "Replaced test assertions", row 5); after approval change it and add `e2e/export.spec.ts`: open `sample.siard`, export `TSIMPLE` to a temp folder, wait for done, check `SampleSchema/TSIMPLE.html` exists; the dialog at 360 px has no horizontal scroll; verify `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR ./gradlew :siard-web:local:e2eTest` passes (run as its own command)
+- [x] 6.1 Ask the user to approve changing the Export branch in `e2e/start-feedback.spec.ts` (design "Replaced test assertions", row 5); after approval change it and add `e2e/export.spec.ts`: open `sample.siard`, export `TSIMPLE` to a temp folder, wait for done, check `SampleSchema/TSIMPLE.html` exists; the dialog at 360 px has no horizontal scroll; verify `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR ./gradlew :siard-web:local:e2eTest` passes (run as its own command)
 - [x] 6.2 Add the deviations of design "Deviations from the desktop" to `docs/sad/web-app-differences-from-desktop.md`; verify each entry names the reason and links this change
 - [x] 6.3 Mention the new export layout (per schema and table, external LOBs by name) in the desktop user manual's export section if it describes the layout; verify by grep for `lobs` in `docs/user-manual` that no outdated description remains
 
 ## 7. Integration
 
-- [ ] 7.1 Run `./gradlew :siard-api:test :siard-suite-app:test :siard-web:check` (each as its own command); verify all pass
+- [x] 7.1 Run `./gradlew :siard-api:test :siard-suite-app:test :siard-web:check` (each as its own command); verify all pass
 - [ ] 7.2 User step: push the branch and check the CI run on Windows (backend and siard-api tests). Check that the clean-up and target-not-writable tests pass and no test fails on deleting an open file. The agent marks this done only after the user reports the result
 - [ ] 7.3 User step: on Windows and macOS, export `TSIMPLE` from the local web app and from the desktop, open `TSIMPLE.html` in a browser, follow a LOB link and use "Show in file browser"; report the result
