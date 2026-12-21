@@ -202,9 +202,15 @@ public final class ArchiveDtos {
     }
 
     /**
-     * Result of one bounded search request (design D5): the match, or {@code complete} when the
-     * table end was reached, or {@code nextRow} where to continue when the budget ran out.
+     * Result of one bounded search request (design D5): the match with every matching column of its
+     * row (improve-table-search D1), or {@code complete} when the table end or the end row was
+     * reached, or {@code nextRow} where to continue when the budget ran out.
      */
-    public record SearchDto(boolean found, Long row, Integer column, boolean complete, Long nextRow) {
+    public record SearchDto(boolean found, Long row, @Schema(required = true) List<Integer> columns,
+                            boolean complete, Long nextRow) {
+
+        static SearchDto noMatch() {
+            return new SearchDto(false, null, List.of(), true, null);
+        }
     }
 }

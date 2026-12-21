@@ -152,8 +152,8 @@ function RecordsContent({
       params: {
         path,
         query: {
-          offset: String((page - 1) * PAGE_SIZE),
-          limit: String(PAGE_SIZE),
+          offset: (page - 1) * PAGE_SIZE,
+          limit: PAGE_SIZE,
         },
       },
     },

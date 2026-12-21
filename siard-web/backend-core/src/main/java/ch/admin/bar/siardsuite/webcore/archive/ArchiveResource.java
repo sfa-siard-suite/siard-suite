@@ -48,6 +48,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.StreamingOutput;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.jboss.resteasy.reactive.server.spi.ServerRequestContext;
 
 import java.io.IOException;
@@ -260,7 +262,9 @@ public class ArchiveResource {
     @GET
     @Path("/schemas/{s}/tables/{t}/rows")
     public RowsDto rows(@PathParam("s") int s, @PathParam("t") int t,
-                        @QueryParam("offset") String offsetParam, @QueryParam("limit") String limitParam)
+                        // numbers parsed here, so a malformed value answers 400 with problem details (D11)
+                        @QueryParam("offset") @Parameter(schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(type = SchemaType.INTEGER, format = "int64")) String offsetParam,
+                        @QueryParam("limit") @Parameter(schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(type = SchemaType.INTEGER, format = "int64")) String limitParam)
             throws IOException {
         long offset = parse(offsetParam, 0, "offset");
         long limit = parse(limitParam, DEFAULT_LIMIT, "limit");
@@ -289,14 +293,15 @@ public class ArchiveResource {
     static final int MAX_QUERY = 200;
 
     /**
-     * Finds the next row after {@code afterRow} with a cell whose displayed text contains {@code q},
-     * within the search budget; the lock is released between requests (design D5).
+     * Finds the next row after {@code afterRow} and before {@code untilRow} with a cell whose displayed
+     * text contains {@code q}, within the search budget; the lock is released between requests (design D5).
      */
     @GET
     @Path("/schemas/{s}/tables/{t}/search")
     public SearchDto search(@PathParam("s") int s, @PathParam("t") int t, @QueryParam("q") String q,
-                            @QueryParam("matchCase") String matchCaseParam,
-                            @QueryParam("afterRow") String afterRowParam) throws IOException {
+                            @QueryParam("matchCase") @Parameter(schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(type = SchemaType.BOOLEAN)) String matchCaseParam,
+                            @QueryParam("afterRow") @Parameter(schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(type = SchemaType.INTEGER, format = "int64")) String afterRowParam,
+                            @QueryParam("untilRow") @Parameter(schema = @org.eclipse.microprofile.openapi.annotations.media.Schema(type = SchemaType.INTEGER, format = "int64")) String untilRowParam) throws IOException {
         if (q == null || q.isEmpty() || q.length() > MAX_QUERY) {
             throw new ProblemException(400, "q must have 1 to " + MAX_QUERY + " characters");
         }
@@ -305,9 +310,14 @@ public class ArchiveResource {
         if (afterRow < -1) {
             throw new ProblemException(400, "afterRow must be -1 or more");
         }
+        long untilRow = parse(untilRowParam, Long.MAX_VALUE, "untilRow");
+        if (untilRow < 0) {
+            throw new ProblemException(400, "untilRow must be 0 or more");
+        }
         try (ArchiveLease lease = acquire()) {
             Table table = table(schema(lease, s), t);
-            return SearchScan.run(lease.cursors(), table, afterRow + 1, q, matchCase, searchMaxRows, searchMaxTime);
+            return SearchScan.run(lease.cursors(), table, afterRow + 1, untilRow, q, matchCase,
+                                  searchMaxRows, searchMaxTime);
         }
     }
 

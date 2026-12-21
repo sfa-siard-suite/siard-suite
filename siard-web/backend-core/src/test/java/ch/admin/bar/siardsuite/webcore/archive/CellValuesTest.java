@@ -166,7 +166,7 @@ class CellValuesTest {
         assertArrayEquals(text.getBytes(StandardCharsets.UTF_8), download(scope, table, column));
         JsonPath search = get(scope, table + "/search?q=file://localhost").jsonPath();
         assertEquals(true, search.getBoolean("found"));
-        assertEquals(column, search.getInt("column"));
+        assertTrue(search.getList("columns", Integer.class).contains(column), search.prettify());
     }
 
     /**

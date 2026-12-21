@@ -159,7 +159,7 @@ describe("ArchiveBrowser", () => {
           searches.push(query);
           return query.get("afterRow") === "-1"
             ? { found: false, complete: false, nextRow: 500 }
-            : { found: true, row: 750, column: 1, complete: false };
+            : { found: true, row: 750, columns: [1], complete: false };
         },
       }),
     );

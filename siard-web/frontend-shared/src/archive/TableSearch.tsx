@@ -49,8 +49,8 @@ export function TableSearch({ path, match, onMatch }: TableSearchProps) {
               path,
               query: {
                 q: query,
-                matchCase: String(matchCase),
-                afterRow: String(afterRow),
+                matchCase,
+                afterRow,
               },
             },
           },
@@ -59,7 +59,7 @@ export function TableSearch({ path, match, onMatch }: TableSearchProps) {
           return;
         }
         if (data.found) {
-          onMatch({ row: data.row ?? 0, column: data.column ?? 0 });
+          onMatch({ row: data.row ?? 0, column: data.columns[0] ?? 0 });
           return;
         }
         if (data.complete || data.nextRow === undefined) {

@@ -14,8 +14,12 @@ import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.fixture;
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.get;
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.newScope;
 import static ch.admin.bar.siardsuite.webcore.archive.TestArchives.tablePath;
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /**
  * Spec requirement "Bounded search in a table", with the default budget (the budget scenarios are
@@ -50,7 +54,7 @@ class SearchTest {
         get(scope, search + "?q=WILSON&afterRow=-1").then().statusCode(200)
                 .body("found", equalTo(true))
                 .body("row", equalTo(7))
-                .body("column", equalTo(3));
+                .body("columns", contains(3, 4));
     }
 
     @Test
@@ -60,14 +64,49 @@ class SearchTest {
 
         get(scope, search + "?q=WILSON&afterRow=7").then().statusCode(200)
                 .body("found", equalTo(false))
+                .body("complete", equalTo(true))
+                .body("columns", empty());
+    }
+
+    @Test
+    void searchEndsBeforeTheEndRow() throws IOException {
+        String search = customerSearch();
+
+        get(scope, search + "?q=WILSON&afterRow=-1&untilRow=7").then().statusCode(200)
+                .body("found", equalTo(false))
                 .body("complete", equalTo(true));
+        get(scope, search + "?q=WILSON&afterRow=-1&untilRow=8").then().statusCode(200)
+                .body("found", equalTo(true))
+                .body("row", equalTo(7));
+    }
+
+    @Test
+    void emptyRange() throws IOException {
+        String search = customerSearch();
+
+        get(scope, search + "?q=WILSON&afterRow=7&untilRow=8").then().statusCode(200)
+                .body("found", equalTo(false))
+                .body("complete", equalTo(true));
+    }
+
+    @Test
+    void searchNeedsASession() throws IOException {
+        String search = customerSearch();
+
+        String body = given().get(search + "?q=WILSON&afterRow=-1").then()
+                .statusCode(401)
+                .contentType(startsWith(ProblemDetail.MEDIA_TYPE))
+                .extract().asString();
+        for (String field : new String[]{"found", "row", "columns"}) {
+            assertFalse(body.contains("\"" + field + "\""), body);
+        }
     }
 
     @Test
     void invalidSearchInput() throws IOException {
         String search = customerSearch();
 
-        for (String query : new String[]{"?q=", "?q=" + "a".repeat(201), "?q=a&afterRow=-2"}) {
+        for (String query : new String[]{"?q=", "?q=" + "a".repeat(201), "?q=a&afterRow=-2", "?q=a&untilRow=-1"}) {
             get(scope, search + query).then()
                     .statusCode(400)
                     .contentType(startsWith(ProblemDetail.MEDIA_TYPE));
@@ -83,7 +122,7 @@ class SearchTest {
         get(scope, search + "?q=alpha42&afterRow=-1").then().statusCode(200)
                 .body("found", equalTo(true))
                 .body("row", equalTo(0))
-                .body("column", equalTo(2));
+                .body("columns", contains(2));
         get(scope, search + "?q=omega42&afterRow=-1").then().statusCode(200)
                 .body("found", equalTo(false))
                 .body("complete", equalTo(true));
