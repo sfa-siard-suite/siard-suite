@@ -84,7 +84,8 @@ jobs:
           norm() { basename "$1" | tr 'A-Z' 'a-z' | sed -E 's/-(linux|win|mac)(\.[a-z0-9]+)$/\2/' | tr '_' '-' | sed -E 's/([a-z])\.([0-9])/\1-\2/'; }
           mkdir -p artifacts/runtime artifacts/deb artifacts/msi
           for f in siard-suite-app/build/image-zip/*.zip siard-cmd/build/image-zip/*.zip siard-web/local/backend/build/image-zip/*.zip; do
-            cp "$f" "artifacts/runtime/$(norm "$f")"
+            # keep the OS: the draft release merges the Linux and Windows runtime zips into one folder
+            cp "$f" "artifacts/runtime/$(norm "$f" | sed "s/\.zip$/-$ARTIFACT_OS.zip/")"
           done
           for f in siard-suite-app/build/jpackage/*.{deb,msi} siard-cmd/build/installers/*.{deb,msi} siard-web/local/backend/build/jpackage/*.{deb,msi}; do
             case "$f" in
