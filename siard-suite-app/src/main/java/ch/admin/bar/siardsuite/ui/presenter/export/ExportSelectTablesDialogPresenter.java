@@ -1,8 +1,13 @@
 package ch.admin.bar.siardsuite.ui.presenter.export;
 
 import ch.admin.bar.siard2.api.Archive;
+import ch.admin.bar.siard2.api.export.ExportException;
+import ch.admin.bar.siard2.api.export.TableExport;
 import ch.admin.bar.siardsuite.framework.ServicesFacade;
 import ch.admin.bar.siardsuite.framework.dialogs.Dialogs;
+import ch.admin.bar.siardsuite.framework.errors.Failure;
+import ch.admin.bar.siardsuite.framework.i18n.DisplayableText;
+import ch.admin.bar.siardsuite.framework.i18n.keys.I18nKey;
 import ch.admin.bar.siardsuite.framework.view.FXMLLoadHelper;
 import ch.admin.bar.siardsuite.framework.view.LoadedView;
 import ch.admin.bar.siardsuite.service.TableExporterService;
@@ -21,12 +26,15 @@ import javafx.util.Callback;
 import lombok.val;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class ExportSelectTablesDialogPresenter {
+
+    private static final I18nKey EXPORT_FAILED_TITLE = I18nKey.of("export.failed.title");
     @FXML
     public Label title;
 
@@ -85,21 +93,36 @@ public class ExportSelectTablesDialogPresenter {
         File file = directoryChooser.showDialog(title.getScene()
                                                      .getWindow());
         if (Objects.nonNull(file)) {
-            val namesOfSelectedTables = findCheckedItems().stream()
-                                                          .map(TreeItem::getValue)
-                                                          .collect(Collectors.toSet());
-
-            TableExporterService.builder()
-                                .exportDir(file)
-                                .schemas(archive.getSchemas())
-                                .shouldBeExportedFilter(table -> namesOfSelectedTables.contains(
-                                        table.getMetaTable()
-                                             .getName()))
-                                .build()
-                                .export();
-
-            this.dialogs.open(View.EXPORT_SUCCESS);
+            try {
+                TableExporterService.builder()
+                                    .archive(archive)
+                                    .tables(checkedTables())
+                                    .exportDir(file)
+                                    .build()
+                                    .export();
+                this.dialogs.open(View.EXPORT_SUCCESS);
+            } catch (ExportException e) {
+                this.dialogs.open(View.ERROR, Failure.builder()
+                                                     .title(DisplayableText.of(EXPORT_FAILED_TITLE))
+                                                     .message(DisplayableText.of(e.getMessage()))
+                                                     .throwable(Optional.of(e))
+                                                     .build());
+            }
         }
+    }
+
+    /** The checked tables, each by its schema (the parent tree item) and its name. */
+    @SuppressWarnings("unchecked")
+    private List<TableExport.TableName> checkedTables() {
+        List<TableExport.TableName> tables = new ArrayList<>();
+        for (TreeItem<String> schemaItem : ((TreeItem<String>) tableSelector.getRoot()).getChildren()) {
+            for (TreeItem<String> tableItem : schemaItem.getChildren()) {
+                if (((CheckBoxTreeItem<String>) tableItem).isSelected()) {
+                    tables.add(new TableExport.TableName(schemaItem.getValue(), tableItem.getValue()));
+                }
+            }
+        }
+        return tables;
     }
 
     private CheckBoxTreeItem<String> createTree() {
@@ -129,26 +152,6 @@ public class ExportSelectTablesDialogPresenter {
             .setAll(items);
 
         return root;
-    }
-
-    private List<CheckBoxTreeItem<String>> findCheckedItems() {
-        return findCheckedItems((CheckBoxTreeItem<String>) this.tableSelector.getRoot())
-                .collect(Collectors.toList());
-    }
-
-    private Stream<CheckBoxTreeItem<String>> findCheckedItems(CheckBoxTreeItem<String> item) {
-        val checkedItem = Stream.of(item)
-                                .filter(CheckBoxTreeItem::isSelected);
-
-        val checkedChildItems = item.getChildren()
-                                    .stream()
-                                    .map(child -> (CheckBoxTreeItem<String>) child)
-                                    .flatMap(this::findCheckedItems);
-
-        return Stream.concat(
-                checkedItem,
-                checkedChildItems
-        );
     }
 
     public static LoadedView<ExportSelectTablesDialogPresenter> load(
