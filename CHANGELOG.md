@@ -2,11 +2,19 @@
 
 ## Next Release
 
-* Feature:
-  * Initial Version of the local web app (`siard-web/local`) - an app based on web technologies that will replace the JavaFX based desktop app.
+* Security:
+  * Release artifacts bundle an updated Java 21 runtime that fixes "Java4Shell" (CVE-2026-114938), see https://www.bacs.admin.ch/de/warnung-java-2-de. Users of the zip distributions without a bundled runtime must update their own Java installation.
 * Fix:
+  * PostgreSQL: high memory consumption and progressive slowdown when archiving and restoring databases with large binary data (SiardGui issues #60 and #61) [#203](https://github.com/sfa-siard/siard-suite/pull/203)
+    * archiving streams rows through a server-side cursor instead of loading whole tables into memory
+    * restoring inserts rows with batched `INSERT` statements instead of an updatable result set
+  * PostgreSQL, MS SQL Server, DB2: candidate keys were lost when archiving (SiardGui issue #44) [#213](https://github.com/sfa-siard/siard-suite/pull/213)
+  * Upgrading a SIARD 2.1 archive to 2.2 on save now also writes the 2.2 schema files (XSDs) into the archive header
+  * An archive that fails to open no longer keeps its file open
   * Pin Github Workflows to `ubuntu-22.04` so generated `.deb` installers depend on `libasound2` instead of the Ubuntu 24.04-only `libasound2t64`
 * Maintenance:
+  * siard-api: list accessors for metadata objects
+  * Consolidate Oracle regression test fixtures [#221](https://github.com/sfa-siard/siard-suite/pull/221)
   * Release artifacts are flattened and use consistent lowercase names: the per-OS archives now contain the installers and runtime zips directly (e.g. `siard-cli-2.2.172.msi`, `siard-suite-2.2.172-amd64.deb`) instead of the Gradle `build/` directory tree
 
 ## 2.2.171
