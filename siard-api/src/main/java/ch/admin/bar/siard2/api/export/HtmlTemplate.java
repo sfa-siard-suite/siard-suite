@@ -15,7 +15,7 @@ class HtmlTemplate {
                 <meta charset="utf-8" />
               </head>
               <body>
-                <p>%s</p>
+                <h1>%s</h1>
                 <p>%s</p>
                 <table>
             """;
@@ -31,6 +31,23 @@ class HtmlTemplate {
     }
 
     /**
+     * Escape text from the archive for HTML element content and quoted attribute values.
+     *
+     * @param text the text, may be null
+     * @return the escaped text, empty for null
+     */
+    static String escape(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text.replace("&", "&amp;")
+                   .replace("<", "&lt;")
+                   .replace(">", "&gt;")
+                   .replace("\"", "&quot;")
+                   .replace("'", "&#39;");
+    }
+
+    /**
      * Generate the HTML document start including head and table opening.
      *
      * @param title       the document title
@@ -40,9 +57,9 @@ class HtmlTemplate {
      */
     static String documentStart(String title, String tableName, String description) {
         return String.format(DOCUMENT_START_TEMPLATE,
-                             title,
-                             tableName,
-                             description != null ? description : "");
+                             escape(title),
+                             escape(tableName),
+                             escape(description));
     }
 
     /**
@@ -61,7 +78,7 @@ class HtmlTemplate {
      * @return formatted HTML th element
      */
     static String tableHeader(String columnName) {
-        return "<th>" + columnName + "</th>\n";
+        return "<th>" + escape(columnName) + "</th>\n";
     }
 
     /**
@@ -100,7 +117,7 @@ class HtmlTemplate {
      * @return formatted HTML a element
      */
     static String link(String href, String text) {
-        return String.format("<a href=\"%s\">%s</a>", href, text);
+        return String.format("<a href=\"%s\">%s</a>", escape(href), escape(text));
     }
 
     /**
@@ -128,7 +145,7 @@ class HtmlTemplate {
      * @return formatted HTML dt element
      */
     static String definitionTerm(String term) {
-        return "<dt>" + term + "</dt>\n";
+        return "<dt>" + escape(term) + "</dt>\n";
     }
 
     /**

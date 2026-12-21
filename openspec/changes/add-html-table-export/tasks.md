@@ -2,9 +2,9 @@
 
 ## 1. siard-api: streaming, escaped table page
 
-- [ ] 1.1 Rewrite `HtmlExport` to write rows as it reads them through a UTF-8 `BufferedWriter`, without Jsoup (design D1); verify `./gradlew :siard-api:test --tests '*HtmlExport*'` compiles and a new test exports `SampleSchema.TSIMPLE` of `sample.siard` with one header cell per column and one row per record (spec "Table page content", both scenarios)
-- [ ] 1.2 Escape every archive text in `HtmlTemplate` (values, names, description, link text and href); verify new tests for "Markup in a value" and "Markup in metadata" parse the page with Jsoup (test scope only) and find no `script`, `img` or `b` element and the literal texts
-- [ ] 1.3 Ask the user to approve replacing the expected files of `HtmlExportTest` (design "Replaced test assertions", rows 1 and 2); only after approval regenerate `src/test/resources/export/CUSTOMERS.html`, `TSIMPLE.html`, `TCOMPLEX.html`, show the diff to the user, and verify `./gradlew :siard-api:test --tests '*HtmlExportTest*'` passes
+- [x] 1.1 Rewrite `HtmlExport` to write rows as it reads them through a UTF-8 `BufferedWriter`, without Jsoup (design D1); verify `./gradlew :siard-api:test --tests '*HtmlExport*'` compiles and a new test exports `SampleSchema.TSIMPLE` of `sample.siard` with one header cell per column and one row per record (spec "Table page content", both scenarios)
+- [x] 1.2 Escape every archive text in `HtmlTemplate` (values, names, description, link text and href); verify new tests for "Markup in a value" and "Markup in metadata" parse the page with Jsoup (test scope only) and find no `script`, `img` or `b` element and the literal texts
+- [x] 1.3 Ask the user to approve replacing the expected files of `HtmlExportTest` (design "Replaced test assertions", rows 1 and 2); only after approval regenerate `src/test/resources/export/CUSTOMERS.html`, `TSIMPLE.html`, `TCOMPLEX.html`, show the diff to the user, and verify `./gradlew :siard-api:test --tests '*HtmlExportTest*'` passes
 
 ## 2. siard-api: `TableExport` (layout, LOBs, safety, progress)
 

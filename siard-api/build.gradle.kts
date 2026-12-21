@@ -42,9 +42,9 @@ dependencies {
     runtimeOnly(libs.msv.core)
     runtimeOnly(libs.xsdlib)
 
-    implementation(libs.jsoup)
-
     testImplementation(platform(libs.junit.bom))
+    // parses exported pages in the export tests
+    testImplementation(libs.jsoup)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.hamcrest)
