@@ -1,5 +1,5 @@
 [tools]
-java = "zulu-javafx-21.32.17"
+java = "zulu-javafx-21.54.201"
 just = "latest"
 pnpm = "latest"
 # keep in sync with siard-web/.nvmrc
