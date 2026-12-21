@@ -4,6 +4,8 @@ package ch.admin.bar.siard2.api.export;
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -13,6 +15,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.Locale;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -21,6 +24,21 @@ public class HtmlExportTest {
 
     private static final File SFDBOE_SIARD = new File("src/test/resources/testfiles/sfdboe.siard");
     private static final File DATALINK_SIARD = new File("src/test/resources/testfiles/sample-datalink-2-2.siard");
+
+    private static Locale defaultLocale;
+
+    // dates and times are written in the default locale's short format; the expected files use en_US,
+    // while Windows hands Java the runner's own regional format
+    @BeforeAll
+    static void useExpectedLocale() {
+        defaultLocale = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+    }
+
+    @AfterAll
+    static void restoreLocale() {
+        Locale.setDefault(defaultLocale);
+    }
 
     @Test
     @DisplayName("Export a table as HTML")
