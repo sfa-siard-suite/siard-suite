@@ -14,10 +14,10 @@
 
 ## 3. Search state in the browser
 
-- [ ] 3.1 Create `useTableSearch` with its reducer (D3): history of at most 1000 cells, Next inside a row and across rows, Previous, Next replaying the history, run states, starting point and resets (D6), wrap-around with `untilRow` (D4); unit-test the reducer for the scenarios of "Next steps through every matching cell", "Previous revisits matches found with Next", "Table search continues from the beginning" and "Where the table search starts and when it starts over"; verify with `npm test` in `siard-web/frontend-shared`.
-- [ ] 3.2 Rebuild `TableSearch` on the hook: Previous as `ReasonedButton` with the new optional enabled `tooltip` prop, Shift+Enter, status line with the 0.5 s timer, Stop, Continue, close button, number formatting, hidden live region (D8); component tests with fake timers for the scenarios of "Table search shows its progress and can be stopped" and "Table search is announced to screen readers", including the 404 and 401 cases; verify `npm test` in `siard-web/frontend-shared` passes and the existing `ReasonedButton` tests still pass.
-- [ ] 3.3 Add the texts to `en.json` and draft `de.json`, `fr.json`, `it.json` (D9); remove `search.table.dialog.nodata` if nothing references it; verify `keys.test.ts` and the "Language" scenario test pass.
-- [ ] 3.4 User step: review the German, French and Italian texts drafted in 3.3. Not marked done without the user's confirmation.
+- [x] 3.1 Create `useTableSearch` with its reducer (D3): history of at most 1000 cells, Next inside a row and across rows, Previous, Next replaying the history, run states, starting point and resets (D6), wrap-around with `untilRow` (D4); unit-test the reducer for the scenarios of "Next steps through every matching cell", "Previous revisits matches found with Next", "Table search continues from the beginning" and "Where the table search starts and when it starts over"; verify with `npm test` in `siard-web/frontend-shared`.
+- [x] 3.2 Rebuild `TableSearch` on the hook: Previous as `ReasonedButton` with the new optional enabled `tooltip` prop, Shift+Enter, status line with the 0.5 s timer, Stop, Continue, close button, number formatting, hidden live region (D8); component tests with fake timers for the scenarios of "Table search shows its progress and can be stopped" and "Table search is announced to screen readers", including the 404 and 401 cases; verify `npm test` in `siard-web/frontend-shared` passes and the existing `ReasonedButton` tests still pass.
+- [x] 3.3 Add the texts to `en.json` and draft `de.json`, `fr.json`, `it.json` (D9); remove `search.table.dialog.nodata` if nothing references it; verify `keys.test.ts` and the "Language" scenario test pass.
+- [x] 3.4 User step: review the German, French and Italian texts drafted in 3.3. Not marked done without the user's confirmation.
 
 ## 4. Showing the match in the grid
 

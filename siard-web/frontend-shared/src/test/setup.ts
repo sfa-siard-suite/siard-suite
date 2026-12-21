@@ -6,6 +6,8 @@ import i18n from "../i18n";
 // test setup every web app's frontend tests share; an app adds its own stubs in its setup file
 afterEach(async () => {
   cleanup();
+  // a test that moved to fake timers leaves them
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   await i18n.changeLanguage("en");

@@ -64,7 +64,24 @@
       "size": "{{size}} bytes"
     },
     "search": {
-      "matchCase": "Match case"
+      "matchCase": "Match case",
+      "searching": "Searching from row {{first}} ... now at row {{current}} of {{total}}",
+      "wrapped": "Continued from the beginning ... now at row {{current}} of {{total}}",
+      "stopped": "Stopped at row {{current}}: no match from row {{first}}.",
+      "noOther": "No other match in the table.",
+      "none": "No match in the table.",
+      "foundAfterWrap": "Match found after continuing from the beginning",
+      "stop": "Stop",
+      "dismiss": "Don't continue this search",
+      "previous": "Back to the previous match found with Next",
+      "previousDisabled": "No earlier match to go back to. Previous only revisits matches found with Next.",
+      "continue": "Continue",
+      "announce": {
+        "searching": "Searching",
+        "match": "Match in row {{row}}, column {{column}}",
+        "wrapped": "Continued from the beginning",
+        "stopped": "Stopped at row {{current}}"
+      }
     },
     "notOpen": "This archive is not or no longer open. Please open it again.",
     "contentLoadError": "The archive content could not be loaded.",
@@ -405,8 +422,7 @@
   "search": {
     "table": {
       "dialog": {
-        "search": "Search",
-        "nodata": "No search hits"
+        "search": "Search"
       }
     }
   },
@@ -472,7 +488,8 @@
     }
   },
   "button": {
-    "next": "Next"
+    "next": "Next",
+    "previous": "Previous"
   },
   "open": {
     "title": "Open",

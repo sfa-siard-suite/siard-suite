@@ -38,10 +38,10 @@ A wrapped search must end where the search started. Without a bound, its last re
 
 ### D3: A search state machine in its own hook
 
-The search's state moves into a hook (`useTableSearch`) next to `TableSearch`, with a reducer for its transitions; `TableSearch` renders it and `RecordsContent` reacts to the current cell. State:
+The search's state moves into a hook (`useTableSearch`) with a reducer for its transitions, in `tableSearchState.ts` next to `TableSearch.tsx` (not `tableSearch.ts`: a name differing only in case from the component's would be ambiguous on the case-insensitive file systems of macOS and Windows); `TableSearch` renders it and `RecordsContent` reacts to the current cell. State:
 
 - `history`: visited cells (`{row, column, columns}`), at most 1000, the oldest dropped first, and the index of the current one. A cell keeps its row's `columns`, so Next and Previous step inside a row without a request.
-- `run`: `idle` | `searching { phase: "main" | "wrapped", first, position }` | `stopped { phase, first, position }` | `ended { text }` | `found-after-wrap`.
+- `status`: `idle` | `searching { phase: "main" | "wrapped", first, nextRow }` | `stopped { phase, first, nextRow }` | `ended { text }` | `found-after-wrap`.
 - `origin`: the page shown when the search started (for "Next after Stop on the starting page", D6) and the cell the search started after, if any (for the wrap's end, D4).
 
 The request loop stays as today (sequential requests, the `generation` counter drops stale answers). Stop, Previous, a reset and leaving the view increment the generation; a request already running on the server finishes within its budget and its answer is ignored, as today.
@@ -67,7 +67,7 @@ The history is valid only as a chain of consecutive matches, which is why every 
 ### D6: Starting point and resets
 
 - Next with a current match whose page is shown: after the current cell (inside its row first, D1).
-- Next with a stopped search while the page shown when it started is still shown: continues the stopped search (`afterRow = position - 1`), like Continue.
+- Next with a stopped search while the page shown when it started is still shown: continues the stopped search (`afterRow = nextRow - 1`), like Continue.
 - Otherwise Next starts at the first row s of the page shown (`afterRow = s - 1`) and resets history and status first.
 - Previous does not depend on the page shown: it always goes to the history entry before the current one, also after the user has paged away (decided with the user; rejected: disabling Previous away from the current match's page, which leaves no way back to the match, and returning to the current match first, which gives the first press a different meaning).
 - Resets: changing the term or the match-case option (as `changed()` does today), another table or archive (the existing remounts; Save as is covered because it opens the copy under a new archive id), a reload (no state is kept), a lost session (the views drop their content). Paging only changes `?page=` and touches none of the search state.

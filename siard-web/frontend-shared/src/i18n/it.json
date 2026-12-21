@@ -64,7 +64,24 @@
       "size": "{{size}} byte"
     },
     "search": {
-      "matchCase": "Distinguere maiuscole e minuscole"
+      "matchCase": "Distinguere maiuscole e minuscole",
+      "searching": "Ricerca dalla riga {{first}} ... ora alla riga {{current}} di {{total}}",
+      "wrapped": "Ripresa dall'inizio ... ora alla riga {{current}} di {{total}}",
+      "stopped": "Interrotta alla riga {{current}}: nessun risultato dalla riga {{first}}.",
+      "noOther": "Nessun altro risultato nella tabella.",
+      "none": "Nessun risultato nella tabella.",
+      "foundAfterWrap": "Risultato trovato dopo la ripresa dall'inizio",
+      "stop": "Interrompi",
+      "dismiss": "Non continuare questa ricerca",
+      "previous": "Torna al risultato precedente trovato con «Continua»",
+      "previousDisabled": "Nessun risultato precedente. «Precedente» torna solo ai risultati trovati con «Continua».",
+      "continue": "Riprendi",
+      "announce": {
+        "searching": "Ricerca in corso",
+        "match": "Risultato nella riga {{row}}, colonna {{column}}",
+        "wrapped": "Ripresa dall'inizio",
+        "stopped": "Interrotta alla riga {{current}}"
+      }
     },
     "notOpen": "Questo archivio non è aperto o non lo è più. Si prega di aprirlo di nuovo.",
     "contentLoadError": "Non è stato possibile caricare il contenuto dell'archivio.",
@@ -405,8 +422,7 @@
   "search": {
     "table": {
       "dialog": {
-        "search": "Cerca",
-        "nodata": "Nessun risultato di ricerca"
+        "search": "Cerca"
       }
     }
   },
@@ -472,7 +488,8 @@
     }
   },
   "button": {
-    "next": "Continua"
+    "next": "Continua",
+    "previous": "Precedente"
   },
   "open": {
     "title": "Apri",

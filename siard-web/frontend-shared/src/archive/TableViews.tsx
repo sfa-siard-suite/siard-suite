@@ -161,6 +161,11 @@ function RecordsContent({
   useReportError(table.error);
   useReportError(rows.error);
 
+  const columnNames = useMemo(
+    () => (table.data?.columns ?? []).map((column) => column.name ?? ""),
+    [table.data],
+  );
+
   // stable grid inputs: the grid reprocesses all columns or rows when it gets new arrays
   const columns = useMemo<GridColDef<GridRow>[]>(
     () =>
@@ -217,7 +222,16 @@ function RecordsContent({
         {t("tableContainer.labelNumberOfRows")}:{" "}
         <span data-testid="row-count">{table.data?.rows}</span>
       </Typography>
-      <TableSearch path={path} match={match} onMatch={showMatch} />
+      <TableSearch
+        archiveId={archiveId}
+        schemaIndex={schemaIndex}
+        tableIndex={tableIndex}
+        page={page}
+        pageSize={PAGE_SIZE}
+        total={table.data?.rows ?? 0}
+        columnNames={columnNames}
+        onMatch={showMatch}
+      />
       <DataGrid
         // fills the content pane below the title and search and scrolls its rows inside, so the
         // column headers and the paging stay visible

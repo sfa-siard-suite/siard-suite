@@ -69,16 +69,20 @@ export function DraftActions({
 
 /**
  * A button that, while there is a reason it cannot be used, looks disabled and says why in a tooltip. It stays
- * focusable (`aria-disabled`), so the tooltip shows on hover, keyboard focus and tap (design D7).
+ * focusable (`aria-disabled`), so the tooltip shows on hover, keyboard focus and tap (design D7). An optional
+ * `tooltip` explains it while it can be used (improve-table-search D8).
  */
 export function ReasonedButton({
   reason,
+  tooltip,
   onClick,
   variant = "outlined",
   sx,
   children,
 }: {
   reason: string | null;
+  /** The tooltip while it can be used; none by default. */
+  tooltip?: string;
   onClick: () => void;
   variant?: ButtonProps["variant"];
   /** Layout only, e.g. a size; the disabled look comes from `reason`. */
@@ -116,8 +120,9 @@ export function ReasonedButton({
       {children}
     </Button>
   );
-  return reason ? (
-    <Tooltip title={reason} describeChild>
+  const title = reason ?? tooltip;
+  return title ? (
+    <Tooltip title={title} describeChild>
       {button}
     </Tooltip>
   ) : (
