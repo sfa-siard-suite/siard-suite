@@ -194,6 +194,98 @@ components:
           type: boolean
           description: "Whether the user may write the file, or create files in the\
             \ folder"
+    ExportCancelled:
+      type: object
+    ExportDone:
+      type: object
+      required:
+      - folder
+      properties:
+        folder:
+          type: string
+          description: Absolute path of the target folder
+    ExportFailed:
+      type: object
+      required:
+      - message
+      properties:
+        message:
+          type: string
+    ExportRequest:
+      description: An export request
+      type: object
+      required:
+      - format
+      - folder
+      - tables
+      properties:
+        format:
+          type: string
+          description: The format; only html for now
+          enum:
+          - html
+        folder:
+          type: string
+          description: Absolute path of an existing folder to export to
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExportTable"
+          description: "The tables to export, at least one"
+    ExportRunning:
+      type: object
+      required:
+      - percent
+      - table
+      - tablesDone
+      - tablesTotal
+      properties:
+        percent:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 0
+        table:
+          type: string
+        tablesDone:
+          type: integer
+          format: int32
+        tablesTotal:
+          type: integer
+          format: int32
+    ExportStarted:
+      description: A started export
+      type: object
+      required:
+      - exportId
+      properties:
+        exportId:
+          type: string
+    ExportState:
+      oneOf:
+      - $ref: "#/components/schemas/ExportRunning"
+      - $ref: "#/components/schemas/ExportDone"
+      - $ref: "#/components/schemas/ExportFailed"
+      - $ref: "#/components/schemas/ExportCancelled"
+      discriminator:
+        propertyName: state
+        mapping:
+          running: "#/components/schemas/ExportRunning"
+          done: "#/components/schemas/ExportDone"
+          failed: "#/components/schemas/ExportFailed"
+          cancelled: "#/components/schemas/ExportCancelled"
+      type: object
+    ExportTable:
+      type: object
+      description: A table by its schema's and its own name
+      required:
+      - schema
+      - table
+      properties:
+        schema:
+          type: string
+        table:
+          type: string
     FieldDescriptor:
       type: object
       properties:
@@ -1010,6 +1102,104 @@ paths:
           description: Too many open archives
       tags:
       - Archive Files Resource
+  /api/archive-files/{archiveId}/exports:
+    post:
+      summary: Export tables of an open archive as HTML to a folder
+      parameters:
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportRequest"
+        required: true
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportStarted"
+        "400":
+          description: "Another format, no or an unknown table, or a folder that is\
+            \ relative, missing or not writable"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: No such archive
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: "Type urn:siard-suite:export-target-exists: a page or LOB folder\
+            \ exists already, its path relative to the folder is the detail; type\
+            \ urn:siard-suite:export-running: an export of the archive is running"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          description: The archive is busy
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      tags:
+      - Table Exports Resource
+  /api/archive-files/{archiveId}/exports/{exportId}:
+    delete:
+      summary: Cancel a running export; it deletes what it wrote. A finished export
+        is left as it is
+      parameters:
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: exportId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+      tags:
+      - Table Exports Resource
+  /api/archive-files/{archiveId}/exports/{exportId}/events:
+    get:
+      summary: "The export's state: the current one first, then each change; ends\
+        \ after done, failed or cancelled. Each event is named 'state'"
+      parameters:
+      - name: archiveId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: exportId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/ExportState"
+        "404":
+          description: Not Found
+      tags:
+      - Table Exports Resource
   /api/archive-files/{archiveId}/save-as:
     post:
       summary: Write an open archive with metadata changes to a new file and open

@@ -24,11 +24,11 @@
 
 ## 4. Local backend: export job
 
-- [ ] 4.1 `localwebapp.export`: request/state DTOs, `TableExports` bean (virtual-thread executor, one export per archive, lease handed to the job thread) and `POST /api/archive-files/{archiveId}/exports` (design D8); verify `@QuarkusTest`s for scenarios "Start", "Invalid request" (csv, no tables, unknown table, relative folder → 400), "File already exists" (409 `urn:siard-suite:export-target-exists`), "Second export of the same archive" (409 `urn:siard-suite:export-running`) and "Without a session" (401, no file)
-- [ ] 4.2 `GET …/exports/{exportId}/events` SSE stream (design D9); verify tests "Progress rises to done", "Failed export", "Subscribing after the end", "Unknown export or no session"
-- [ ] 4.3 `DELETE …/exports/{exportId}` (design D10); verify tests "Cancel while running" (slow export via a test listener), "Cancel after done", "Cancel without a session"
-- [ ] 4.4 Shutdown ordering: cancel and wait for running exports before `ArchiveRegistry.onShutdown` (design D10); verify tests "Last window closed during an export" (shutdown event fired in the test), "Archive close waits for the export" (with `ShortLockTimeoutProfile`) and "No session cannot end an export"
-- [ ] 4.5 Update the committed `openapi.yaml` (`JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR ./gradlew :siard-web:local:openApiUpdate` in the sandbox) and regenerate `schema.d.ts`; verify `./gradlew :siard-web:check` passes, including the module boundary checks
+- [x] 4.1 `localwebapp.export`: request/state DTOs, `TableExports` bean (virtual-thread executor, one export per archive, lease handed to the job thread) and `POST /api/archive-files/{archiveId}/exports` (design D8); verify `@QuarkusTest`s for scenarios "Start", "Invalid request" (csv, no tables, unknown table, relative folder → 400), "File already exists" (409 `urn:siard-suite:export-target-exists`), "Second export of the same archive" (409 `urn:siard-suite:export-running`) and "Without a session" (401, no file)
+- [x] 4.2 `GET …/exports/{exportId}/events` SSE stream (design D9); verify tests "Progress rises to done", "Failed export", "Subscribing after the end", "Unknown export or no session"
+- [x] 4.3 `DELETE …/exports/{exportId}` (design D10); verify tests "Cancel while running" (slow export via a test listener), "Cancel after done", "Cancel without a session"
+- [x] 4.4 Shutdown ordering: cancel and wait for running exports before `ArchiveRegistry.onShutdown` (design D10); verify tests "Last window closed during an export" (shutdown event fired in the test), "Archive close waits for the export" (with `ShortLockTimeoutProfile`) and "No session cannot end an export"
+- [x] 4.5 Update the committed `openapi.yaml` (`JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR ./gradlew :siard-web:local:openApiUpdate` in the sandbox) and regenerate `schema.d.ts`; verify `./gradlew :siard-web:check` passes, including the module boundary checks
 
 ## 5. Local frontend
 
