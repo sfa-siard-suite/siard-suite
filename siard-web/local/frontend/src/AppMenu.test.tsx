@@ -11,6 +11,7 @@ const log = {
   fileName: "siard-suite-local-2026-12-17T09-00-00-42.log",
   path: "/home/user/.local/share/siard-suite-web/logs/siard-suite-local-2026-12-17T09-00-00-42.log",
   lines: ["first", "last"],
+  truncated: false,
 };
 
 beforeEach(async () => {
