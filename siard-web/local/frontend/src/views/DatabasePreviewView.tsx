@@ -2,7 +2,6 @@ import {
   type ComponentProps,
   type ReactNode,
   useCallback,
-  useEffect,
   useState,
 } from "react";
 import Alert from "@mui/material/Alert";
@@ -13,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { ArchiveBrowser } from "@siard-web/shared";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
+import { useStateStream } from "../api/stateStream";
 import type { components } from "../api/schema";
 import { useWideContent } from "../wideContent";
 import { FORM_MAX_WIDTH } from "../wizard/archiveSteps";
@@ -37,34 +37,12 @@ export default function DatabasePreviewView() {
   const formState = asConnectionFormState(useLocation().state);
   const [shown, setShown] = useState<Shown>({ state: "loading", percent: 0 });
 
-  useEffect(() => {
-    const source = new EventSource(
-      `/api/database-previews/${encodeURIComponent(previewId)}/events`,
-    );
-    let ended = false;
-    source.addEventListener("state", (message: MessageEvent<string>) => {
-      const next = JSON.parse(message.data) as PreviewState;
-      setShown(next);
-      if (next.state !== "loading") {
-        // the agent ends the stream; closing stops the browser from reconnecting
-        ended = true;
-        source.close();
-      }
-    });
-    source.onerror = () => {
-      // a refused stream (401, 404) is closed; a dropped one reconnects by itself
-      if (ended || source.readyState !== EventSource.CLOSED) {
-        return;
-      }
-      // EventSource hides the status: ask a cheap endpoint whether the session is gone
-      fetchClient.GET("/api/system/info").then(
-        () => setShown({ state: "gone" }),
-        (error: unknown) =>
-          setShown({ state: isUnauthorized(error) ? "session" : "gone" }),
-      );
-    };
-    return () => source.close();
-  }, [previewId]);
+  useStateStream<PreviewState>(
+    `/api/database-previews/${encodeURIComponent(previewId)}/events`,
+    (state) => state.state !== "loading",
+    setShown,
+    (reason) => setShown({ state: reason }),
+  );
 
   const close = useCallback(() => {
     fetchClient
