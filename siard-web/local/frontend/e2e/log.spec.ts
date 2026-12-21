@@ -37,12 +37,20 @@ test(`log page through the app menu at ${WIDTH}px`, async ({ browser }) => {
       await page.locator("html").evaluate((element) => element.scrollWidth),
       "page scroll width",
     ).toBeLessThanOrEqual(WIDTH);
-    for (const name of [en.log.refresh, en.fileChooser.reveal]) {
+    for (const name of [
+      en.log.refresh,
+      en.log.download,
+      en.fileChooser.reveal,
+    ]) {
       await expect(page.getByRole("button", { name })).toBeVisible();
     }
-    await expect(
-      page.getByRole("link", { name: en.log.download }),
-    ).toBeVisible();
+
+    // Download fetches the file first and saves it under its name
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: en.log.download }).click();
+    expect((await download).suggestedFilename()).toMatch(
+      /^siard-suite-local-.+\.log$/,
+    );
   } finally {
     await context.close();
     agent.stop();

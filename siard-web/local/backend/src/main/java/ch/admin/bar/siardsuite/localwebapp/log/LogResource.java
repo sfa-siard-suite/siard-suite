@@ -46,6 +46,7 @@ public class LogResource {
     public LogTail tail() {
         java.nio.file.Path file = file();
         ArrayDeque<String> lines = new ArrayDeque<>();
+        boolean truncated = false;
         // InputStreamReader replaces malformed bytes instead of failing
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(Files.newInputStream(file), StandardCharsets.UTF_8))) {
@@ -53,6 +54,7 @@ public class LogResource {
             while ((line = reader.readLine()) != null) {
                 if (lines.size() == LINES) {
                     lines.removeFirst();
+                    truncated = true;
                 }
                 lines.addLast(line);
             }
@@ -61,7 +63,7 @@ public class LogResource {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return new LogTail(file.getFileName().toString(), file.toString(), List.copyOf(lines));
+        return new LogTail(file.getFileName().toString(), file.toString(), List.copyOf(lines), truncated);
     }
 
     @GET
@@ -91,6 +93,8 @@ public class LogResource {
     public record LogTail(
             @Schema(required = true, description = "Name of the log file") String fileName,
             @Schema(required = true, description = "Absolute path of the log file") String path,
-            @Schema(required = true, description = "The last 100 lines, oldest first") List<String> lines) {
+            @Schema(required = true, description = "The last 100 lines, oldest first") List<String> lines,
+            @Schema(required = true, description = "True if the file has more lines than those returned")
+            boolean truncated) {
     }
 }

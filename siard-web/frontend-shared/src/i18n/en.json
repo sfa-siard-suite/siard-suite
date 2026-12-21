@@ -36,9 +36,13 @@
   },
   "log": {
     "title": "Log file",
+    "lastLines": "Only the last {{count}} lines are shown. Download the file to see all of it.",
     "refresh": "Refresh",
     "download": "Download",
-    "loadError": "The log file could not be read."
+    "loadError": "The log file could not be read.",
+    "notFound": "The log file no longer exists.",
+    "downloadError": "The log file could not be downloaded.",
+    "readAt": "As of {{time}}"
   },
   "about": {
     "loadError": "The information could not be loaded."

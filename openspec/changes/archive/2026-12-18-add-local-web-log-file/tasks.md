@@ -9,19 +9,19 @@
 ## 2. Backend: cleanup and API
 
 - [x] 2.1 Add `LogFiles` (startup cleanup of all but the 20 newest runs, design D3); verify with `LogFilesTest` for "Older runs are deleted", "Other files stay" and "Undeletable file" (a file that cannot be deleted simulated through a replaceable delete step, so it works on every OS).
-- [x] 2.2 Add `LogResource` with `GET /api/log` and `GET /api/log/file` (design D4); verify with `LogResourceTest` (own test profile and log folder) for "Last 100 lines", "Short file", "Download the whole file", "File deleted meanwhile", "No other file can be read", "Reading requires a session", "Log content requires a session", "Reading the log needs a session" and "Cleanup is not reachable from the API" ("Token not in the downloaded file" needs the real launch line, so it is in the packaged-agent test of 1.3). Close every file before the temp folder is removed (Windows).
-- [x] 2.3 Run `./gradlew :siard-web:local:backend:openApiUpdate` (with `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR` in the sandbox) and `npm run gen:api` in `siard-web/local/frontend`; verify `openApiCheck` passes and `fileName`, `path` and `lines` are required in the generated `schema.d.ts`.
+- [x] 2.2 Add `LogResource` with `GET /api/log` and `GET /api/log/file` (design D4); verify with `LogResourceTest` (own test profile and log folder) for "Last 100 lines", "Short file", "Exactly 100 lines", "Download the whole file", "File deleted meanwhile", "No other file can be read", "Reading requires a session", "Log content requires a session", "Reading the log needs a session" and "Cleanup is not reachable from the API" ("Token not in the downloaded file" needs the real launch line, so it is in the packaged-agent test of 1.3). Close every file before the temp folder is removed (Windows).
+- [x] 2.3 Run `./gradlew :siard-web:local:backend:openApiUpdate` (with `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR` in the sandbox) and `npm run gen:api` in `siard-web/local/frontend`; verify `openApiCheck` passes and `fileName`, `path`, `lines` and `truncated` are required in the generated `schema.d.ts`.
 
 ## 3. Frontend: app menu
 
-- [x] 3.1 Add `menu.title`, `menu.item.showLogFile` (desktop texts unchanged), `log.title`, `log.refresh`, `log.download` and `log.loadError` in all four JSON files of `frontend-shared`; verify `typecheck` and `keys.test.ts` pass.
+- [x] 3.1 Add `menu.title`, `menu.item.showLogFile` (desktop texts unchanged), `log.title`, `log.lastLines`, `log.refresh`, `log.download`, `log.loadError`, `log.notFound`, `log.downloadError` and `log.readAt` in all four JSON files of `frontend-shared`; verify `typecheck` and `keys.test.ts` pass.
 - [x] 3.2 Add `AppMenu` after `LanguageMenu` with Info and Log file as links, and remove the separate Info button (design D5); verify with tests for "Open Info and Log file", "Menu entries in the interface language", "Unsaved changes ask before leaving", "No app menu on the rejected launch link page" and "Menu without a session".
 - [x] 3.3 Update the tests that click Info to open the app menu first: `App.test.tsx`, `StartView.test.tsx` (start page "Existing navigation and lifecycle survive"), `ArchiveEditing.test.tsx` ("about link"), `e2e/smoke.spec.ts` and `e2e/language.spec.ts` ("Narrow window": language and app menu buttons visible). Keep every assertion except the toolbar Info link, which becomes the menu entry. Verify the unit tests pass.
 
 ## 4. Frontend: log page
 
-- [x] 4.1 Add the `/log` route and `LogView` (design D5); verify with tests for "Lines and actions", "Refresh shows new lines", "Download", "Show in file browser", "File browser cannot be opened", "Log cannot be read" and "Page without a session".
-- [x] 4.2 Add an e2e test in `siard-web/local/frontend/e2e/` for the log page's "Narrow window" (360 px, long lines scroll within the box, buttons visible) and the app menu at 360 px; make `e2e/agent.ts` pass `-Dsiard.agent.log-directory` to a temp folder; verify with `./gradlew :siard-web:local:e2eTest`, run as its own command.
+- [x] 4.1 Add the `/log` route and `LogView` (design D5); verify with tests for "Lines and actions", "Whole file shown", "Refresh shows new lines", "Time of the last read", "Download", "Download fails", "Show in file browser", "File browser cannot be opened", "File browser without a session", "Log cannot be read" and "Page without a session".
+- [x] 4.2 Add an e2e test in `siard-web/local/frontend/e2e/` for the log page's "Narrow window" (360 px, long lines scroll within the box, buttons visible, Download saves a file named like the log) and the app menu at 360 px; make `e2e/agent.ts` pass `-Dsiard.agent.log-directory` to a temp folder; verify with `./gradlew :siard-web:local:e2eTest`, run as its own command.
 
 ## 5. Documentation
 

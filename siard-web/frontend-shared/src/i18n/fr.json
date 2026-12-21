@@ -36,9 +36,13 @@
   },
   "log": {
     "title": "Fichier journal",
+    "lastLines": "Seules les {{count}} dernières lignes sont affichées. Téléchargez le fichier pour le voir en entier.",
     "refresh": "Actualiser",
     "download": "Télécharger",
-    "loadError": "Le fichier journal n'a pas pu être lu."
+    "loadError": "Le fichier journal n'a pas pu être lu.",
+    "notFound": "Le fichier journal n'existe plus.",
+    "downloadError": "Le fichier journal n'a pas pu être téléchargé.",
+    "readAt": "État à {{time}}"
   },
   "about": {
     "loadError": "Les informations n'ont pas pu être chargées."

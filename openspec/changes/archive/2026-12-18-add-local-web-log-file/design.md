@@ -42,9 +42,9 @@ Sorting by name uses the local time in the name. A clock change can misorder run
 ### D4: Log API reads only the current file
 
 `LogResource` under `/api/log` takes the current path from the config (`quarkus.log.file.path`), never from the request.
-- `GET /api/log` returns `{fileName, path, lines}`. It reads the file as UTF-8 (malformed bytes replaced) and keeps the last 100 lines in a deque. The file is at most 10 MB, so reading it whole is fine for one user.
+- `GET /api/log` returns `{fileName, path, lines, truncated}`. It reads the file as UTF-8 (malformed bytes replaced) and keeps the last 100 lines in a deque; `truncated` is true if it dropped a line, so the page can tell a file of exactly 100 lines from a longer one. The file is at most 10 MB, so reading it whole is fine for one user.
 - `GET /api/log/file` streams the file with `Content-Disposition: attachment; filename="<name>"`, like the LOB download in `ArchiveResource`.
-- A missing file answers 404 as a problem response. `fileName`, `path` and `lines` are marked required in the OpenAPI description.
+- A missing file answers 404 as a problem response. `fileName`, `path`, `lines` and `truncated` are marked required in the OpenAPI description.
 
 On Windows, reading a file the handler holds open works, because the handler does not lock it against reading.
 
@@ -52,9 +52,13 @@ On Windows, reading a file the handler holds open works, because the handler doe
 
 `AppMenu` sits in the toolbar after `LanguageMenu`, only when `navigation` is true. It is an icon button (`Menu` icon from `@mui/icons-material`) with the accessible name `t("menu.title")` and an MUI `Menu`. Its items are plain links to `/about` and `/log`; the archive page's navigation blocker asks first with unsaved changes, as for the Info link today. The separate Info button is removed.
 
-`LogView` at `/log` follows the About page's layout: an `h1` heading styled `h5`, then the content in a `Stack`. It uses `$api.useQuery("get", "/api/log")`. The lines are shown in a `Box component="pre"` with a monospace font, `overflow: auto` and a maximum height, so long lines scroll inside the box at 360 px. Refresh calls `refetch`, Download is an anchor to `/api/log/file` with `download`, and Show in file browser posts the path to `/api/files/reveal`, as the file chooser does. The texts reuse `fileChooser.reveal` and `fileChooser.error.revealFailed`. A 401 shows `session.missing`, as `AboutView` does.
+`LogView` at `/log` follows the About page's layout: an `h1` heading styled `h5`, then the content in a `Stack`. It uses `$api.useQuery("get", "/api/log")`. The lines are shown in a `Box component="pre"` with a monospace font, `overflow: auto` and a maximum height, so long lines scroll inside the box at 360 px. Above the box the page shows the time the lines were read (`dataUpdatedAt`, as `hh:mm:ss` in the UI language), and, if `truncated`, a note that only the last 100 lines are shown and that Download has the whole file. Refresh calls `refetch` and is disabled while a read runs, so the new time is its feedback. Show in file browser posts the path to `/api/files/reveal`, as the file chooser does. The texts reuse `fileChooser.reveal` and `fileChooser.error.revealFailed`. A 401 shows `session.missing` as a warning, as `AboutView` does: for the page, and for Download and Show in file browser.
 
-Texts: `menu.title` (new: Menu, Menü, Menu, Menu), `menu.item.showLogFile` taken over from the desktop unchanged (View log files, Logdateien anzeigen, Afficher les fichiers journaux, Visualizzare i file di registro), and new `log.title`, `log.refresh`, `log.download`, `log.loadError`.
+Download fetches `/api/log/file` through `fetchClient` (`parseAs: "blob"`) and saves the result through a temporary object URL and a link with `download`. Only an OK answer is saved; a 404 shows `log.notFound` and other errors `log.downloadError`.
+
+- *Alternative: a plain link to `/api/log/file` with `download`.* Rejected: the browser saves whatever comes back, so an expired session or a deleted file would be saved as the log file.
+
+Texts: `menu.title` (new: Menu, Menü, Menu, Menu), `menu.item.showLogFile` taken over from the desktop unchanged (View log files, Logdateien anzeigen, Afficher les fichiers journaux, Visualizzare i file di registro), and new `log.title`, `log.lastLines`, `log.refresh`, `log.download`, `log.loadError`, `log.notFound`, `log.downloadError`, `log.readAt`.
 
 ### D6: Test harnesses use a temp log folder
 

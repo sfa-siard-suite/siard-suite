@@ -58,6 +58,7 @@ class LogResourceTest {
                 .then().statusCode(200)
                 .body("fileName", is(file.getFileName().toString()))
                 .body("path", is(file.toAbsolutePath().toString()))
+                .body("truncated", is(true))
                 .extract().jsonPath().getList("lines", String.class);
         assertEquals(IntStream.rangeClosed(151, 250).mapToObj(n -> "line " + n).toList(), lines);
     }
@@ -66,7 +67,28 @@ class LogResourceTest {
     void shortFile() throws IOException {
         writeLines(12);
 
-        authenticated().get("/api/log").then().statusCode(200).body("lines.size()", is(12));
+        authenticated().get("/api/log").then().statusCode(200)
+                .body("lines.size()", is(12))
+                .body("truncated", is(false));
+    }
+
+    @Test
+    void exactly100LinesAreTheWholeFile() throws IOException {
+        writeLines(100);
+
+        authenticated().get("/api/log").then().statusCode(200)
+                .body("lines.size()", is(100))
+                .body("truncated", is(false));
+    }
+
+    @Test
+    void oneLineMoreIsTruncated() throws IOException {
+        writeLines(101);
+
+        authenticated().get("/api/log").then().statusCode(200)
+                .body("lines.size()", is(100))
+                .body("lines[0]", is("line 2"))
+                .body("truncated", is(true));
     }
 
     @Test

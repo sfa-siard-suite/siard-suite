@@ -332,7 +332,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### The log is shown in the app
 
-- **Web app:** "View log files" in the app menu opens a page with the last 100 lines of the current run's file, Refresh, Download and Show in file browser.
+- **Web app:** "View log files" in the app menu opens a page with the last 100 lines of the current run's file (a note says so), Refresh, Download and Show in file browser.
 - **Desktop:** the menu item opens the log file's folder in the file browser.
 - **Reason:** requested in issue #244, so users can see the log and send it to support without searching for the folder.
 - **Change:** `add-local-web-log-file`

@@ -286,6 +286,7 @@ components:
       - fileName
       - path
       - lines
+      - truncated
       properties:
         fileName:
           type: string
@@ -298,6 +299,9 @@ components:
           items:
             type: string
           description: "The last 100 lines, oldest first"
+        truncated:
+          type: boolean
+          description: True if the file has more lines than those returned
     MetadataHitDto:
       type: object
       required:

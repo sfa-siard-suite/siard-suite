@@ -85,18 +85,24 @@ At startup the agent SHALL keep the log files of the 20 newest runs, its own run
 
 ### Requirement: Read the current log
 
-`GET /api/log` SHALL return the current run's log file name (`fileName`), its absolute path (`path`) and its last 100 lines (`lines`, oldest first). `GET /api/log/file` SHALL return the whole current file as an attachment named like the file. Both SHALL only ever read the current run's file; no request can name another file. If the file is missing, both SHALL answer 404.
+`GET /api/log` SHALL return the current run's log file name (`fileName`), its absolute path (`path`) and its last 100 lines (`lines`, oldest first), and whether the file has more lines than those (`truncated`). `GET /api/log/file` SHALL return the whole current file as an attachment named like the file. Both SHALL only ever read the current run's file; no request can name another file. If the file is missing, both SHALL answer 404.
 
 #### Scenario: Last 100 lines
 - **GIVEN** a valid local session and a current log file of 250 lines
 - **WHEN** `GET /api/log` is requested
 - **THEN** the response status is 200 with `lines` holding the lines 151 to 250 in file order
 - **AND** `fileName` is the file's name and `path` its absolute path
+- **AND** `truncated` is true
 
 #### Scenario: Short file
 - **GIVEN** a valid local session and a current log file of 12 lines
 - **WHEN** `GET /api/log` is requested
-- **THEN** the response status is 200 with all 12 lines
+- **THEN** the response status is 200 with all 12 lines and `truncated` false
+
+#### Scenario: Exactly 100 lines
+- **GIVEN** a valid local session and a current log file of exactly 100 lines
+- **WHEN** `GET /api/log` is requested
+- **THEN** the response status is 200 with all 100 lines and `truncated` false
 
 #### Scenario: Download the whole file
 - **GIVEN** a valid local session and a current log file
@@ -120,13 +126,19 @@ At startup the agent SHALL keep the log files of the 20 newest runs, its own run
 
 ### Requirement: Log page
 
-The local frontend SHALL show, at `/log`, the current run's log file name and its last 100 lines in a monospaced box that scrolls within itself, with Refresh (reads the lines again), Download (the whole current file) and Show in file browser (the current file selected in the system file manager). A failed Show in file browser SHALL show a message and keep the lines.
+The local frontend SHALL show, at `/log`, the current run's log file name and its last 100 lines in a monospaced box that scrolls within itself, with the time the lines were read, Refresh (reads the lines again and updates that time), Download (fetches the whole current file and saves it only if the answer is OK) and Show in file browser (the current file selected in the system file manager). When the file has more lines than those shown (`truncated`), a note SHALL say that only the last 100 lines are shown and that Download has the whole file. A failed Show in file browser SHALL show a message and keep the lines; without a session that message SHALL be the session warning.
 
 #### Scenario: Lines and actions
 - **GIVEN** a valid local session and a current log file of 250 lines
 - **WHEN** the user opens `/log`
 - **THEN** the page shows the file name and the lines 151 to 250
+- **AND** a note says that only the last 100 lines are shown
 - **AND** it offers Refresh, Download and Show in file browser
+
+#### Scenario: Whole file shown
+- **GIVEN** a valid local session and a current log file of exactly 100 lines
+- **WHEN** the user opens `/log`
+- **THEN** the page shows all 100 lines and no note about the last 100 lines
 
 #### Scenario: Refresh shows new lines
 - **GIVEN** the log page is shown and the agent has logged a new line since
@@ -136,7 +148,17 @@ The local frontend SHALL show, at `/log`, the current run's log file name and it
 #### Scenario: Download
 - **GIVEN** the log page is shown
 - **WHEN** the user chooses Download
-- **THEN** the browser downloads `GET /api/log/file` under the log file's name
+- **THEN** the page fetches `GET /api/log/file` and the browser saves it under the log file's name
+
+#### Scenario: Download fails
+- **GIVEN** the log page is shown and `GET /api/log/file` answers 401, 404 or 500
+- **WHEN** the user chooses Download
+- **THEN** nothing is saved, the lines stay shown and the page shows the session warning (401), a message that the log file no longer exists (404) or a message that it could not be downloaded (other errors)
+
+#### Scenario: Time of the last read
+- **GIVEN** the log page shows the lines read at 09:00:00
+- **WHEN** the user chooses Refresh at 09:00:05
+- **THEN** the page shows 09:00:05 as the time the lines were read
 
 #### Scenario: Show in file browser
 - **GIVEN** the log page is shown
@@ -147,6 +169,11 @@ The local frontend SHALL show, at `/log`, the current run's log file name and it
 - **GIVEN** the log page is shown and `POST /api/files/reveal` answers 503
 - **WHEN** the user chooses Show in file browser
 - **THEN** a message says the file browser could not be opened and the lines stay shown
+
+#### Scenario: File browser without a session
+- **GIVEN** the log page is shown and `POST /api/files/reveal` answers 401
+- **WHEN** the user chooses Show in file browser
+- **THEN** the page shows the session warning, not the file browser message, and the lines stay shown
 
 #### Scenario: Log cannot be read
 - **GIVEN** a valid local session and `GET /api/log` answering 404 or 500

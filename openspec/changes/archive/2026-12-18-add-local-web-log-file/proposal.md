@@ -10,8 +10,8 @@ The local web app writes its log only to the console, which users never see, so 
 - A run's file is capped in size: when it reaches the cap it is moved to one backup file (`.1`) and a new file starts, so a run keeps at most two files.
 - At startup the agent keeps the 20 newest runs' log files and deletes older ones.
 - The launch token never reaches the log file; the launch URL stays on the console.
-- New API: `GET /api/log` (the last 100 lines, the file name and path of the current run's log) and `GET /api/log/file` (the whole current file as a download).
-- New page `/log`: the last 100 lines with Refresh, Download and Show in file browser (the current file selected, the earlier runs' files next to it).
+- New API: `GET /api/log` (the last 100 lines, whether the file has more, and the file name and path of the current run's log) and `GET /api/log/file` (the whole current file as a download).
+- New page `/log`: the last 100 lines (with a note when the file has more) and the time they were read, with Refresh, Download and Show in file browser (the current file selected, the earlier runs' files next to it).
 - The toolbar gets an app menu with Info and Log file, prepared for later items such as Help and Quit. **Info moves from the toolbar into this menu.** The language menu stays a menu of its own.
 
 Out of scope: a live stream of the log, a list of the earlier runs' files in the app, masking anything other than the launch token, Help and Quit.

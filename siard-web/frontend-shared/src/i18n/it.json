@@ -36,9 +36,13 @@
   },
   "log": {
     "title": "File di registro",
+    "lastLines": "Sono visualizzate solo le ultime {{count}} righe. Scaricare il file per vederlo per intero.",
     "refresh": "Aggiorna",
     "download": "Scarica",
-    "loadError": "Non è stato possibile leggere il file di registro."
+    "loadError": "Non è stato possibile leggere il file di registro.",
+    "notFound": "Il file di registro non esiste più.",
+    "downloadError": "Non è stato possibile scaricare il file di registro.",
+    "readAt": "Aggiornato alle {{time}}"
   },
   "about": {
     "loadError": "Non è stato possibile caricare le informazioni."
