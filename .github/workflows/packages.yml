@@ -2,6 +2,8 @@
 # - every push to main / workflow_dispatch: zipped distributions without a bundled runtime
 # - every v* tag (or manual dispatch): additionally the runtime-bundled zips for Windows and
 #   Linux (no macOS) and the .deb/.msi installers
+# - every v* tag: a draft GitHub release with the CHANGELOG.md section of the version and the
+#   desktop app and CLI artifacts
 name: Packages
 
 on:
@@ -82,7 +84,8 @@ jobs:
           norm() { basename "$1" | tr 'A-Z' 'a-z' | sed -E 's/-(linux|win|mac)(\.[a-z0-9]+)$/\2/' | tr '_' '-' | sed -E 's/([a-z])\.([0-9])/\1-\2/'; }
           mkdir -p artifacts/runtime artifacts/deb artifacts/msi
           for f in siard-suite-app/build/image-zip/*.zip siard-cmd/build/image-zip/*.zip siard-web/local/backend/build/image-zip/*.zip; do
-            cp "$f" "artifacts/runtime/$(norm "$f")"
+            # keep the OS: the draft release merges the Linux and Windows runtime zips into one folder
+            cp "$f" "artifacts/runtime/$(norm "$f" | sed "s/\.zip$/-$ARTIFACT_OS.zip/")"
           done
           for f in siard-suite-app/build/jpackage/*.{deb,msi} siard-cmd/build/installers/*.{deb,msi} siard-web/local/backend/build/jpackage/*.{deb,msi}; do
             case "$f" in
@@ -108,3 +111,37 @@ jobs:
         with:
           name: ${{ env.NAME_TAG }}-win-msi
           path: artifacts/msi/*
+
+  # creates a draft GitHub release for a v* tag; BAR reviews and publishes it manually
+  draft-release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [dist, packages]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            $0 ~ "^## " v "([ (]|$)" { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no section '## $version'. Rename 'Next Release' to '## $version' before tagging."
+            exit 1
+          fi
+      - uses: actions/download-artifact@v7
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # shortcut: the local web app (siard-suite-web*) is not released yet, include it once it is
+          find artifacts -type f ! -name 'siard-suite-web*' -print0 | sort -z | xargs -0 \
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
+              --title "SIARD Suite $GITHUB_REF_NAME" --notes-file release-notes.md

@@ -235,13 +235,18 @@ Versions follow the SIARD format version (2.2.x) and are managed with the [Axion
 ./gradlew currentVersion
 ```
 
-**Create a release:**
-```shell
-./gradlew release
-```
-This creates a tag and pushes it to remote, triggering GitHub Actions to build deliverables.
+Changes are collected in [CHANGELOG.md](CHANGELOG.md) under `## Next Release`.
 
-**Note:** Official GitHub releases must be created manually by BAR.
+**Create a release:**
+1. Run the release tests from the [release guide](release-guide.md). Every tag uses up a version number, so only tag a tested state.
+2. Check the version the tag will get: `./gradlew currentVersion` shows the current one; the release increments its patch number (e.g. `2.2.173` → `2.2.174`).
+3. In `CHANGELOG.md`, rename `## Next Release` to `## <version> (<date>)`, e.g. `## 2.2.174 (2026-12-22)`, add a new empty `## Next Release` above it, and push this to `main`.
+4. Create and push the tag:
+   ```shell
+   ./gradlew release
+   ```
+5. The tag triggers the `Packages` workflow. It builds the installers and zips and creates a **draft** GitHub release with the changelog section of the version as text and the desktop app and CLI artifacts attached. The workflow fails if `CHANGELOG.md` has no section for the version.
+6. BAR reviews the draft release and publishes it.
 
 ## Documentation
 
