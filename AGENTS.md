@@ -65,6 +65,8 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - Archive metadata text is what siard-api returns (it turns raw line breaks into spaces): check scenario values through siard-api, not in the raw XML.
 - Archive values are shown as stored, never translated (a boolean is `true`/`false`, not Yes/No in the interface language), as in the desktop; only the app's own labels are translated.
 - A page's secondary action (one that opens a dialog or a side task) is an outlined button, like the archive page's Close; a contained button is for a step's primary action.
+- A MUI Data Grid column whose values are objects (such as `CellDto`) has a `valueFormatter` that returns the text the cell shows, and its cell renderer shows that `formattedValue`: the grid's Ctrl+C copies the formatted value, so without it the copy is `[object Object]`.
+- A status line that appears and goes above a grid or list keeps its height while empty, so the content below does not move; an e2e test checks that it stays in place.
 - If a page would leave out a field the desktop shows although its data is available (in the API response or the archive's metadata), ask the user whether that is on purpose before implementing it, and record the answer as a deviation.
 
 ## Web app tests
@@ -72,6 +74,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - `./gradlew :siard-web:check` does not run the Playwright tests. Layout and viewport scenarios (for example 360 px) need an e2e test in `siard-web/local/frontend/e2e/`; run `./gradlew :siard-web:local:e2eTest` separately, as its own command.
 - In the sandbox, Quarkus packaging (`openApiUpdate`, `e2eTest`) needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR`, because `/tmp` is read-only. The first `e2eTest` downloads its browser from `cdn.playwright.dev`, `playwright.download.prss.microsoft.com` and `storage.googleapis.com`.
 - Query long lists by text, not by role with an accessible name: a role query computes every element's accessible name on each `waitFor` retry and makes the test hit vitest's time limit on a busy machine.
+- When a component test times out only in the full check, first measure where its time goes and reduce it if possible. Raise the time limit only when the time is inherent (for example fake-clock steps while a grid redraws), for that file only (`vi.setConfig({ testTimeout: ... })`), with a comment giving the reason, and tell the user that the limit was raised and why.
 - CI also runs the backend tests on Windows, which refuses to delete a file that is open. A test closes every file, database and archive it opens before its temporary folder is removed, and never deletes or moves a file the app still holds open.
 
 ## Approach
@@ -79,6 +82,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - Think before acting. Read existing files before writing code.
 - Be concise in output but thorough in reasoning.
 - Prefer editing over rewriting whole files.
+- Rename an identifier with the type checker's rename, or with a word-bounded replacement limited to the files that use it, and read the diff: a bulk replacement also changes same-named keys (for example a CSS `position`), which the type check does not catch.
 - Do not re-read files you have already read unless the file may have changed.
 - Test your code before declaring done.
 - No sycophantic openers or closing fluff.
