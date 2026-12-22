@@ -260,8 +260,10 @@ function RecordsContent({
 
   function showMatch(found: Match | null) {
     setMatch(found);
-    if (found) {
-      showPage(Math.floor(found.row / PAGE_SIZE) + 1);
+    const target = found ? Math.floor(found.row / PAGE_SIZE) + 1 : page;
+    // a match on the page already shown must not add a browser history entry
+    if (target !== page) {
+      showPage(target);
     }
   }
 

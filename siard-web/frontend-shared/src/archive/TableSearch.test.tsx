@@ -1,5 +1,6 @@
 import { focusManager } from "@tanstack/react-query";
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { useLocation } from "react-router";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import en from "../i18n/en.json";
 import { advanceTime } from "../test";
@@ -369,6 +370,36 @@ describe("showing the match", () => {
       .filter((url) => url.pathname.endsWith("/rows"))
       .map((url) => url.searchParams.get("offset"));
     expect(new Set(offsets)).toEqual(new Set(["0"]));
+  });
+
+  it("navigates only for a match on another page", async () => {
+    paymentApi((query) =>
+      query.get("afterRow") === "-1" ? match(7, [3, 4]) : match(749, [1]),
+    );
+    const locations = new Set<string>();
+    function LocationProbe() {
+      const { key, search } = useLocation();
+      locations.add(`${key}${search}`);
+      return null;
+    }
+    renderBrowser(RECORDS, undefined, {
+      renderActions: () => <LocationProbe />,
+    });
+    await screen.findAllByText("r99");
+
+    await search("WILSON");
+    await expectMarked(7, 3);
+    next();
+    await expectMarked(7, 4);
+    fireEvent.click(previousButton());
+    await expectMarked(7, 3);
+    expect(locations.size).toBe(1);
+
+    next();
+    await expectMarked(7, 4);
+    next();
+    await expectMarked(749, 1);
+    expect(locations.size).toBe(2);
   });
 
   it("marks no cell when the search is answered 401", async () => {
