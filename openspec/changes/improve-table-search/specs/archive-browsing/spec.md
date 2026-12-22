@@ -119,17 +119,17 @@ The shared frontend package SHALL provide archive browse views that, given an `a
 
 ### Requirement: Table search shows the match
 
-When the table search finds a match, the records page SHALL show the page that contains its row, select the row, mark the matching cell and, once that page's rows are shown, scroll the grid so that the marked cell is visible, vertically and horizontally.
+When the table search finds a match, the records page SHALL show the page that contains its row, select the row, mark the matching cell and, once that page's rows are shown, scroll the grid so that the marked cell is visible, vertically and horizontally. Where the grid is narrower than the cell, the cell's left edge is shown.
 
 #### Scenario: Match far down and to the right is scrolled into view
 - **GIVEN** the local app shows the records of `customer` of `sfdbsakila.siard` in a window 360 px wide and 640 px high, where `DELVALLE` occurs only in row 597 (`last_name`, column 3, and `email`, column 4)
 - **WHEN** the user searches `DELVALLE` and chooses "Next"
-- **THEN** the grid shows page 6 and the cell of row 597, column 3 is marked and lies inside the grid's visible area
+- **THEN** the grid shows page 6 and the cell of row 597, column 3 is marked, its whole height lies inside the grid's visible area below the column headers, and its left edge is in view (the grid is narrower than the column there)
 
 #### Scenario: Match on the page already shown
 - **GIVEN** the records of `customer` are shown on page 1 and the grid is scrolled to its top
 - **WHEN** the user searches `WILSON` (row 7, columns 3 and 4) and chooses "Next"
-- **THEN** no rows request is made for another page, and the cell of row 7, column 3 is marked and lies inside the grid's visible area
+- **THEN** no rows request is made for another page, and the cell of row 7, column 3 is marked and scrolled into view as in the scenario above
 
 #### Scenario: Search answered 401
 - **GIVEN** a table's records are shown

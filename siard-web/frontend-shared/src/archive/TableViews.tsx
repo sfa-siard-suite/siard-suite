@@ -1,7 +1,12 @@
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
-import { DataGrid, type GridColDef } from "@mui/x-data-grid";
-import { useMemo, useState } from "react";
+import {
+  DataGrid,
+  type GridColDef,
+  gridRowsMetaSelector,
+  useGridApiRef,
+} from "@mui/x-data-grid";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/core-schema";
@@ -21,6 +26,12 @@ type CellDto = components["schemas"]["CellDto"];
 const PAGE_SIZE = 100;
 
 type GridRow = { id: number } & Record<string, CellDto | number>;
+
+/** The class of the search's matching cell (improve-table-search D7). */
+const MATCH_CLASS = "search-match";
+
+/** How many animation frames the scroll to a match waits at most for the grid to measure its rows. */
+const MAX_SCROLL_FRAMES = 30;
 
 const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
 
@@ -137,6 +148,7 @@ function RecordsContent({
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
   const path = { archiveId, s: schemaIndex, t: tableIndex };
   const [match, setMatch] = useState<Match | null>(null);
+  const apiRef = useGridApiRef();
 
   const table = coreApi.useQuery(
     "get",
@@ -198,6 +210,36 @@ function RecordsContent({
     [rows.data],
   );
 
+  // scrolls to a new match once its page's rows are shown, not to the previous page's rows, and not again when
+  // the rows are reloaded (D7)
+  const scrolledTo = useRef<Match | null>(null);
+  useEffect(() => {
+    if (
+      !match ||
+      scrolledTo.current === match ||
+      !gridRows.some((row) => row.id === match.row)
+    ) {
+      return;
+    }
+    // the grid measures a new page's rows a frame after it gets them, and cannot scroll to a row before
+    let frames = 0;
+    let request = 0;
+    const scroll = () => {
+      if (gridRowsMetaSelector(apiRef).positions.length > 0) {
+        scrolledTo.current = match;
+        // with server-side paging, the grid counts rows from the table's first row
+        apiRef.current?.scrollToIndexes({
+          rowIndex: match.row,
+          colIndex: match.column,
+        });
+      } else if (++frames < MAX_SCROLL_FRAMES) {
+        request = requestAnimationFrame(scroll);
+      }
+    };
+    scroll();
+    return () => cancelAnimationFrame(request);
+  }, [match, gridRows, apiRef]);
+
   function showPage(target: number) {
     setSearchParams((params) => {
       params.set("page", String(target));
@@ -235,7 +277,15 @@ function RecordsContent({
       <DataGrid
         // fills the content pane below the title and search and scrolls its rows inside, so the
         // column headers and the paging stay visible
-        sx={{ flex: 1, minHeight: 300 }}
+        sx={{
+          flex: 1,
+          minHeight: 300,
+          [`& .${MATCH_CLASS}`]: {
+            outline: (theme) => `2px solid ${theme.palette.primary.main}`,
+            outlineOffset: "-2px",
+          },
+        }}
+        apiRef={apiRef}
         rows={gridRows}
         columns={columns}
         loading={rows.isLoading}
@@ -254,6 +304,12 @@ function RecordsContent({
           type: "include",
           ids: new Set(match ? [match.row] : []),
         }}
+        // and its matching cell is outlined
+        getCellClassName={({ id, field }) =>
+          match && id === match.row && field === `c${match.column}`
+            ? MATCH_CLASS
+            : ""
+        }
         // jsdom has no layout, so a virtualized grid would render no rows there (design D12)
         disableVirtualization={import.meta.env.MODE === "test"}
       />

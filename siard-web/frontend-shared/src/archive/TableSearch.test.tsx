@@ -94,6 +94,22 @@ const announcement = () => screen.getByTestId("search-announcement");
 const selectedRow = (row: number) =>
   document.querySelector(`[role="row"][data-id="${row}"]`);
 
+const markedCells = () => document.querySelectorAll(".search-match");
+
+/** Waits until the cell of `row` and `column` is the one marked cell, in the selected row. */
+async function expectMarked(row: number, column: number) {
+  await advanceUntil(() => {
+    const cells = markedCells();
+    expect(cells).toHaveLength(1);
+    expect(cells[0]).toHaveAttribute("data-field", `c${column}`);
+    expect(cells[0].closest('[role="row"]')).toHaveAttribute(
+      "data-id",
+      String(row),
+    );
+  });
+  expect(selectedRow(row)).toHaveAttribute("aria-selected", "true");
+}
+
 async function expectSelected(row: number) {
   await advanceUntil(() =>
     expect(selectedRow(row)).toHaveAttribute("aria-selected", "true"),
@@ -250,6 +266,80 @@ describe("progress, Stop and Continue", () => {
     expect(screen.queryAllByText(/^r\d+$/)).toHaveLength(0);
   });
 
+  it("keeps the stopped search when the window regains focus", async () => {
+    // the focus state is global; later tests need the browser's again
+    onTestFinished(() => focusManager.setFocused(undefined));
+    const { requests } = await stoppedAt10750();
+    const loads = () =>
+      requests.filter((url) => url.pathname.endsWith("/rows")).length;
+    const before = loads();
+
+    act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+
+    await waitFor(() => expect(loads()).toBeGreaterThan(before));
+    expect(status()).toHaveTextContent("Stopped at row 10,750");
+    await expectMarked(749, 1);
+    expect(previousButton()).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("ends with a lost session", async () => {
+    const { fail, requests } = paymentApi(async (query) => {
+      await delay(400);
+      return budget(query);
+    });
+    const onUnauthorized = vi.fn();
+    renderBrowser(RECORDS, onUnauthorized);
+    await screen.findAllByText("r99");
+    await search("zzz");
+    await expectText(/^Searching from row 1/);
+
+    fail.status = 401;
+
+    await advanceUntil(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(screen.queryAllByText(/^r\d+$/)).toHaveLength(0);
+    expect(status()).not.toBeInTheDocument();
+    expect(screen.queryByText(S.announce.searching)).not.toBeInTheDocument();
+    expect(requests.every((url) => !url.search.includes("token"))).toBe(true);
+  });
+});
+
+// spec requirement "Table search shows the match" (the scroll is checked by the e2e test, as jsdom has no layout)
+describe("showing the match", () => {
+  it("marks the matching cells of a row on the page already shown", async () => {
+    const { searches, requests } = paymentApi(() => match(7, [3, 4]));
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+
+    await search("WILSON");
+    await expectMarked(7, 3);
+    next();
+    await expectMarked(7, 4);
+
+    expect(searches).toHaveLength(1);
+    const offsets = requests
+      .filter((url) => url.pathname.endsWith("/rows"))
+      .map((url) => url.searchParams.get("offset"));
+    expect(new Set(offsets)).toEqual(new Set(["0"]));
+  });
+
+  it("marks no cell when the search is answered 401", async () => {
+    const { fail, requests } = paymentApi(() => match(7, [3]));
+    const onUnauthorized = vi.fn();
+    renderBrowser(RECORDS, onUnauthorized);
+    await screen.findAllByText("r99");
+    fail.status = 401;
+
+    await search("x");
+
+    await advanceUntil(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(markedCells()).toHaveLength(0);
+    expect(screen.queryAllByText(/^r\d+$/)).toHaveLength(0);
+    expect(requests.every((url) => !url.search.includes("token"))).toBe(true);
+  });
+});
 
 // spec requirement "Previous revisits matches found with Next"
 describe("Previous", () => {
@@ -296,3 +386,245 @@ describe("Previous", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent(S.previous);
   });
 
+  it("goes back with the button and with Shift+Enter, without requests", async () => {
+    const { searches } = await visitTwoRows();
+    const sent = searches.length;
+
+    fireEvent.click(previousButton());
+    await expectSelected(7);
+    expect(announcement()).toHaveTextContent("Match in row 8, column amount");
+    fireEvent.keyDown(screen.getByLabelText(en.search.table.dialog.search), {
+      key: "Enter",
+      shiftKey: true,
+    });
+    await waitFor(() =>
+      expect(announcement()).toHaveTextContent(
+        "Match in row 8, column last_name",
+      ),
+    );
+
+    expect(searches).toHaveLength(sent);
+    expect(previousButton()).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+// spec requirement "Where the table search starts and when it starts over"
+describe("starting over", () => {
+  it.each([
+    [
+      "the term",
+      () =>
+        fireEvent.change(screen.getByLabelText(en.search.table.dialog.search), {
+          target: { value: "y" },
+        }),
+    ],
+    [
+      "the match-case option",
+      () => fireEvent.click(screen.getByLabelText(S.matchCase)),
+    ],
+  ])("starts over when %s changes", async (_what, change) => {
+    const { searches } = paymentApi((query) =>
+      query.get("afterRow") === "-1" ? match(7, [1]) : match(12, [1]),
+    );
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectSelected(7);
+    next();
+    await expectSelected(12);
+    expect(previousButton()).not.toHaveAttribute("aria-disabled");
+
+    change();
+
+    await waitFor(() =>
+      expect(selectedRow(12)).not.toHaveAttribute("aria-selected", "true"),
+    );
+    expect(status()).not.toBeInTheDocument();
+    expect(previousButton()).toHaveAttribute("aria-disabled", "true");
+
+    // from the page shown, not after the match in row 12
+    next();
+    await waitFor(() => expect(searches.at(-1)?.get("afterRow")).toBe("-1"));
+  });
+
+  it("starts over in another table", async () => {
+    const { searches, requests } = paymentApi(
+      () => match(7, [1]),
+      [{ name: "rental", rows: 4, columns: ["rental_id", "rental_date"] }],
+    );
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectSelected(7);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: en.archive.structure.toggle.replace("{{name}}", "rental"),
+      }),
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "Records (4)" }));
+    await screen.findAllByText("r3");
+
+    expect(screen.getByLabelText(en.search.table.dialog.search)).toHaveValue(
+      "",
+    );
+    expect(previousButton()).toHaveAttribute("aria-disabled", "true");
+    await search("x");
+    await waitFor(() => expect(searches).toHaveLength(2));
+    expect(searches[1].get("afterRow")).toBe("-1");
+    expect(
+      requests.filter((url) => url.pathname.endsWith("/search")).at(-1)
+        ?.pathname,
+    ).toContain("/tables/1/");
+  });
+
+  it("starts over after showing another table and coming back", async () => {
+    paymentApi(
+      (query) =>
+        query.get("afterRow") === "-1" ? match(5, [1]) : match(7, [1]),
+      [{ name: "rental", rows: 4, columns: ["rental_id", "rental_date"] }],
+    );
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectMarked(5, 1);
+    next();
+    await expectMarked(7, 1);
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: en.archive.structure.toggle.replace("{{name}}", "rental"),
+      }),
+    );
+    fireEvent.click(await screen.findByRole("link", { name: "Records (4)" }));
+    await screen.findAllByText("r3");
+    fireEvent.click(
+      await screen.findByRole("link", { name: "Records (16049)" }),
+    );
+    await screen.findAllByText("r99");
+
+    expect(markedCells()).toHaveLength(0);
+    expect(status()).not.toBeInTheDocument();
+    expect(previousButton()).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("starts over after a reload", async () => {
+    paymentApi((query) =>
+      query.get("afterRow") === "-1" ? match(5, [1]) : match(7, [1]),
+    );
+    const { unmount } = renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectMarked(5, 1);
+    next();
+    await expectMarked(7, 1);
+
+    unmount();
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+
+    expect(markedCells()).toHaveLength(0);
+    expect(status()).not.toBeInTheDocument();
+    expect(previousButton()).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("keeps the search while paging alone", async () => {
+    const { searches } = paymentApi((query) =>
+      query.get("afterRow") === "-1" ? match(5, [1]) : match(7, [2]),
+    );
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectMarked(5, 1);
+    next();
+    await expectMarked(7, 2);
+    const sent = searches.length;
+
+    for (const [button, row] of [
+      [/next page/i, "r199"],
+      [/next page/i, "r299"],
+      [/previous page/i, "r199"],
+      [/previous page/i, "r99"],
+    ] as const) {
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      await screen.findAllByText(row);
+    }
+
+    await expectMarked(7, 2);
+    fireEvent.click(previousButton());
+    await expectMarked(5, 1);
+    expect(searches).toHaveLength(sent);
+  });
+});
+
+// spec requirement "Table search continues from the beginning"
+describe("continuing from the beginning", () => {
+  it("says that the match was found after continuing from the beginning", async () => {
+    const { searches } = paymentApi((query) => {
+      if (query.get("afterRow") === "-1" && !query.get("untilRow")) {
+        return match(749, [1]);
+      }
+      if (query.get("untilRow")) {
+        return match(20, [1]);
+      }
+      return { found: false, columns: [], complete: true };
+    });
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectSelected(749);
+
+    next();
+
+    await expectSelected(20);
+    expect(status()).toHaveTextContent(S.foundAfterWrap);
+    expect(searches.at(-1)?.get("untilRow")).toBe("749");
+  });
+
+  it("ends with no other match", async () => {
+    paymentApi((query) =>
+      query.get("afterRow") === "-1" && !query.get("untilRow")
+        ? match(749, [1])
+        : { found: false, columns: [], complete: true },
+    );
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectSelected(749);
+
+    next();
+
+    await waitFor(() => expect(status()).toHaveTextContent(S.noOther));
+    expect(announcement()).toHaveTextContent(S.noOther);
+  });
+});
+
+// spec requirement "Table search is announced to screen readers"
+describe("announcements", () => {
+  it("announces the search once, not its progress", async () => {
+    paymentApi(async (query) => {
+      await delay(400);
+      return budget(query);
+    });
+    renderBrowser(RECORDS);
+    await screen.findAllByText("r99");
+    const texts: string[] = [];
+    const observer = new MutationObserver(() =>
+      texts.push(announcement().textContent ?? ""),
+    );
+    observer.observe(announcement(), {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+
+    await search("zzz");
+    await expectText(/now at row 15,000 of 16,049/);
+    observer.disconnect();
+    fireEvent.click(screen.getByRole("button", { name: S.stop }));
+
+    expect(texts.filter((text, i) => text !== texts[i - 1])).toEqual([
+      S.announce.searching,
+    ]);
+  });
+});
