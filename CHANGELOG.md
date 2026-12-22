@@ -2,6 +2,8 @@
 
 ## Next Release
 
+* Feature:
+  * Local web app (`siard-web/local`) - release candidate of the app based on web technologies that will replace the JavaFX based desktop app. It is not feature complete yet.
 * Security:
   * Release artifacts bundle an updated Java 21 runtime that fixes "Java4Shell" (CVE-2026-114938), see https://www.bacs.admin.ch/de/warnung-java-2-de. Users of the zip distributions without a bundled runtime must update their own Java installation.
 * Fix:
