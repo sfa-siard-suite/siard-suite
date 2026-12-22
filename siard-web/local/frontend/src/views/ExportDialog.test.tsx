@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { i18n } from "@siard-web/shared";
 import de from "@siard-web/shared/i18n/de.json";
 import en from "@siard-web/shared/i18n/en.json";
@@ -304,6 +304,36 @@ test("window regains focus while exporting: the page does not reload until the e
 
   send({ state: "done", folder: HOME });
   await waitFor(() => expect(archiveLoads()).toBeGreaterThan(before));
+});
+
+test("while Start waits for its answer: a second Start, Cancel and Escape do nothing", async () => {
+  const requests = stub();
+  const answer = globalThis.fetch;
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  vi.stubGlobal("fetch", async (request: Request) => {
+    const response = await answer(request);
+    if (new URL(request.url).pathname === EXPORTS) {
+      await held;
+    }
+    return response;
+  });
+  const { dialog } = await openDialog();
+  await check(dialog, "TSIMPLE");
+  await chooseHome(dialog);
+
+  fireEvent.click(start(dialog));
+  expect(start(dialog)).toBeDisabled();
+  expect(
+    within(dialog).getByRole("button", { name: ex.cancel }),
+  ).toBeDisabled();
+  fireEvent.click(start(dialog));
+  fireEvent.keyDown(dialog, { key: "Escape" });
+  expect(screen.getByRole("dialog", { name: ex.title })).toBe(dialog);
+
+  release();
+  expect(await within(dialog).findByRole("progressbar")).toBeInTheDocument();
+  expect(posts(requests)).toHaveLength(1);
 });
 
 test("without a session Start closes the dialog and shows the session warning", async () => {

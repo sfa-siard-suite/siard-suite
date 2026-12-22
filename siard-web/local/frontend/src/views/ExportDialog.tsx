@@ -53,6 +53,8 @@ export default function ExportDialog({
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [folder, setFolder] = useState<string | null>(null);
   const [step, setStep] = useState<Step>({ step: "choose", error: null });
+  // Start was sent and not answered yet, which takes a while if the archive is busy
+  const [starting, setStarting] = useState(false);
 
   const archive = $api.useQuery("get", "/api/archives/{archiveId}", {
     params: { path: { archiveId } },
@@ -113,6 +115,7 @@ export default function ExportDialog({
     if (folder === null) {
       return;
     }
+    setStarting(true);
     try {
       const { data } = await fetchClient.POST(
         "/api/archive-files/{archiveId}/exports",
@@ -143,6 +146,8 @@ export default function ExportDialog({
       } else {
         setStep({ step: "choose", error: startError(error) });
       }
+    } finally {
+      setStarting(false);
     }
   };
 
@@ -195,8 +200,8 @@ export default function ExportDialog({
       open
       fullWidth
       maxWidth="sm"
-      // while running, Escape and clicks outside do nothing: only Cancel ends it
-      onClose={running ? undefined : onClose}
+      // while starting or running, Escape and clicks outside do nothing: only Cancel ends a running export
+      onClose={starting || running ? undefined : onClose}
       aria-labelledby="export-title"
     >
       <DialogTitle id="export-title">{t("export.title")}</DialogTitle>
@@ -280,7 +285,11 @@ export default function ExportDialog({
                 gap: 2,
               }}
             >
-              <Button variant="outlined" onClick={() => void chooseFolder()}>
+              <Button
+                variant="outlined"
+                disabled={starting}
+                onClick={() => void chooseFolder()}
+              >
                 {t("export.chooseFolder")}
               </Button>
               <Typography sx={{ overflowWrap: "anywhere" }}>
@@ -294,12 +303,12 @@ export default function ExportDialog({
             )}
           </DialogContent>
           <DialogActions>
-            <Button variant="outlined" onClick={onClose}>
+            <Button variant="outlined" disabled={starting} onClick={onClose}>
               {t("export.cancel")}
             </Button>
             <Button
               variant="contained"
-              disabled={chosen.length === 0 || folder === null}
+              disabled={starting || chosen.length === 0 || folder === null}
               onClick={() => void start()}
             >
               {t("export.start")}
