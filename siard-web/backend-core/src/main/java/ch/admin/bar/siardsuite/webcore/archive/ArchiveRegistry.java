@@ -155,7 +155,7 @@ public class ArchiveRegistry {
             throw notFound();
         }
         entry.lastUsed = clock.instant();
-        return new ArchiveLease(entry);
+        return new ArchiveLease(entry, clock);
     }
 
     /**

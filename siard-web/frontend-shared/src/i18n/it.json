@@ -497,5 +497,31 @@
       "unreachable": "Nessun database risponde a questo host e porta.",
       "other": "Non è stato possibile caricare la struttura del database."
     }
+  },
+  "export": {
+    "button": "Esporta",
+    "title": "Esporta archivio SIARD",
+    "text": "Seleziona le tabelle che vuoi esportare",
+    "tables": "Tabelle",
+    "chooseFolder": "Scegli cartella…",
+    "noFolder": "Nessuna cartella scelta",
+    "start": "Avvia",
+    "cancel": "Annulla",
+    "close": "Chiudi",
+    "ok": "OK",
+    "table": "Esportazione di {{table}}",
+    "progress": "Avanzamento dell'esportazione",
+    "tablesDone": "{{done}} di {{total}} tabelle",
+    "done": "I tuoi dati sono stati esportati con successo in:",
+    "failed": "Esportazione non riuscita.",
+    "targetExists": "«{{path}}» esiste già nella cartella scelta. Scegli un'altra cartella.",
+    "running": "Questo archivio è già in corso di esportazione.",
+    "startFailed": "Non è stato possibile avviare l'esportazione.",
+    "unsavedChanges": "Salva o scarta le modifiche prima di esportare.",
+    "leave": {
+      "title": "Esportazione in corso",
+      "text": "Se esci da questa pagina, l'esportazione continua, ma non potrai più seguirla né annullarla.",
+      "leave": "Esci"
+    }
   }
 }

@@ -5,10 +5,16 @@ import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Link as RouterLink, useNavigate, useParams } from "react-router";
+import {
+  Link as RouterLink,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
 import { ArchiveBrowser, type SaveAsTarget } from "@siard-web/shared";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
 import { useFileChooser } from "../files/useFileChooser";
+import ExportDialog from "./ExportDialog";
 import InspectActions from "./InspectActions";
 
 /**
@@ -42,6 +48,17 @@ export default function ArchiveInspectView() {
   const queryClient = useQueryClient();
   const [sessionLost, setSessionLost] = useState(false);
   const onUnauthorized = useCallback(() => setSessionLost(true), []);
+  // the start page's Export opens the dialog once; the state is then dropped, so a reload does not open it again
+  const location = useLocation();
+  const [exporting, setExporting] = useState(
+    (location.state as { export?: boolean } | null)?.export === true,
+  );
+  const [exportBusy, setExportBusy] = useState(false);
+  useEffect(() => {
+    if ((location.state as { export?: boolean } | null)?.export) {
+      void navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
   // same query key as the browser's own archive query, so this sends no extra request. It only reads the
   // browser's answers: it never refetches by itself, so a lost archive's list of unsaved changes is not
   // replaced when the window gets the focus again (edit-archive-metadata design D16)
@@ -154,9 +171,20 @@ export default function ArchiveInspectView() {
             current={current}
             // asks with unsaved changes; leaving then closes the archive (D2, D4)
             onClose={() => void navigate("/")}
+            onExport={() => setExporting(true)}
+            exportBusy={exportBusy}
           />
         )}
       />
+      {exporting && (
+        <ExportDialog
+          archiveId={archiveId}
+          choose={() => choose({ mode: "folder" })}
+          onBusy={setExportBusy}
+          onClose={() => setExporting(false)}
+          onSessionLost={onUnauthorized}
+        />
+      )}
       {chooser}
     </Box>
   );

@@ -39,7 +39,7 @@ class PrimitiveValueRenderer implements ValueRenderer {
                                                           .maxCellContentLength()) + "...";
         }
 
-        return stringValue;
+        return HtmlTemplate.escape(stringValue);
     }
 
     @Override

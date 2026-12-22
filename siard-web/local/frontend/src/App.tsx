@@ -93,6 +93,7 @@ export const routes = createRoutesFromElements(
       <Route path="about" element={<AboutView />} />
       <Route path="log" element={<LogView />} />
       <Route path="open" element={<OpenView />} />
+      <Route path="export" element={<OpenView purpose="export" />} />
       <Route path="archives/:archiveId/*" element={<ArchiveInspectView />} />
       <Route path="archive" element={<ArchiveWizardLayout />}>
         <Route index element={<ArchiveView />} />

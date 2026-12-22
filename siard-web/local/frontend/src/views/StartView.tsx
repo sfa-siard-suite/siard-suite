@@ -18,7 +18,7 @@ import "./StartView.css";
 
 type Action = "archive" | "open" | "upload" | "export";
 
-/** Start page; the upload and export entry points follow with their features. */
+/** Start page; the upload entry point follows with its feature. */
 export default function StartView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -36,7 +36,9 @@ export default function StartView() {
           ? () => navigate("/archive")
           : name === "open"
             ? () => navigate("/open")
-            : undefined
+            : name === "export"
+              ? () => navigate("/export")
+              : undefined
       }
       onPointerEnter={() => setHovered(name)}
       onPointerLeave={() => setHovered(null)}

@@ -42,9 +42,9 @@ dependencies {
     runtimeOnly(libs.msv.core)
     runtimeOnly(libs.xsdlib)
 
-    implementation(libs.jsoup)
-
     testImplementation(platform(libs.junit.bom))
+    // parses exported pages in the export tests
+    testImplementation(libs.jsoup)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.hamcrest)
@@ -55,7 +55,28 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform()
+    useJUnitPlatform {
+        excludeTags("large-table")
+    }
+    // expected exports hold Zurich times; Java on Windows ignores the CI's TZ variable, and DU caches
+    // its formats with the zone they were created in, so a later TimeZone.setDefault is too late
+    systemProperty("user.timezone", "Europe/Zurich")
+}
+
+// exports a table larger than the heap (spec archive-html-export, "Tables of any size")
+val largeTableTest = tasks.register<Test>("largeTableTest") {
+    description = "Exports a table whose HTML page is larger than the test JVM's heap."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform {
+        includeTags("large-table")
+    }
+    maxHeapSize = "64m"
+}
+
+tasks.check {
+    dependsOn(largeTableTest)
 }
 
 // Create necessary directories

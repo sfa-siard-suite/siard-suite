@@ -1,23 +1,5 @@
 ## Harness Suggestions
 
-Suggestion: [add-local-web-database-preview] in AGENTS.md
-Reason: A web form must take its required fields and validators from the desktop form (`Validator.*` in the FXML presenter), not only its layout. The details form left the password optional although the desktop requires it; an empty password then reached the driver and showed as "No database answers at this host and port".
-
-Suggestion: [add-local-web-database-preview] in openspec/config.yaml
-Reason: Add to `rules.design`: when a design holds a JDBC connection open beyond the request that opened it, state its transaction state and the locks it keeps. The preview kept the metadata load's transaction open (autocommit off, `COUNT(*)` on every table) for up to 30 minutes; only the review found the table locks.
-
-Suggestion: [add-local-web-database-preview] in openspec/config.yaml
-Reason: Add to `rules.specs`: a page with several states (loading, failure, content) states its width and frame per state, with an e2e scenario for each. The preview step's full width was specified for the route, so the loading and failure screens were wider than the other steps until the user noticed it.
-
-Suggestion: [add-local-web-language-switcher] in AGENTS.md
-Reason: The "Web app tests" note names only `cdn.playwright.dev` for the first `e2eTest`, but the browser download also needed `playwright.download.prss.microsoft.com` and `storage.googleapis.com`; the run failed twice before all three hosts were allowed.
-
-Suggestion: [add-local-web-language-switcher] in AGENTS.md
-Reason: Add to "Web apps": user settings of the local app are stored by the agent (its SQLite database), never in browser storage, because the agent's random port changes the origin on every launch. This had to be worked out again while exploring, and an earlier decision (D12 of add-local-web-app-setup) had used the same fact to not store the language at all.
-
-Suggestion: [add-local-web-language-switcher] in AGENTS.md
-Reason: Add to "Web app tests": the local frontend has no `@testing-library/user-event`; tests use `fireEvent` and wait for the result (`findBy…`, `waitFor`). The first menu test imported `user-event` and failed to load.
-
 Suggestion: [add-local-web-log-file] in AGENTS.md
 Reason: Add to "Web app tests": a test that puts a file path into a request URL encodes it (`URLEncoder`), most of all with RestAssured's `urlEncodingEnabled(false)`. `LogResourceTest` passed on Linux (`/tmp/...`) but failed on the Windows CI with `URISyntaxException`, because a Windows path has a drive letter and backslashes.
 
@@ -26,6 +8,13 @@ Reason: Add to "Web app tests": the frontend's `src/api/schema.d.ts` is generate
 
 ## Processed
 
+- [add-local-web-database-preview] required fields and validators from the desktop presenter: AGENTS.md "Web apps (siard-web)" (2026-12-22).
+- [add-local-web-database-preview] + [add-html-table-export] a resource kept beyond its request states its locks, concurrent use and idle timeout: config.yaml `rules.design` (2026-12-22).
+- [add-local-web-database-preview] width and frame per page state: config.yaml `rules.design`, sibling-layout rule, without an e2e test per state (2026-12-22).
+- [add-local-web-language-switcher] all three Playwright download hosts: AGENTS.md "Web app tests" (2026-12-22).
+- [add-local-web-language-switcher] user settings stored by the agent, not in browser storage: AGENTS.md "Web apps (siard-web)" (2026-12-22).
+- [add-local-web-language-switcher] no `@testing-library/user-event`: dropped, visible in package.json (2026-12-22).
+- [add-html-table-export] focus-reload scenarios in every step that holds state, also a running job: config.yaml `rules.specs` (2026-12-22).
 - [add-metadata-search] ask before leaving out a desktop field whose data is available: AGENTS.md "Web apps (siard-web)" (2026-12-17).
 - [add-metadata-search] query long lists by text in tests: AGENTS.md "Web app tests" (2026-12-17).
 - [add-metadata-search] archive values shown as stored, never translated: AGENTS.md "Web apps (siard-web)" (2026-12-17).

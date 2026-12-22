@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { i18n } from "@siard-web/shared";
 import de from "@siard-web/shared/i18n/de.json";
@@ -6,7 +6,7 @@ import en from "@siard-web/shared/i18n/en.json";
 import fr from "@siard-web/shared/i18n/fr.json";
 import it from "@siard-web/shared/i18n/it.json";
 import { renderAt, respondWith } from "../test/render";
-import { stubRoutes } from "../test/routes";
+import { chooserRoutes, HOME, type Routes, stubRoutes } from "../test/routes";
 
 const plain = (value: string) => value.replace(/<\/?strong>/g, "");
 
@@ -42,7 +42,7 @@ test.each([
   },
 );
 
-// Open left this loop for its own tests below (design D8)
+// Open and Export left this loop for their own tests below (design D8; add-html-table-export D11)
 test("query text is ignored and pointer and keyboard activation are inert", async () => {
   await i18n.changeLanguage("en");
   renderAt("/?title=%3Cscript%3Ealert(1)%3C%2Fscript%3E");
@@ -50,7 +50,7 @@ test("query text is ignored and pointer and keyboard activation are inert", asyn
   const before = overview.innerHTML;
   expect(overview).not.toHaveTextContent("alert(1)");
   expect(overview.querySelector("script")).toBeNull();
-  for (const name of [en.startPage.upload, en.startPage.export]) {
+  for (const name of [en.startPage.upload]) {
     const button = screen.getByRole("button", { name });
     fireEvent.click(button);
     for (const key of ["Enter", " "]) {
@@ -65,13 +65,13 @@ test("query text is ignored and pointer and keyboard activation are inert", asyn
   ).not.toBeInTheDocument();
 });
 
-test("without a session, Upload and Export stay inert and send no request", async () => {
+test("without a session, Upload stays inert and sends no request", async () => {
   await i18n.changeLanguage("en");
   const fetchMock = respondWith(401, { status: 401 });
   renderAt("/");
   const before = fetchMock.mock.calls.length;
 
-  for (const name of [en.startPage.upload, en.startPage.export]) {
+  for (const name of [en.startPage.upload]) {
     const button = screen.getByRole("button", { name });
     fireEvent.click(button);
     for (const key of ["Enter", " "]) {
@@ -220,4 +220,126 @@ test("a direct visit to /open shows the open page with header and app menu", asy
   expect(
     screen.getByRole("button", { name: en.menu.title }),
   ).toBeInTheDocument();
+});
+
+// Spec requirement "Export workflow entry point" of local-web-start-page (add-html-table-export)
+
+const ARCHIVE_ROUTES = {
+  "GET /api/recent-files": [200, []],
+  ...chooserRoutes,
+  "POST /api/archive-files": [201, { archiveId: "a1" }],
+  "GET /api/archives/a1": [
+    200,
+    {
+      dbName: "Sample Database",
+      schemas: [{ index: 0, name: "SampleSchema" }],
+    },
+  ],
+  "GET /api/archives/a1/schemas/0": [
+    200,
+    {
+      index: 0,
+      name: "SampleSchema",
+      tables: [{ index: 0, name: "TSIMPLE", rows: 4, columnCount: 25 }],
+      views: [],
+      types: [],
+      routines: [],
+    },
+  ],
+  "DELETE /api/archives/a1": [204],
+} satisfies Routes;
+
+test.each([
+  { language: "en", resource: en },
+  { language: "de", resource: de },
+])(
+  "$language: Export leads to /export, and the opened archive shows the export dialog",
+  async ({ language, resource }) => {
+    await i18n.changeLanguage(language);
+    stubRoutes(ARCHIVE_ROUTES);
+    const { router } = renderAt("/");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: resource.startPage.export }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: resource.export.title,
+      }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/export");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: resource.open.chooseFile }),
+    );
+    const listing = await screen.findByRole("list", { name: HOME });
+    fireEvent.doubleClick(within(listing).getByText("db.siard"));
+
+    expect(
+      await screen.findByRole("dialog", { name: resource.export.title }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/archives/a1");
+  },
+);
+
+test("the home link on /export sends no open request; a reload of the archive page shows no dialog", async () => {
+  await i18n.changeLanguage("en");
+  const requests = stubRoutes(ARCHIVE_ROUTES);
+  const first = renderAt("/");
+  fireEvent.click(screen.getByRole("button", { name: en.startPage.export }));
+  await screen.findByRole("heading", { name: en.export.title });
+
+  fireEvent.click(screen.getByRole("link", { name: "SIARD Suite" }));
+
+  expect(
+    await screen.findByRole("region", { name: "SIARD" }),
+  ).toBeInTheDocument();
+  expect(requests.some((request) => request.method === "POST")).toBe(false);
+
+  // through /export to the archive page, close the dialog, then reload with what history holds now
+  fireEvent.click(screen.getByRole("button", { name: en.startPage.export }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: en.open.chooseFile }),
+  );
+  fireEvent.doubleClick(
+    within(await screen.findByRole("list", { name: HOME })).getByText(
+      "db.siard",
+    ),
+  );
+  const dialog = await screen.findByRole("dialog", { name: en.export.title });
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: en.export.cancel }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const { pathname, state } = first.router.state.location;
+  expect(state).toBeNull();
+  first.unmount();
+
+  renderAt({ pathname, state });
+
+  expect(
+    await screen.findByRole("button", { name: en.export.button }),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("Export without a session leads to /export, which shows the session warning", async () => {
+  await i18n.changeLanguage("en");
+  const requests = stubRoutes({
+    "GET /api/recent-files": [401, { status: 401 }],
+  });
+  const { router } = renderAt("/");
+
+  fireEvent.click(screen.getByRole("button", { name: en.startPage.export }));
+
+  expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+  expect(router.state.location.pathname).toBe("/export");
+  expect(router.state.location.search).toBe("");
+  for (const request of requests) {
+    expect(request.url.href).not.toMatch(/token/i);
+    expect(request.body).not.toMatch(/token/i);
+  }
 });

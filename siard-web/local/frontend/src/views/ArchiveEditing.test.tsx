@@ -184,7 +184,7 @@ test("the bottom row has Close on the left and the draft's actions while there a
     within(row())
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([en.inspect.close]);
+  ).toEqual([en.inspect.close, en.export.button]);
 
   fireEvent.change(screen.getByRole("textbox", { name: DESCRIPTION }), {
     target: { value: "mine" },
@@ -195,7 +195,13 @@ test("the bottom row has Close on the left and the draft's actions while there a
     within(row())
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([en.inspect.close, edit.discard, edit.saveAs, edit.save]);
+  ).toEqual([
+    en.inspect.close,
+    en.export.button,
+    edit.discard,
+    edit.saveAs,
+    edit.save,
+  ]);
 });
 
 test("Save as chooses a .siard file in save mode and shows the new archive", async () => {

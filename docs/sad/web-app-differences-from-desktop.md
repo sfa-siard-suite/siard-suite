@@ -364,6 +364,34 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `add-local-web-database-preview`
 - **Applies to:** local app
 
+## Table Export
+
+The folder layout per schema and table, the escaped pages, external large objects by name only and the stop before overwriting a file are not differences: since `add-html-table-export` the desktop exports the same way, through the same siard-api code.
+
+### The export shows its progress and can be cancelled
+
+- **Web app:** the export dialog shows the current table, "n of m tables" and a progress bar, with Cancel; Cancel, a failure or closing the app deletes every file the export wrote.
+- **Desktop:** the export runs on the window's thread, without progress or Cancel, and the window does not respond until it ends.
+- **Reason:** the export runs in the agent while the browser only shows it; a large table takes minutes, and a cancelled export must not leave a half-written page.
+- **Change:** `add-html-table-export`
+- **Applies to:** local app
+
+### Export waits for unsaved changes
+
+- **Web app:** Export on the archive page is disabled, with a tooltip, while the archive has unsaved metadata changes.
+- **Desktop:** Export is always enabled; changes applied with Apply are already in the file, and unapplied ones on the current page are dropped when leaving it.
+- **Reason:** the web app's draft lives in the browser and the agent exports the archive without it, so the pages would silently lack the changes the user sees.
+- **Change:** `add-html-table-export`
+- **Applies to:** local app
+
+### Export from the start page opens an archive page first
+
+- **Web app:** Export on the start page goes to an "Export SIARD archive" page that opens an archive like Open, then shows the archive page with the export dialog.
+- **Desktop:** Export on the start page asks for the archive in a file dialog and then shows the table selection.
+- **Reason:** the browser has no native file dialog for the agent's files; the page reuses Open's chooser, and the archive page keeps the archive open for the export.
+- **Change:** `add-html-table-export`
+- **Applies to:** local app
+
 ## Bug Fixes
 
 Desktop behaviour the web apps do not copy because it is a bug, not a decision.
