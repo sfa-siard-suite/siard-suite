@@ -285,6 +285,27 @@ test("window regains focus: the dialog keeps its tables and folder", async () =>
   act(() => focusManager.setFocused(undefined));
 });
 
+test("window regains focus while exporting: the page does not reload until the export ends", async () => {
+  const requests = stub();
+  await startTsimple();
+  const archiveLoads = () =>
+    requests.filter(
+      (request) =>
+        request.method === "GET" && request.url.pathname === "/api/archives/a1",
+    ).length;
+  const before = archiveLoads();
+
+  // the export holds the archive's lock, so a reload would wait for it and fail with 503
+  act(() => {
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(archiveLoads()).toBe(before);
+
+  send({ state: "done", folder: HOME });
+  await waitFor(() => expect(archiveLoads()).toBeGreaterThan(before));
+});
+
 test("without a session Start closes the dialog and shows the session warning", async () => {
   const requests = stub([401, { status: 401 }]);
   const { dialog, router } = await openDialog();

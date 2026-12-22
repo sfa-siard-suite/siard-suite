@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -11,7 +11,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
-import { useQueries } from "@tanstack/react-query";
+import { focusManager, useQueries } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
@@ -180,6 +180,15 @@ export default function ExportDialog({
     });
 
   const running = step.step === "export" && step.state.state === "running";
+  // the export holds the archive's lock: a reload of the page's data when the window regains focus would wait for
+  // it and fail with 503, which replaces the page with a load error. Afterwards the focus check is back.
+  useEffect(() => {
+    if (!running) {
+      return;
+    }
+    focusManager.setFocused(false);
+    return () => focusManager.setFocused(undefined);
+  }, [running]);
 
   return (
     <Dialog
