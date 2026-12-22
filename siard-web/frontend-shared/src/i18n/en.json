@@ -68,6 +68,7 @@
       "searching": "Searching from row {{first}} ... now at row {{current}} of {{total}}",
       "wrapped": "Continued from the beginning ... now at row {{current}} of {{total}}",
       "stopped": "Stopped at row {{current}}: no match from row {{first}}.",
+      "stoppedAtStart": "Stopped at row {{current}}, before any rows were searched.",
       "noOther": "No other match in the table.",
       "none": "No match in the table.",
       "foundAfterWrap": "Match found after continuing from the beginning",

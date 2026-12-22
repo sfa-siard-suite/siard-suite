@@ -6,7 +6,7 @@ The search on a table's records page jumps to the next match and marks its row, 
 
 ## What Changes
 
-- The grid scrolls the match into view, vertically and horizontally, once the match's page has loaded, and marks the matching cell (the row stays selected as today).
+- The grid scrolls the match into view, vertically and horizontally, once the match's page has loaded, and marks the matching cell. The match row is highlighted instead of selected, so that copying is not affected.
 - Next steps through every matching cell of a row (left to right) before going to the next row. **BREAKING** (API): the search response replaces `column` with `columns`, the list of all matching columns of the found row. Both web apps use the shared frontend, so no other client is affected.
 - New optional search parameter `untilRow`: the scan ends before that row and answers `complete: true`. Used to end a wrapped search where it started, without reading further rows.
 - A **Previous** button revisits the matches found with Next, instantly and without a request. The browser remembers at most 1000 visited matches. It is disabled, with a tooltip explaining why, when there is nothing to go back to. Shift+Enter in the search field does the same as Previous.
@@ -15,6 +15,7 @@ The search on a table's records page jumps to the next match and marks its row, 
 - With no current match, or after the user has left the match's page, Next starts at the first row of the page shown instead of at row 1.
 - The history of visited matches and the status line reset when the search term, the match-case option, the table or the archive changes (also after Save as) or the page is reloaded, and when Next starts from another page.
 - Screen readers hear the changes of state (searching, match with row and column name, continued from the beginning, stopped, no other match), not every progress update.
+- Ctrl+C (Cmd+C) copies the focused cell's text as the cell shows it; before, it copied `[object Object]`.
 - New texts in German, French, Italian and English. Deliberate deviations from the desktop are recorded in design.md and `docs/sad/web-app-differences-from-desktop.md`.
 
 Out of scope:

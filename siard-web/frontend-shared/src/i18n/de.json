@@ -68,6 +68,7 @@
       "searching": "Suche ab Zeile {{first}} ... jetzt bei Zeile {{current}} von {{total}}",
       "wrapped": "Am Anfang fortgesetzt ... jetzt bei Zeile {{current}} von {{total}}",
       "stopped": "Angehalten bei Zeile {{current}}: kein Treffer ab Zeile {{first}}.",
+      "stoppedAtStart": "Angehalten bei Zeile {{current}}, bevor Zeilen durchsucht wurden.",
       "noOther": "Kein weiterer Treffer in der Tabelle.",
       "none": "Kein Treffer in der Tabelle.",
       "foundAfterWrap": "Treffer gefunden, nachdem die Suche am Anfang fortgesetzt wurde",

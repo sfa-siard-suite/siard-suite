@@ -34,6 +34,14 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `add-archive-browsing-core`
 - **Applies to:** all web apps
 
+### A cell's text can be copied
+
+- **Web app:** Ctrl+C (Cmd+C on macOS) copies the focused cell's text as the cell shows it: a shortened text with its "…", a large object as its size, an empty cell as nothing. Text selected with the mouse is copied as selected. The search match's row is highlighted, not selected, so it does not change what is copied.
+- **Desktop:** the records table cannot copy a cell; a value cut off by its column's width can only be read by widening the column.
+- **Reason:** a cell's text is often cut off by its column's width, and copying it is the usual way to use it elsewhere.
+- **Change:** `improve-table-search`
+- **Applies to:** all web apps
+
 ### Large objects are downloaded, not opened
 
 - **Web app:** a large-object cell shows its size and a download link; the file is saved, never shown in the browser, and named `t{table}-r{row}-c{column}.bin` whatever its type.

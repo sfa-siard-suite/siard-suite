@@ -91,12 +91,12 @@ const previousButton = () =>
   screen.getByRole("button", { name: en.button.previous });
 const status = () => screen.queryByTestId("search-status");
 const announcement = () => screen.getByTestId("search-announcement");
-const selectedRow = (row: number) =>
+const rowElement = (row: number) =>
   document.querySelector(`[role="row"][data-id="${row}"]`);
 
 const markedCells = () => document.querySelectorAll(".search-match");
 
-/** Waits until the cell of `row` and `column` is the one marked cell, in the selected row. */
+/** Waits until the cell of `row` and `column` is the one marked cell, in the highlighted row. */
 async function expectMarked(row: number, column: number) {
   await advanceUntil(() => {
     const cells = markedCells();
@@ -107,12 +107,12 @@ async function expectMarked(row: number, column: number) {
       String(row),
     );
   });
-  expect(selectedRow(row)).toHaveAttribute("aria-selected", "true");
+  expect(rowElement(row)).toHaveClass("search-match-row");
 }
 
-async function expectSelected(row: number) {
+async function expectHighlighted(row: number) {
   await advanceUntil(() =>
-    expect(selectedRow(row)).toHaveAttribute("aria-selected", "true"),
+    expect(rowElement(row)).toHaveClass("search-match-row"),
   );
 }
 
@@ -131,7 +131,7 @@ async function stoppedAt10750(after: Answer = budget) {
   renderBrowser(RECORDS);
   await screen.findAllByText("r99");
   await search("zzz");
-  await expectSelected(749);
+  await expectHighlighted(749);
 
   next();
   await expectText("Searching from row 751 ... now at row 10,750 of 16,049");
@@ -141,6 +141,45 @@ async function stoppedAt10750(after: Answer = budget) {
 
 // spec requirement "Table search shows its progress and can be stopped"
 describe("progress, Stop and Continue", () => {
+  it.each([
+    [
+      "before the first answer",
+      // every request answers after 2 s
+      () => true,
+      "Searching from row 501 ... now at row 501 of 16,049",
+      "Stopped at row 501, before any rows were searched.",
+      "Stopped at row 501, before any rows were searched.",
+    ],
+    [
+      "before the first answer after continuing from the beginning",
+      // the rows from 501 to the end answer at once without a match; the wrapped request after 2 s
+      (query: URLSearchParams) => query.has("untilRow"),
+      "Continued from the beginning ... now at row 1 of 16,049",
+      "Stopped at row 1: no match from row 501.",
+      "Stopped at row 1",
+    ],
+  ])(
+    "never shows a row before the start when stopped %s",
+    async (_when, slow, searching, stopped, announced) => {
+      paymentApi(async (query) => {
+        if (!slow(query)) {
+          return { found: false, columns: [], complete: true };
+        }
+        await delay(2000);
+        return budget(query);
+      });
+      renderBrowser(`${RECORDS}?page=6`);
+      await screen.findAllByText("r599");
+
+      await search("zzz");
+      await expectText(searching);
+      fireEvent.click(screen.getByRole("button", { name: S.stop }));
+
+      expect(status()).toHaveTextContent(stopped);
+      expect(announcement()).toHaveTextContent(announced);
+    },
+  );
+
   it("shows the progress and stops", async () => {
     const { searches } = await stoppedAt10750();
 
@@ -187,7 +226,7 @@ describe("progress, Stop and Continue", () => {
     expect(status()).toHaveTextContent("Stopped at row 10,750");
     fireEvent.click(screen.getByRole("button", { name: S.continue }));
 
-    await expectSelected(12000);
+    await expectHighlighted(12000);
     expect(searches.at(-1)?.get("afterRow")).toBe("10749");
   });
 
@@ -198,11 +237,11 @@ describe("progress, Stop and Continue", () => {
         : budget(query),
     );
     fireEvent.click(screen.getByRole("button", { name: S.continue }));
-    await expectSelected(12000);
+    await expectHighlighted(12000);
 
     fireEvent.click(previousButton());
 
-    await expectSelected(749);
+    await expectHighlighted(749);
     const page = requests
       .filter((url) => url.pathname.endsWith("/rows"))
       .at(-1);
@@ -229,7 +268,7 @@ describe("progress, Stop and Continue", () => {
     fireEvent.click(screen.getByRole("button", { name: S.dismiss }));
 
     expect(status()).not.toBeInTheDocument();
-    expect(selectedRow(749)).toHaveAttribute("aria-selected", "true");
+    expect(rowElement(749)).toHaveClass("search-match-row");
     expect(previousButton()).toHaveAttribute("aria-disabled", "true");
   });
 
@@ -242,7 +281,7 @@ describe("progress, Stop and Continue", () => {
     await screen.findAllByText("r99");
 
     await search("r5");
-    await expectSelected(5);
+    await expectHighlighted(5);
     await advanceTime(600);
 
     expect(status()).not.toBeInTheDocument();
@@ -351,10 +390,10 @@ describe("Previous", () => {
     renderBrowser(RECORDS);
     await screen.findAllByText("r99");
     await search("x");
-    await expectSelected(7);
+    await expectHighlighted(7);
     next();
     next();
-    await expectSelected(12);
+    await expectHighlighted(12);
     return api;
   }
 
@@ -391,7 +430,7 @@ describe("Previous", () => {
     const sent = searches.length;
 
     fireEvent.click(previousButton());
-    await expectSelected(7);
+    await expectHighlighted(7);
     expect(announcement()).toHaveTextContent("Match in row 8, column amount");
     fireEvent.keyDown(screen.getByLabelText(en.search.table.dialog.search), {
       key: "Enter",
@@ -429,15 +468,15 @@ describe("starting over", () => {
     renderBrowser(RECORDS);
     await screen.findAllByText("r99");
     await search("x");
-    await expectSelected(7);
+    await expectHighlighted(7);
     next();
-    await expectSelected(12);
+    await expectHighlighted(12);
     expect(previousButton()).not.toHaveAttribute("aria-disabled");
 
     change();
 
     await waitFor(() =>
-      expect(selectedRow(12)).not.toHaveAttribute("aria-selected", "true"),
+      expect(rowElement(12)).not.toHaveClass("search-match-row"),
     );
     expect(status()).not.toBeInTheDocument();
     expect(previousButton()).toHaveAttribute("aria-disabled", "true");
@@ -455,7 +494,7 @@ describe("starting over", () => {
     renderBrowser(RECORDS);
     await screen.findAllByText("r99");
     await search("x");
-    await expectSelected(7);
+    await expectHighlighted(7);
 
     fireEvent.click(
       await screen.findByRole("button", {
@@ -572,11 +611,11 @@ describe("continuing from the beginning", () => {
     renderBrowser(RECORDS);
     await screen.findAllByText("r99");
     await search("x");
-    await expectSelected(749);
+    await expectHighlighted(749);
 
     next();
 
-    await expectSelected(20);
+    await expectHighlighted(20);
     expect(status()).toHaveTextContent(S.foundAfterWrap);
     expect(searches.at(-1)?.get("untilRow")).toBe("749");
   });
@@ -590,7 +629,7 @@ describe("continuing from the beginning", () => {
     renderBrowser(RECORDS);
     await screen.findAllByText("r99");
     await search("x");
-    await expectSelected(749);
+    await expectHighlighted(749);
 
     next();
 

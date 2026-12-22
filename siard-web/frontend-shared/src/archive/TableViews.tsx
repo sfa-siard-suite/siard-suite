@@ -1,5 +1,6 @@
 import Link from "@mui/material/Link";
 import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
 import {
   DataGrid,
   type GridColDef,
@@ -9,6 +10,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import type { components } from "../api/core-schema";
 import { coreApi } from "../api/core";
 import { useReportError } from "./errors";
@@ -29,6 +31,9 @@ type GridRow = { id: number } & Record<string, CellDto | number>;
 
 /** The class of the search's matching cell (improve-table-search D7). */
 const MATCH_CLASS = "search-match";
+
+/** The class of the search match's row, highlighted instead of selected, so that Ctrl+C copies the focused cell (D7, D13). */
+const MATCH_ROW_CLASS = "search-match-row";
 
 /** How many animation frames the scroll to a match waits at most for the grid to measure its rows. */
 const MAX_SCROLL_FRAMES = 30;
@@ -190,14 +195,20 @@ function RecordsContent({
         flex: 1,
         sortable: false,
         filterable: false,
-        renderCell: ({ value, row }) => (
-          <Cell
-            cell={value as CellDto | undefined}
-            contentUrl={`/api/archives/${encodeURIComponent(archiveId)}/schemas/${schemaIndex}/tables/${tableIndex}/rows/${row.id}/columns/${c}/content`}
-          />
-        ),
+        // what Ctrl+C copies from the focused cell (D13)
+        valueFormatter: (value: CellDto | undefined) => shownText(value, t),
+        // shows the text Ctrl+C copies; a large object's as its download link
+        renderCell: ({ value, formattedValue, row }) =>
+          (value as CellDto | undefined)?.type === "lob" ? (
+            <LobLink
+              text={formattedValue as string}
+              contentUrl={`/api/archives/${encodeURIComponent(archiveId)}/schemas/${schemaIndex}/tables/${tableIndex}/rows/${row.id}/columns/${c}/content`}
+            />
+          ) : (
+            (formattedValue as string)
+          ),
       })),
-    [table.data, archiveId, schemaIndex, tableIndex],
+    [table.data, archiveId, schemaIndex, tableIndex, t],
   );
   const gridRows = useMemo<GridRow[]>(
     () =>
@@ -280,6 +291,13 @@ function RecordsContent({
         sx={{
           flex: 1,
           minHeight: 300,
+          [`& .${MATCH_ROW_CLASS}`]: {
+            backgroundColor: (theme) =>
+              alpha(
+                theme.palette.primary.main,
+                theme.palette.action.selectedOpacity,
+              ),
+          },
           [`& .${MATCH_CLASS}`]: {
             outline: (theme) => `2px solid ${theme.palette.primary.main}`,
             outlineOffset: "-2px",
@@ -299,11 +317,10 @@ function RecordsContent({
         disableColumnFilter
         disableColumnMenu
         disableRowSelectionOnClick
-        // the search match is marked as the selected row
-        rowSelectionModel={{
-          type: "include",
-          ids: new Set(match ? [match.row] : []),
-        }}
+        // the search match's row is highlighted, not selected: the grid would copy a selected row on Ctrl+C
+        getRowClassName={({ id }) =>
+          match && id === match.row ? MATCH_ROW_CLASS : ""
+        }
         // and its matching cell is outlined
         getCellClassName={({ id, field }) =>
           match && id === match.row && field === `c${match.column}`
@@ -317,24 +334,27 @@ function RecordsContent({
   );
 }
 
-function Cell({
-  cell,
-  contentUrl,
-}: {
-  cell: CellDto | undefined;
-  contentUrl: string;
-}) {
-  const { t } = useTranslation();
+/**
+ * The text a cell shows and Ctrl+C copies, the column's formatted value: a shortened text with its "…", a large
+ * object as its size.
+ */
+function shownText(cell: CellDto | undefined, t: TFunction): string {
   switch (cell?.type) {
     case "text":
-      return <>{cell.truncated ? `${cell.value}…` : cell.value}</>;
+      return cell.truncated ? `${cell.value}…` : (cell.value ?? "");
     case "lob":
-      return (
-        <Link href={contentUrl} download aria-label={t("archive.lob.download")}>
-          {t("archive.lob.size", { size: cell.length ?? 0 })}
-        </Link>
-      );
+      return t("archive.lob.size", { size: cell.length ?? 0 });
     default:
-      return null;
+      return "";
   }
+}
+
+/** A large-object cell: its size text as the link that downloads it. */
+function LobLink({ text, contentUrl }: { text: string; contentUrl: string }) {
+  const { t } = useTranslation();
+  return (
+    <Link href={contentUrl} download aria-label={t("archive.lob.download")}>
+      {text}
+    </Link>
+  );
 }

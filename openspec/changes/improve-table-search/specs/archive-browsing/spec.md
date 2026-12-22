@@ -80,7 +80,7 @@ The shared frontend package SHALL provide archive browse views that, given an `a
 #### Scenario: Search jumps to the match
 - **GIVEN** a table's records are shown and the API reports a match in row 750, column 1
 - **WHEN** the user searches and chooses "Next"
-- **THEN** the page containing row 750 is shown, row 750 is selected and its cell in column 1 is marked
+- **THEN** the page containing row 750 is shown, row 750 is highlighted and its cell in column 1 is marked
 - **AND** when the API answers `found: false, complete: false` the view continues the search from `nextRow` until it finds a match or the search ends
 
 #### Scenario: Archive no longer open
@@ -119,7 +119,7 @@ The shared frontend package SHALL provide archive browse views that, given an `a
 
 ### Requirement: Table search shows the match
 
-When the table search finds a match, the records page SHALL show the page that contains its row, select the row, mark the matching cell and, once that page's rows are shown, scroll the grid so that the marked cell is visible, vertically and horizontally. Where the grid is narrower than the cell, the cell's left edge is shown.
+When the table search finds a match, the records page SHALL show the page that contains its row, highlight the row without selecting it in the grid (so that copying is not affected, see "Copying a cell's text"), mark the matching cell and, once that page's rows are shown, scroll the grid so that the marked cell is visible, vertically and horizontally. Where the grid is narrower than the cell, the cell's left edge is shown.
 
 #### Scenario: Match far down and to the right is scrolled into view
 - **GIVEN** the local app shows the records of `customer` of `sfdbsakila.siard` in a window 360 px wide and 640 px high, where `DELVALLE` occurs only in row 597 (`last_name`, column 3, and `email`, column 4)
@@ -135,6 +135,36 @@ When the table search finds a match, the records page SHALL show the page that c
 - **GIVEN** a table's records are shown
 - **WHEN** the user searches and the search request is answered 401
 - **THEN** the views report it to the host app through the callback, show no row data and mark no cell
+- **AND** no launch token appears in the address bar or in any request
+
+### Requirement: Copying a cell's text
+
+The records grid SHALL copy the focused cell's text to the clipboard when the user presses Ctrl+C (Cmd+C on macOS), as the cell shows it: a shortened text with its "…", a large-object cell as its size text, an empty cell as nothing, without quotes. A shown search match SHALL NOT change what is copied. Text the user selected with the mouse is copied as selected.
+
+#### Scenario: Copy a text cell
+- **GIVEN** a table's records are shown and the cell of row 2, column 1 holds `r2`
+- **WHEN** the user clicks that cell and presses Ctrl+C
+- **THEN** the clipboard holds exactly `r2`
+
+#### Scenario: Copy while a match is shown
+- **GIVEN** the search has marked the cell of row 7, column 3
+- **WHEN** the user clicks the cell of row 8, column 1 and presses Ctrl+C
+- **THEN** the clipboard holds the text of that cell only, not the match row
+
+#### Scenario: Copy a shortened text and a large object
+- **GIVEN** a cell holds a text shortened to 4096 characters and another cell a large object of 2048 bytes
+- **WHEN** the user copies each of them with Ctrl+C
+- **THEN** the clipboard holds the 4096 characters followed by "…", and then `2048 bytes`
+
+#### Scenario: Copy text selected with the mouse
+- **GIVEN** the user has selected part of a cell's text with the mouse
+- **WHEN** the user presses Ctrl+C
+- **THEN** the clipboard holds the selected text, as the browser copies it
+
+#### Scenario: Nothing to copy without a session
+- **GIVEN** a table's records page is opened
+- **WHEN** the rows request is answered 401
+- **THEN** the views report it to the host app through the callback and show no row data, so no cell can be copied
 - **AND** no launch token appears in the address bar or in any request
 
 ### Requirement: Next steps through every matching cell
@@ -203,13 +233,24 @@ When the table search finds a match, the records page SHALL show the page that c
 
 ### Requirement: Table search shows its progress and can be stopped
 
-While a search has not ended after 0.5 seconds, a status line below the search field SHALL show "Searching from row {first} ... now at row {current} of {total}" with a "Stop" button; row numbers count from 1 and are formatted in the interface language. Stop ends the search and shows "Stopped at row {current}: no match from row {first}." with "Continue" and a close button (x).
+While a search has not ended after 0.5 seconds, a status line below the search field SHALL show "Searching from row {first} ... now at row {current} of {total}" with a "Stop" button. Stop ends the search and shows "Stopped at row {current}: no match from row {first}." with "Continue" and a close button (x). Row numbers count from 1, in the interface language's format; {current} is never before the search's start. The empty line keeps its height, so the grid does not move.
 
 #### Scenario: Progress and stop
 - **GIVEN** the records of `payment` (16049 rows) are shown, the current match is in row 749, and the API answers each search request after 0.4 seconds with `found: false, complete: false` and a `nextRow` 5000 further on
 - **WHEN** the user chooses "Next" and, once the line reads "Searching from row 751 ... now at row 10,750 of 16,049", chooses "Stop"
 - **THEN** the line reads "Stopped at row 10,750: no match from row 751." with "Continue" and a close button whose tooltip is "Don't continue this search"
 - **AND** no further search request is made and "Next" is enabled
+
+#### Scenario: Stop before the first answer
+- **GIVEN** the records of `payment` are shown on page 6 (rows 501 to 600) and the API answers each search request after 2 seconds
+- **WHEN** the user searches, and chooses "Stop" once the line reads "Searching from row 501 ... now at row 501 of 16,049"
+- **THEN** the line and the live region read "Stopped at row 501, before any rows were searched."
+- **AND** when the search had instead reached the end of the table and continued from the beginning, the line reads "Stopped at row 1: no match from row 501."
+
+#### Scenario: The grid stays in place
+- **GIVEN** the local app shows the records of `customer` of `sfdbsakila.siard` in a window 1280 px wide and 800 px high, with an empty status line
+- **WHEN** the user searches a value that occurs nowhere and the line reads "No match in the table."
+- **THEN** the top of the grid is where it was before the search
 
 #### Scenario: Continue and Next resume where the search stopped
 - **GIVEN** the search above was stopped at row 10,750 and the grid still shows the page of row 749

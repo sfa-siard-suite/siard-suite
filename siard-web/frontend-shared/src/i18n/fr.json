@@ -68,6 +68,7 @@
       "searching": "Recherche à partir de la ligne {{first}} ... maintenant à la ligne {{current}} sur {{total}}",
       "wrapped": "Reprise depuis le début ... maintenant à la ligne {{current}} sur {{total}}",
       "stopped": "Arrêtée à la ligne {{current}} : aucun résultat depuis la ligne {{first}}.",
+      "stoppedAtStart": "Arrêtée à la ligne {{current}}, avant qu'aucune ligne n'ait été parcourue.",
       "noOther": "Aucun autre résultat dans la table.",
       "none": "Aucun résultat dans la table.",
       "foundAfterWrap": "Résultat trouvé après reprise depuis le début",

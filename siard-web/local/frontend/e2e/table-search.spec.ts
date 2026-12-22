@@ -82,3 +82,34 @@ test("a match is scrolled into view in a small window", async ({ browser }) => {
     agent.stop();
   }
 });
+
+// spec requirement "Table search shows its progress and can be stopped", scenario "The grid stays in place"
+test("the status line does not move the grid", async ({ browser }) => {
+  const agent = await startAgent(10);
+  const context = await browser.newContext({
+    locale: "en",
+    viewport: { width: 1280, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await openArchive(page, agent.launchUrl, testFile("sfdbsakila.siard"));
+    await page.getByRole("button", { name: toggle("Schemas (1)") }).click();
+    await page.getByRole("button", { name: toggle("customer") }).click();
+    await page.getByRole("link", { name: "Records (599)" }).click();
+    const grid = page.getByRole("grid");
+    // the title, the row count and the rows are loaded, so nothing above the grid changes any more
+    await expect(page.getByTestId("row-count")).toHaveText("599");
+    await expect(page.locator('[role="row"][data-id="0"]')).toBeVisible();
+    const before = (await grid.boundingBox())!;
+
+    await search(page, "no such value anywhere");
+    await expect(page.getByTestId("search-status")).toHaveText(
+      en.archive.search.none,
+    );
+
+    expect((await grid.boundingBox())!.y, "grid top").toBe(before.y);
+  } finally {
+    await context.close();
+    agent.stop();
+  }
+});

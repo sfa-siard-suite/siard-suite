@@ -14,6 +14,7 @@ import { ReasonedButton } from "./editing/DraftActions";
 import {
   currentCell,
   type SearchState,
+  type SearchStatus,
   useTableSearch,
 } from "./tableSearchState";
 
@@ -151,54 +152,78 @@ export function TableSearch({
           {t("button.next")}
         </Button>
       </Box>
-      {statusText && (
-        <Box
-          data-testid="search-status"
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 1,
-            alignItems: "center",
-            mt: 1,
-          }}
-        >
-          <Typography variant="body2">{statusText}</Typography>
-          {searching && (
-            <Button
-              size="small"
-              variant="outlined"
-              onClick={() => dispatch({ type: "stop" })}
-            >
-              {t("archive.search.stop")}
-            </Button>
-          )}
-          {state.status.kind === "stopped" && (
-            <>
+      {/* keeps the height of one status line with its small buttons (31 px) when empty, so the grid below
+          does not move when the line appears or goes */}
+      <Box sx={{ mt: 1, minHeight: 31 }}>
+        {statusText && (
+          <Box
+            data-testid="search-status"
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 1,
+              alignItems: "center",
+            }}
+          >
+            <Typography variant="body2">{statusText}</Typography>
+            {searching && (
               <Button
                 size="small"
                 variant="outlined"
-                onClick={() => dispatch({ type: "continue" })}
+                onClick={() => dispatch({ type: "stop" })}
               >
-                {t("archive.search.continue")}
+                {t("archive.search.stop")}
               </Button>
-              <Tooltip title={t("archive.search.dismiss")}>
-                <IconButton
+            )}
+            {state.status.kind === "stopped" && (
+              <>
+                <Button
                   size="small"
-                  aria-label={t("archive.search.dismiss")}
-                  onClick={() => dispatch({ type: "dismiss" })}
+                  variant="outlined"
+                  onClick={() => dispatch({ type: "continue" })}
                 >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            </>
-          )}
-        </Box>
-      )}
+                  {t("archive.search.continue")}
+                </Button>
+                <Tooltip title={t("archive.search.dismiss")}>
+                  <IconButton
+                    size="small"
+                    aria-label={t("archive.search.dismiss")}
+                    onClick={() => dispatch({ type: "dismiss" })}
+                  >
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              </>
+            )}
+          </Box>
+        )}
+      </Box>
       <Box role="status" data-testid="search-announcement" sx={VISUALLY_HIDDEN}>
         {announcement(state, showProgress, columnNames, formatNumber, t)}
       </Box>
     </Box>
   );
+}
+
+/**
+ * The row a running or stopped search has reached, counted from 1: the last row an answer covered, or, before the
+ * first answer of its phase, the row the phase starts at, so that it never lies before where the search started.
+ */
+function rowReached(
+  status: Extract<SearchStatus, { kind: "searching" | "stopped" }>,
+) {
+  return Math.max(
+    status.nextRow,
+    status.phase === "main" ? status.origin.startRow + 1 : 1,
+  );
+}
+
+/**
+ * Whether a stopped search has no answer yet that searched rows: stopped before the first answer of its main phase.
+ * After the wrap, the rows from the start to the end were searched.
+ */
+function searchedNothing(status: Extract<SearchStatus, { kind: "stopped" }>) {
+  return status.phase === "main" && status.nextRow <= status.origin.startRow;
 }
 
 /** The visible status line; rows count from 1. */
@@ -215,21 +240,25 @@ function statusLine(
       if (!showProgress) {
         return "";
       }
-      const first = status.origin.startRow + 1;
       return status.phase === "main"
         ? t("archive.search.searching", {
-            first: formatNumber(first),
-            current: formatNumber(Math.max(status.nextRow, first)),
+            first: formatNumber(status.origin.startRow + 1),
+            current: formatNumber(rowReached(status)),
             total: formatNumber(total),
           })
         : t("archive.search.wrapped", {
-            current: formatNumber(Math.max(status.nextRow, 1)),
+            current: formatNumber(rowReached(status)),
             total: formatNumber(total),
           });
     }
     case "stopped":
+      if (searchedNothing(status)) {
+        return t("archive.search.stoppedAtStart", {
+          current: formatNumber(rowReached(status)),
+        });
+      }
       return t("archive.search.stopped", {
-        current: formatNumber(status.nextRow),
+        current: formatNumber(rowReached(status)),
         first: formatNumber(status.origin.startRow + 1),
       });
     case "ended":
@@ -265,9 +294,12 @@ function announcement(
           : "archive.search.announce.wrapped",
       );
     case "stopped":
-      return t("archive.search.announce.stopped", {
-        current: formatNumber(status.nextRow),
-      });
+      return t(
+        searchedNothing(status)
+          ? "archive.search.stoppedAtStart"
+          : "archive.search.announce.stopped",
+        { current: formatNumber(rowReached(status)) },
+      );
     case "ended":
       return t(
         status.startedFromMatch

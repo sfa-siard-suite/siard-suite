@@ -68,6 +68,7 @@
       "searching": "Ricerca dalla riga {{first}} ... ora alla riga {{current}} di {{total}}",
       "wrapped": "Ripresa dall'inizio ... ora alla riga {{current}} di {{total}}",
       "stopped": "Interrotta alla riga {{current}}: nessun risultato dalla riga {{first}}.",
+      "stoppedAtStart": "Interrotta alla riga {{current}}, prima che venisse cercata alcuna riga.",
       "noOther": "Nessun altro risultato nella tabella.",
       "none": "Nessun risultato nella tabella.",
       "foundAfterWrap": "Risultato trovato dopo la ripresa dall'inizio",

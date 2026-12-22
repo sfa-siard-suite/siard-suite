@@ -174,9 +174,9 @@ describe("ArchiveBrowser", () => {
     // rendering the new page's 100 rows can take longer than the default second on a busy machine
     await screen.findAllByText("r750", undefined, { timeout: 3000 });
     await waitFor(() =>
-      expect(
-        document.querySelector('[role="row"][data-id="750"]'),
-      ).toHaveAttribute("aria-selected", "true"),
+      expect(document.querySelector('[role="row"][data-id="750"]')).toHaveClass(
+        "search-match-row",
+      ),
     );
     // and its matching cell is marked
     const marked = document.querySelectorAll(".search-match");
