@@ -12,9 +12,11 @@
     "text": "Wilkommen in der SIARD Suite!"
   },
   "menu": {
+    "title": "Menü",
     "item": {
       "info": "Info",
-      "language": "Sprache"
+      "language": "Sprache",
+      "showLogFile": "Logdateien anzeigen"
     }
   },
   "info": {
@@ -31,6 +33,16 @@
   },
   "language": {
     "saveError": "Die Sprache konnte nicht gespeichert werden. Sie gilt nur, bis die SIARD Suite geschlossen wird."
+  },
+  "log": {
+    "title": "Logdatei",
+    "lastLines": "Es werden nur die letzten {{count}} Zeilen angezeigt. Laden Sie die Datei herunter, um sie vollständig zu sehen.",
+    "refresh": "Aktualisieren",
+    "download": "Herunterladen",
+    "loadError": "Die Logdatei konnte nicht gelesen werden.",
+    "notFound": "Die Logdatei existiert nicht mehr.",
+    "downloadError": "Die Logdatei konnte nicht heruntergeladen werden.",
+    "readAt": "Stand: {{time}}"
   },
   "about": {
     "loadError": "Die Informationen konnten nicht geladen werden."

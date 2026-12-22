@@ -123,7 +123,7 @@ The local frontend SHALL show a language menu of its own in the toolbar of every
 #### Scenario: Narrow window
 - **GIVEN** an application page in a 360 px wide viewport
 - **WHEN** the page is shown
-- **THEN** the language menu button and Info are both visible in the toolbar without horizontal page scrolling
+- **THEN** the language menu button and the app menu button are both visible in the toolbar without horizontal page scrolling
 
 #### Scenario: Switch without a session
 - **GIVEN** the interface in English and `PUT /api/settings/language` answering 401
@@ -135,6 +135,37 @@ The local frontend SHALL show a language menu of its own in the toolbar of every
 - **GIVEN** the user opened a launch URL with a rejected token
 - **WHEN** `/launch-failed` is shown
 - **THEN** the toolbar shows no language menu
+
+### Requirement: App menu
+
+The local frontend SHALL show an app menu in the toolbar of every application page, after the language menu, as a button named "Menu" in the interface language. It SHALL hold Info, which opens `/about`, and Log file, which opens `/log`. Both SHALL be the app's own links: with unsaved changes on an archive page they ask before leaving, like the home link.
+
+#### Scenario: Open Info and Log file
+- **GIVEN** a valid local session on the start page
+- **WHEN** the user opens the app menu and chooses Info, then opens it again and chooses Log file
+- **THEN** the route becomes `/about`, then `/log`
+- **AND** the toolbar shows no separate Info link
+
+#### Scenario: Menu entries in the interface language
+- **GIVEN** the interface is shown in German
+- **WHEN** the user opens the app menu
+- **THEN** its button is named "Menü" and the entries read "Info" and "Logdateien anzeigen"
+
+#### Scenario: Unsaved changes ask before leaving
+- **GIVEN** an archive page with a changed database description
+- **WHEN** the user chooses Info or Log file in the app menu and then Stay in the dialog that asks
+- **THEN** the archive page stays shown with the change
+
+#### Scenario: No app menu on the rejected launch link page
+- **GIVEN** the user opened a launch URL with a rejected token
+- **WHEN** `/launch-failed` is shown
+- **THEN** the toolbar shows no app menu
+
+#### Scenario: Menu without a session
+- **GIVEN** a page whose session is no longer valid (every API request would be answered 401)
+- **WHEN** the user opens the app menu and chooses Log file
+- **THEN** the route becomes `/log`, which shows the session warning and no log lines
+- **AND** no launch token appears in the address bar or in any request
 
 ### Requirement: Stored interface language
 

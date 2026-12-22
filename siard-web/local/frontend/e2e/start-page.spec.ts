@@ -18,6 +18,13 @@ for (const [locale, resource] of Object.entries({ en, de, fr, it })) {
         await page.goto(agent.launchUrl);
         const overview = page.getByRole("region", { name: "SIARD" });
         await expect(overview).toBeVisible();
+        // the header keeps its home link and app menu (scenario "Desktop composition")
+        await expect(
+          page.getByRole("link", { name: "SIARD Suite" }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: resource.menu.title }),
+        ).toBeVisible();
         await page
           .locator("html")
           .evaluate((element) =>

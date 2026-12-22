@@ -208,7 +208,7 @@ test("Open without a session leads to /open, which shows the session warning", a
   }
 });
 
-test("a direct visit to /open shows the open page with header and Info navigation", async () => {
+test("a direct visit to /open shows the open page with header and app menu", async () => {
   await i18n.changeLanguage("en");
   stubRoutes({ "GET /api/recent-files": [200, []] });
   renderAt("/open");
@@ -218,6 +218,6 @@ test("a direct visit to /open shows the open page with header and Info navigatio
   ).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "SIARD Suite" })).toBeInTheDocument();
   expect(
-    screen.getByRole("link", { name: en.menu.item.info }),
+    screen.getByRole("button", { name: en.menu.title }),
   ).toBeInTheDocument();
 });

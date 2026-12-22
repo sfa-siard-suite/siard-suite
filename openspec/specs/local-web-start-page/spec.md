@@ -19,7 +19,7 @@ The local start route SHALL show the Archive, Open, Upload and Export workflow o
 - **AND** the descriptions read "Archive database and save in SIARD format.", "Display contents of a SIARD file." and "Upload contents of a SIARD file to a database or export data to a table."
 - **AND** Archive, Display, Upload and export are emphasized within their descriptions
 - **AND** the SIARD illustration has a shadow, the buttons are blue and neutral artwork and arrows are grey
-- **AND** the existing SIARD Suite home and Info navigation links remain visible
+- **AND** the existing SIARD Suite home link and app menu remain visible
 
 #### Scenario: Narrow localized composition
 - **GIVEN** a 360 by 800 CSS-pixel viewport
@@ -68,7 +68,7 @@ Hovering or keyboard-focusing a workflow button SHALL highlight its associated a
 
 ### Requirement: Presentation-only workflow controls
 
-The Upload and Export workflow controls SHALL be accessible, named buttons with no workflow action. Activating them SHALL NOT navigate, open dialogs or file pickers, download files, or issue workflow API requests. Existing Info navigation and agent lifecycle behavior SHALL remain unchanged.
+The Upload and Export workflow controls SHALL be accessible, named buttons with no workflow action. Activating them SHALL NOT navigate, open dialogs or file pickers, download files, or issue workflow API requests. Existing app menu navigation and agent lifecycle behavior SHALL remain unchanged.
 
 #### Scenario: Pointer activation is inert
 - **GIVEN** the start page and a valid local session
@@ -95,7 +95,7 @@ The Upload and Export workflow controls SHALL be accessible, named buttons with 
 
 #### Scenario: Existing navigation and lifecycle survive
 - **GIVEN** the start page was opened through the local agent's launch link
-- **WHEN** the user follows Info
+- **WHEN** the user chooses Info in the app menu
 - **THEN** the existing About page is displayed at `/about`
 - **AND** the agent connection remains active while that application page is open
 
@@ -117,7 +117,7 @@ The Archive workflow control on the start page SHALL be an accessible, named but
 - **GIVEN** a valid local session
 - **WHEN** the user requests `/archive` directly or reloads it
 - **THEN** the connection picker page is displayed
-- **AND** the existing SIARD Suite header and Info navigation remain visible
+- **AND** the existing SIARD Suite header and app menu remain visible
 
 #### Scenario: Archive activation discloses no local information
 - **GIVEN** the start page opened through the local agent's launch link and a network-request recorder
@@ -150,4 +150,4 @@ The Open workflow control on the start page SHALL be an accessible, named button
 - **GIVEN** a valid local session
 - **WHEN** the user requests `/open` directly or reloads it
 - **THEN** the open page is displayed
-- **AND** the existing SIARD Suite header and Info navigation remain visible
+- **AND** the existing SIARD Suite header and app menu remain visible

@@ -23,6 +23,14 @@ It is a per-launch local agent plus a React frontend, packaged as a single insta
   every `/api/*` call must carry the cookie.
 - **Presence** — the app shell holds one SSE stream (`GET /api/events`). When the last stream
   closes, the agent exits after a grace period.
+- **Log file** — every run writes its own log file
+  `siard-suite-local-<yyyy-MM-ddTHH-mm-ss>-<pid>.log` to the `logs` folder of the application-data
+  folder (`%APPDATA%\siard-suite-web`, `~/Library/Application Support/siard-suite-web` or
+  `$XDG_DATA_HOME`/`~/.local/share/siard-suite-web`); `-Dsiard.agent.log-directory=` (or
+  `SIARD_AGENT_LOG_DIRECTORY`) sets another folder. At 10 MB a run's file moves to `.1` and a new
+  one starts. At startup only the 20 newest runs' files are kept. The launch URL is logged to the
+  console only, never to the file. `GET /api/log` returns the current file's last 100 lines,
+  `GET /api/log/file` the whole file; the `/log` page shows them.
 - **Local files** — the browser cannot hand absolute paths to the page, so the agent lets the
   frontend's file chooser see the local file system under `/api/files` (nothing is uploaded):
   `GET /places` (home, Desktop, Documents, Downloads, roots), `GET ?path=&extension=&foldersOnly=&hidden=`
