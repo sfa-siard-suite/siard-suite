@@ -39,5 +39,5 @@
 ## 6. Integration
 
 - [ ] 6.1 Run `./gradlew :siard-web:check` as its own command and verify it passes.
-- [ ] 6.2 User step: after pushing, check the CI run's backend tests on `windows-latest` (search and cell value tests) and the e2e job pass; report the result. Not marked done without the user's report.
-- [ ] 6.3 Manual check with the local app (any OS): open `sfdbsakila.siard`, table `payment`, search a value that does not occur, and confirm the progress line, Stop, Continue, the close button and the "No match in the table." text; with a screen reader or the browser's accessibility panel, confirm only the state changes are announced.
+- [x] 6.2 User step: after pushing, check the CI run's backend tests on `windows-latest` (search and cell value tests) and the e2e job pass; report the result. Not marked done without the user's report.
+- [x] 6.3 Manual check with the local app (any OS): open `sfdbsakila.siard`, table `payment`, search a value that does not occur, and confirm the progress line, Stop, Continue, the close button and the "No match in the table." text; with a screen reader or the browser's accessibility panel, confirm only the state changes are announced.

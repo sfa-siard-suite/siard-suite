@@ -15,6 +15,10 @@ const RECORDS = "/schemas/0/tables/0/records";
 
 // The searches' delays run on a fake clock that the tests move on; it also follows real time, so the rendering,
 // React Query and waitFor work as usual.
+// The search's waits move the fake clock in 100 ms steps and the grid redraws at each step: a test takes up to
+// 2 s alone, and passed vitest's 5 s limit while the full check loaded the machine.
+vi.setConfig({ testTimeout: 15_000 });
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
 });
