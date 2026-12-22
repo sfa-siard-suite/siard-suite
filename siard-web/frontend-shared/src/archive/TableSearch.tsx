@@ -7,6 +7,7 @@ import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
+import { visuallyHidden } from "@mui/utils";
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,19 +39,6 @@ interface TableSearchProps {
   /** Called with the match to show, or null when there is none. */
   onMatch: (match: Match | null) => void;
 }
-
-// read by screen readers only
-const VISUALLY_HIDDEN = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  margin: "-1px",
-  padding: 0,
-  border: 0,
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  whiteSpace: "nowrap",
-} as const;
 
 /**
  * Search field with Previous and Next, and a status line for a search that runs longer (spec requirements
@@ -205,7 +193,8 @@ export function TableSearch({
           </Box>
         )}
       </Box>
-      <Box role="status" data-testid="search-announcement" sx={VISUALLY_HIDDEN}>
+      {/* read by screen readers only */}
+      <Box role="status" data-testid="search-announcement" sx={visuallyHidden}>
         {announcement(state, showProgress, columnNames, formatNumber, t)}
       </Box>
     </Box>
