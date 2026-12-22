@@ -108,11 +108,21 @@ No e2e test and no local backend test asserts on the table search response. Ever
 
 *Alternative:* typed Java parameters (`Long`, `boolean`). Rejected: a malformed value would answer 404 without problem details.
 
+### D12: Deviations from the desktop
+
+The desktop asks for the term in a dialog and then filters the rows loaded so far by scrolling, ignoring case (`LazyLoadingTableRenderer.applySearchTerm`); it has no next or previous match. Every behaviour below therefore deviates from it; `docs/sad/web-app-differences-from-desktop.md` lists them in the entry "Searching table rows covers the whole table".
+
+- Next goes to the next matching cell, marks it, selects its row and scrolls it into view on its page (D1, D7), instead of filtering. Reason: the rows come in pages from the server, and a filter over one page would miss the matches on all others; stepping keeps the paging and the row numbers.
+- Previous goes back through the matches found with Next only (D5). Reason: a table can only be read forwards, so an upward search would read every row above the current match.
+- A search that runs longer than 0.5 s shows how far it got, with Stop and Continue (D8). Reason: a search through a large table takes many requests and can run for minutes.
+- At the end of the table the search continues from the beginning up to where it started, without asking (D4). Reason: the search starts in the middle of the table (D6), so without it the rows above would never be searched.
+- The search starts after the current match while its page is shown, else at the first row of the page shown (D6). Reason: the user's place in the table is the page, not a filter.
+
 ## Risks / Trade-offs
 
 - [Stop does not cancel the request already running on the server; it holds the archive lock until its budget ends (at most 5 s)] → Same as today when a user leaves the view during a search; the budget bounds it.
 - [Previous cannot reach a match that was never visited with Next, e.g. after paging far down] → Disabled with a tooltip that says so; an upward search can follow if users ask.
-- [`scrollToIndexes` called before the new page's rows are rendered scrolls the wrong rows] → The effect waits for rows containing the match row; the Playwright test covers a match on another page.
+- [`scrollToIndexes` called before the new page's rows are rendered and measured scrolls the wrong rows or not at all] → The effect waits for rows containing the match row and for the grid's row positions (D7); the Playwright test covers a match on another page.
 - [Timer-based progress makes unit tests timing-sensitive] → Tests use fake timers and a mocked API with explicit delays.
 - [Breaking change of the search response] → One client, changed in the same change; the committed OpenAPI description and its drift check catch a mismatch.
 

@@ -18,11 +18,11 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### Searching table rows covers the whole table
 
-- **Web app:** the search runs on the server over all rows and jumps to the next match; it compares the first 4096 characters of each cell.
-- **Desktop:** filters only the rows loaded so far by scrolling, so a match further down is not found; it compares the full text, including long texts (CLOB).
-- **Reason:** the web app's rows are not all in the browser, so it searches on the server. Whether matches beyond 4096 characters matter is open, to be confirmed with the users.
-- **Suggested follow-up:** if users need it, search whole long texts, read as a stream with a character budget next to the row and time budgets (no API change).
-- **Change:** `add-archive-browsing-core`
+- **Web app:** the search runs on the server over all rows and compares the first 4096 characters of each cell. "Next" goes to the next matching cell, also within the same row: it shows the cell's page, selects its row, marks the cell and scrolls it into view. "Previous" goes back through the matches found with Next. The search starts after the current match while its page is shown, else at the first row of the page shown; at the end of the table it continues from the beginning up to where it started, without asking. A search that runs longer than half a second shows how far it got ("Searching from row … now at row … of …"), with Stop, and a stopped search can be continued with Continue or closed.
+- **Desktop:** asks for the term in a dialog and filters the rows loaded so far by scrolling, so a match further down is not found; it compares the full text, including long texts (CLOB). It shows only the matching rows, marks no cell and has no next or previous match.
+- **Reason:** the web app's rows are not all in the browser, so it searches on the server and steps from match to match, which keeps the paging and the row numbers. A table can only be read forwards, so "Previous" revisits the matches found with Next instead of searching upwards, which would read every row above the current match. A search through a large table takes many requests, so it shows its progress and can be stopped. Whether matches beyond 4096 characters matter is open, to be confirmed with the users.
+- **Suggested follow-up:** if users need it, search whole long texts, read as a stream with a character budget next to the row and time budgets (no API change); and search upwards for matches never visited with Next, with one forward pass from the first row to the current match (design D5 of `improve-table-search`).
+- **Change:** `add-archive-browsing-core`, `improve-table-search`
 - **Applies to:** all web apps
 
 ### Long texts are shortened

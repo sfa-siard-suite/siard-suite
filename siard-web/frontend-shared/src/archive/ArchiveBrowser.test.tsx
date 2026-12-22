@@ -171,7 +171,8 @@ describe("ArchiveBrowser", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: en.button.next }));
 
-    await screen.findAllByText("r750");
+    // rendering the new page's 100 rows can take longer than the default second on a busy machine
+    await screen.findAllByText("r750", undefined, { timeout: 3000 });
     await waitFor(() =>
       expect(
         document.querySelector('[role="row"][data-id="750"]'),
