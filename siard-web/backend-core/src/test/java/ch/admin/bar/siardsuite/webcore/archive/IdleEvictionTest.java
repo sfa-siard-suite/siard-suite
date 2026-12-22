@@ -52,6 +52,21 @@ class IdleEvictionTest {
     }
 
     @Test
+    void aLongLeaseCountsAsUseUntilItEnds() throws IOException {
+        ArchiveScope scope = newScope();
+        AtomicInteger releases = new AtomicInteger();
+        ArchiveId id = registry.register(scope, fixture("sample.siard"), releases::incrementAndGet);
+
+        // like an export that holds the archive for longer than the idle timeout
+        ArchiveLease lease = registry.acquire(scope, id);
+        clock.advance(Duration.ofMinutes(31));
+        lease.close();
+        registry.evictIdle();
+
+        assertEquals(0, releases.get());
+    }
+
+    @Test
     void idleArchiveIsReleased() throws IOException {
         ArchiveScope scope = newScope();
         AtomicInteger releases = new AtomicInteger();
