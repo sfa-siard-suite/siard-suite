@@ -1,7 +1,16 @@
 package ch.admin.bar.siard2.api.export;
 
+import ch.admin.bar.siard2.api.Archive;
+import ch.admin.bar.siard2.api.MetaColumn;
+import ch.admin.bar.siard2.api.MetaData;
+import ch.admin.bar.siard2.api.MetaType;
+import ch.admin.bar.siard2.api.Schema;
+import ch.admin.bar.siard2.api.Table;
+import ch.admin.bar.siard2.api.TableRecord;
+import ch.admin.bar.siard2.api.TableRecordRetainer;
 import ch.admin.bar.siard2.api.export.TableExport.TableName;
 import ch.admin.bar.siard2.api.export.TestArchives.TableSpec;
+import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
@@ -154,6 +163,24 @@ class TableExportTest {
         assertEquals(List.of(), names(target));
     }
 
+    @Test
+    void lobInUserDefinedTypeAfterAnEmptyAttribute() throws IOException {
+        byte[] photo = new byte[5000];
+        photo[0] = 1;
+        Path siard = udtArchive(photo);
+        Path target = folder("target");
+
+        export(siard, target, new TableName("S", "T"));
+
+        Path pageFile = target.resolve("S/T.html");
+        Element cell = page(pageFile).selectFirst("td");
+        assertEquals(List.of("NICKNAME", "PHOTO", "CITY"), cell.select("dt").eachText());
+        assertEquals("", cell.select("dd").get(0).text());
+        assertEquals("Bern", cell.select("dd").get(2).text());
+        assertEquals(1, cell.select("a").size());
+        assertArrayEquals(photo, Files.readAllBytes(pageFile.getParent().resolve(cell.selectFirst("a").attr("href"))));
+    }
+
     // --- Large objects outside the archive
 
     @Test
@@ -295,6 +322,38 @@ class TableExportTest {
                      () -> export(siard, target, new TableName("S", "A"), new TableName("S", "B")));
 
         assertEquals(List.of(), names(target));
+    }
+
+    /** An archive with one row, whose user-defined type has no nickname, {@code photo} as a LOB and a city. */
+    private Path udtArchive(byte[] photo) throws IOException {
+        Path siard = tmp.resolve("udt.siard");
+        Archive archive = ArchiveImpl.newInstance();
+        archive.create(siard.toFile());
+        try {
+            MetaData metaData = archive.getMetaData();
+            metaData.setDbName("test");
+            metaData.setDataOwner("test");
+            metaData.setDataOriginTimespan("2026");
+            Schema schema = archive.createSchema("S");
+            MetaType person = schema.getMetaSchema().createMetaType("PERSON");
+            person.setCategory("udt");
+            person.createMetaAttribute("NICKNAME").setType("VARCHAR(100)");
+            person.createMetaAttribute("PHOTO").setType("BLOB");
+            person.createMetaAttribute("CITY").setType("VARCHAR(100)");
+            Table table = schema.createTable("T");
+            MetaColumn column = table.getMetaTable().createMetaColumn("P");
+            column.setTypeSchema("S");
+            column.setTypeName("PERSON");
+            TableRecordRetainer retainer = table.createTableRecords();
+            TableRecord tableRecord = retainer.create();
+            tableRecord.getCell(0).getAttribute(1).setBytes(photo);
+            tableRecord.getCell(0).getAttribute(2).setString("Bern");
+            retainer.put(tableRecord);
+            retainer.close();
+        } finally {
+            archive.close();
+        }
+        return siard;
     }
 
     private Path lobArchive(String name, String lobPath) throws IOException {

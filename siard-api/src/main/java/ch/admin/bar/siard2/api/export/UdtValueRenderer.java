@@ -8,6 +8,8 @@ import ch.admin.bar.siard2.api.generated.CategoryType;
 import lombok.SneakyThrows;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Renderer for User Defined Type (UDT) values.
@@ -27,38 +29,31 @@ class UdtValueRenderer implements ValueRenderer {
     @Override
     public String render(Value value, ValueRenderingContext context) {
         if (value.isNull()) return "";
-        if (!hasAnyAttributes(value, context)) return "";
+        List<String> attributeValues = renderAttributes(value, context);
+        if (attributeValues.stream().allMatch(String::isBlank)) return "";
 
         MetaValue mv = value.getMetaValue();
         StringBuilder sb = new StringBuilder();
         sb.append(HtmlTemplate.definitionListStart());
 
-        for (int i = 0; i < value.getAttributes(); i++) {
+        for (int i = 0; i < attributeValues.size(); i++) {
             MetaField mf = mv.getMetaField(i);
             sb.append(HtmlTemplate.definitionTerm(mf.getName()));
-
-            // Recursively render the attribute value
-            String attributeValue = context.rendererRegistry()
-                                           .render(value.getAttribute(i), context);
-            sb.append(HtmlTemplate.definitionDescription(attributeValue));
+            sb.append(HtmlTemplate.definitionDescription(attributeValues.get(i)));
         }
 
         sb.append(HtmlTemplate.definitionListEnd());
         return sb.toString();
     }
 
-    private static boolean hasAnyAttributes(Value value, ValueRenderingContext context) throws IOException {
-        boolean hasNonEmptyAttribute = false;
-
+    // each attribute once: rendering a LOB copies its file, and a second copy fails because the file exists
+    private static List<String> renderAttributes(Value value, ValueRenderingContext context) throws IOException {
+        List<String> attributeValues = new ArrayList<>();
         for (int i = 0; i < value.getAttributes(); i++) {
-            String attributeValue = context.rendererRegistry()
-                                           .render(value.getAttribute(i), context);
-            if (attributeValue != null && !attributeValue.trim()
-                                                         .isEmpty()) {
-                return true;
-            }
+            attributeValues.add(context.rendererRegistry()
+                                       .render(value.getAttribute(i), context));
         }
-        return hasNonEmptyAttribute;
+        return attributeValues;
     }
 
     @Override
