@@ -461,6 +461,54 @@ test("cancel from the dialog: Escape and backdrop do nothing, Cancel sends DELET
   expect(screen.getByRole("button", { name: ex.button })).toBeInTheDocument();
 });
 
+/** Whether the browser would ask before the tab is reloaded or closed. */
+function warnsBeforeUnload() {
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+test("leaving while exporting asks first: Stay keeps the progress, Leave goes on", async () => {
+  stub();
+  const { router, dialog } = await startTsimple();
+  expect(warnsBeforeUnload()).toBe(true);
+
+  await act(() => router.navigate(-1));
+  let leave = await screen.findByRole("dialog", { name: ex.leave.title });
+  fireEvent.click(
+    within(leave).getByRole("button", { name: en.inspect.leave.stay }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: ex.leave.title })).toBeNull(),
+  );
+  expect(router.state.location.pathname).toBe("/archives/a1");
+  expect(within(dialog).getByRole("progressbar")).toBeInTheDocument();
+
+  await act(() => router.navigate(-1));
+  leave = await screen.findByRole("dialog", { name: ex.leave.title });
+  fireEvent.click(within(leave).getByRole("button", { name: ex.leave.leave }));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+  expect(warnsBeforeUnload()).toBe(false);
+});
+
+test("export ends while the leave dialog is open: the result is shown, leaving no longer asks", async () => {
+  stub();
+  const { router, dialog } = await startTsimple();
+  await act(() => router.navigate(-1));
+  await screen.findByRole("dialog", { name: ex.leave.title });
+
+  send({ state: "done", folder: HOME });
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog", { name: ex.leave.title })).toBeNull(),
+  );
+  expect(router.state.location.pathname).toBe("/archives/a1");
+  expect(within(dialog).getByText(ex.done)).toBeInTheDocument();
+  expect(warnsBeforeUnload()).toBe(false);
+
+  await act(() => router.navigate(-1));
+  await waitFor(() => expect(router.state.location.pathname).toBe("/"));
+});
+
 test("session lost while running: the page shows the session warning", async () => {
   const requests = stub(undefined, {
     "GET /api/system/info": [401, { status: 401 }],

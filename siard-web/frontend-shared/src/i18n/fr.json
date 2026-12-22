@@ -517,6 +517,11 @@
     "targetExists": "« {{path}} » existe déjà dans le dossier choisi. Choisissez un autre dossier.",
     "running": "Cette archive est déjà en cours d'exportation.",
     "startFailed": "L'exportation n'a pas pu être démarrée.",
-    "unsavedChanges": "Enregistrez ou annulez vos modifications avant d'exporter."
+    "unsavedChanges": "Enregistrez ou annulez vos modifications avant d'exporter.",
+    "leave": {
+      "title": "Exportation en cours",
+      "text": "Si vous quittez cette page, l'exportation continue, mais vous ne pourrez plus la suivre ni l'annuler.",
+      "leave": "Quitter"
+    }
   }
 }

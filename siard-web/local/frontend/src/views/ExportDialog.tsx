@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -39,12 +39,15 @@ const key = (table: ExportTable) => `${table.schema}\u0000${table.table}`;
 export default function ExportDialog({
   archiveId,
   choose,
+  onBusy,
   onClose,
   onSessionLost,
 }: {
   archiveId: string;
   /** Asks for a folder with the page's file chooser; null when cancelled. */
   choose: () => Promise<string | null>;
+  /** Whether an export is starting or running; the page then asks before it is left. */
+  onBusy: (busy: boolean) => void;
   onClose: () => void;
   onSessionLost: () => void;
 }) {
@@ -194,6 +197,16 @@ export default function ExportDialog({
     focusManager.setFocused(false);
     return () => focusManager.setFocused(undefined);
   }, [running]);
+  const busy = starting || running;
+  // useLayoutEffect, not useEffect: it runs before the final state is displayed. Otherwise a quick click on a
+  // button that leaves the page (OK after the archive is gone) would still be blocked as if the export were running
+  useLayoutEffect(() => {
+    if (!busy) {
+      return;
+    }
+    onBusy(true);
+    return () => onBusy(false);
+  }, [busy, onBusy]);
 
   return (
     <Dialog
@@ -201,7 +214,7 @@ export default function ExportDialog({
       fullWidth
       maxWidth="sm"
       // while starting or running, Escape and clicks outside do nothing: only Cancel ends a running export
-      onClose={starting || running ? undefined : onClose}
+      onClose={busy ? undefined : onClose}
       aria-labelledby="export-title"
     >
       <DialogTitle id="export-title">{t("export.title")}</DialogTitle>

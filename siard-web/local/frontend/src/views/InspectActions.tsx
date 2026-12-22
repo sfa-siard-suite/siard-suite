@@ -3,6 +3,7 @@ import {
   type RefObject,
   useCallback,
   useEffect,
+  useEffectEvent,
   useState,
 } from "react";
 import Box from "@mui/material/Box";
@@ -31,7 +32,8 @@ export function inArchive(pathname: string, archiveId: string) {
  * actions on the right. With unsaved changes, every navigation inside the app that leaves the archive asks in
  * the leave dialog first: Close, the app's links and the browser's back and forward (edit-metadata-page-navigation
  * design D2, D3). The browser warns before the tab is closed (edit-archive-metadata D12). After a lost archive or
- * session nothing can be saved, so neither asks.
+ * session nothing can be saved, so neither asks. While an export starts or runs, both ask too: it goes on after
+ * the page is left, but can no longer be followed or cancelled.
  */
 export default function InspectActions({
   actions,
@@ -39,6 +41,7 @@ export default function InspectActions({
   current,
   onClose,
   onExport,
+  exportBusy,
 }: {
   actions: ReactNode;
   controls: DraftControls;
@@ -47,20 +50,31 @@ export default function InspectActions({
   onClose: () => void;
   /** Opens the export dialog; not while there are unsaved changes (add-html-table-export design D11). */
   onExport: () => void;
+  /** Whether an export of the archive is starting or running. */
+  exportBusy: boolean;
 }) {
   const { t } = useTranslation();
   // while a save started here runs, its own dialogs replace the leave dialog
   const [saving, setSaving] = useState(false);
   const dirty = controls.changedCount > 0 && controls.lost === null;
+  const asks = dirty || exportBusy;
   const leaves = useCallback<BlockerFunction>(
     ({ nextLocation }) =>
-      dirty && !inArchive(nextLocation.pathname, current.current),
-    [dirty, current],
+      asks && !inArchive(nextLocation.pathname, current.current),
+    [asks, current],
   );
   const blocker = useBlocker(leaves);
 
+  // the export ended while its leave dialog was open: stay, so its result is seen
+  const stay = useEffectEvent(() => blocker.reset?.());
   useEffect(() => {
-    if (!dirty) {
+    if (!exportBusy) {
+      stay();
+    }
+  }, [exportBusy]);
+
+  useEffect(() => {
+    if (!asks) {
       return undefined;
     }
     const warn = (event: BeforeUnloadEvent) => {
@@ -69,7 +83,7 @@ export default function InspectActions({
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  }, [asks]);
 
   /**
    * Runs Save or Save as with their dialogs and continues to where the user was going once saved; otherwise stays.
@@ -120,7 +134,9 @@ export default function InspectActions({
       </ReasonedButton>
       {actions}
       <Dialog
-        open={blocker.state === "blocked" && !saving}
+        open={
+          blocker.state === "blocked" && !saving && controls.changedCount > 0
+        }
         onClose={() => blocker.reset?.()}
         aria-labelledby="leave-title"
       >
@@ -156,6 +172,27 @@ export default function InspectActions({
           >
             {t("archive.edit.save")}
           </ReasonedButton>
+        </DialogActions>
+      </Dialog>
+      {/* Export is disabled with unsaved changes, so only one of the two dialogs can be open */}
+      <Dialog
+        open={blocker.state === "blocked" && exportBusy}
+        onClose={() => blocker.reset?.()}
+        aria-labelledby="leave-export-title"
+      >
+        <DialogTitle id="leave-export-title">
+          {t("export.leave.title")}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText>{t("export.leave.text")}</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button variant="outlined" onClick={() => blocker.proceed?.()}>
+            {t("export.leave.leave")}
+          </Button>
+          <Button variant="contained" onClick={() => blocker.reset?.()}>
+            {t("inspect.leave.stay")}
+          </Button>
         </DialogActions>
       </Dialog>
     </Box>

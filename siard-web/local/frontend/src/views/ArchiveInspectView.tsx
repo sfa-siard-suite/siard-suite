@@ -53,6 +53,7 @@ export default function ArchiveInspectView() {
   const [exporting, setExporting] = useState(
     (location.state as { export?: boolean } | null)?.export === true,
   );
+  const [exportBusy, setExportBusy] = useState(false);
   useEffect(() => {
     if ((location.state as { export?: boolean } | null)?.export) {
       void navigate(location.pathname, { replace: true, state: null });
@@ -171,6 +172,7 @@ export default function ArchiveInspectView() {
             // asks with unsaved changes; leaving then closes the archive (D2, D4)
             onClose={() => void navigate("/")}
             onExport={() => setExporting(true)}
+            exportBusy={exportBusy}
           />
         )}
       />
@@ -178,6 +180,7 @@ export default function ArchiveInspectView() {
         <ExportDialog
           archiveId={archiveId}
           choose={() => choose({ mode: "folder" })}
+          onBusy={setExportBusy}
           onClose={() => setExporting(false)}
           onSessionLost={onUnauthorized}
         />

@@ -517,6 +517,11 @@
     "targetExists": "\"{{path}}\" already exists in the chosen folder. Choose another folder.",
     "running": "This archive is being exported already.",
     "startFailed": "The export could not be started.",
-    "unsavedChanges": "Save or discard your changes before exporting."
+    "unsavedChanges": "Save or discard your changes before exporting.",
+    "leave": {
+      "title": "Export is running",
+      "text": "If you leave this page, the export continues, but you can no longer follow or cancel it.",
+      "leave": "Leave"
+    }
   }
 }

@@ -517,6 +517,11 @@
     "targetExists": "«{{path}}» esiste già nella cartella scelta. Scegli un'altra cartella.",
     "running": "Questo archivio è già in corso di esportazione.",
     "startFailed": "Non è stato possibile avviare l'esportazione.",
-    "unsavedChanges": "Salva o scarta le modifiche prima di esportare."
+    "unsavedChanges": "Salva o scarta le modifiche prima di esportare.",
+    "leave": {
+      "title": "Esportazione in corso",
+      "text": "Se esci da questa pagina, l'esportazione continua, ma non potrai più seguirla né annullarla.",
+      "leave": "Esci"
+    }
   }
 }

@@ -517,6 +517,11 @@
     "targetExists": "\"{{path}}\" existiert bereits im gewählten Ordner. Wählen Sie einen anderen Ordner.",
     "running": "Dieses Archiv wird bereits exportiert.",
     "startFailed": "Der Export konnte nicht gestartet werden.",
-    "unsavedChanges": "Speichern oder verwerfen Sie Ihre Änderungen vor dem Exportieren."
+    "unsavedChanges": "Speichern oder verwerfen Sie Ihre Änderungen vor dem Exportieren.",
+    "leave": {
+      "title": "Export läuft",
+      "text": "Wenn Sie diese Seite verlassen, läuft der Export weiter, aber Sie können ihn nicht mehr verfolgen oder abbrechen.",
+      "leave": "Verlassen"
+    }
   }
 }
