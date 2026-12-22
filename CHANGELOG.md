@@ -4,6 +4,9 @@
 
 * Security:
   * Release artifacts bundle an updated Java 21 runtime that fixes "Java4Shell" (CVE-2026-114938), see https://www.bacs.admin.ch/de/warnung-java-2-de. Users of the zip distributions without a bundled runtime must update their own Java installation.
+* Feature:
+  * Desktop: HTML export handles tables of any size, escapes archive text and never overwrites files [#242](https://github.com/sfa-siard/siard-suite/issues/242)
+    * **Breaking change:** tables are written to `<schema>/<table>.html` with their LOBs in `<schema>/<table>/`, instead of `<table>.html` and a shared `lobs/` folder
 * Fix:
   * PostgreSQL: high memory consumption and progressive slowdown when archiving and restoring databases with large binary data (SiardGui issues #60 and #61) [#203](https://github.com/sfa-siard/siard-suite/pull/203)
     * archiving streams rows through a server-side cursor instead of loading whole tables into memory
