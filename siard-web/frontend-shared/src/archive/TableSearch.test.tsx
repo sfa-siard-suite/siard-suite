@@ -452,6 +452,32 @@ describe("Previous", () => {
     expect(searches).toHaveLength(sent);
     expect(previousButton()).toHaveAttribute("aria-disabled", "true");
   });
+
+  it("keeps no history after a lost session", async () => {
+    const { fail, requests } = paymentApi((query) =>
+      query.get("afterRow") === "-1" ? match(7, [3]) : match(12, [1]),
+    );
+    const onUnauthorized = vi.fn();
+    renderBrowser(RECORDS, onUnauthorized);
+    await screen.findAllByText("r99");
+    await search("x");
+    await expectHighlighted(7);
+    next();
+    await expectHighlighted(12);
+    fail.status = 401;
+
+    next();
+
+    await advanceUntil(() => expect(onUnauthorized).toHaveBeenCalled());
+    expect(screen.queryAllByText(/^r\d+$/)).toHaveLength(0);
+    expect(markedCells()).toHaveLength(0);
+    expect(status()).not.toBeInTheDocument();
+    // the views show the session state without the search, so nothing remains to go back to
+    expect(
+      screen.queryByRole("button", { name: en.button.previous }),
+    ).toBeNull();
+    expect(requests.every((url) => !url.search.includes("token"))).toBe(true);
+  });
 });
 
 // spec requirement "Where the table search starts and when it starts over"
@@ -646,6 +672,54 @@ describe("continuing from the beginning", () => {
 
     await waitFor(() => expect(status()).toHaveTextContent(S.noOther));
     expect(announcement()).toHaveTextContent(S.noOther);
+  });
+
+  it("searches the rows before the page shown and ends with no match", async () => {
+    const { searches } = paymentApi(() => ({
+      found: false,
+      columns: [],
+      complete: true,
+    }));
+    renderBrowser(`${RECORDS}?page=3`);
+    await screen.findAllByText("r299");
+
+    await search("x");
+
+    await waitFor(() => expect(status()).toHaveTextContent(S.none));
+    expect(announcement()).toHaveTextContent(S.none);
+    expect(
+      searches.map((query) => [query.get("afterRow"), query.get("untilRow")]),
+    ).toEqual([
+      ["199", null],
+      ["-1", "200"],
+    ]);
+  });
+
+  it("ends with a lost session after continuing from the beginning", async () => {
+    const api = paymentApi(() => {
+      // the rows from page 2 to the end answer without a match; the search from row 0 is then answered 401
+      api.fail.status = 401;
+      return { found: false, columns: [], complete: true };
+    });
+    const onUnauthorized = vi.fn();
+    renderBrowser(`${RECORDS}?page=2`, onUnauthorized);
+    await screen.findAllByText("r199");
+
+    await search("x");
+
+    await advanceUntil(() => expect(onUnauthorized).toHaveBeenCalled());
+    // the search from row 0 up to the start was the one answered 401
+    expect(
+      api.requests
+        .filter((url) => url.pathname.endsWith("/search"))
+        .map((url) => url.searchParams.get("untilRow")),
+    ).toEqual([null, "100"]);
+    expect(screen.queryAllByText(/^r\d+$/)).toHaveLength(0);
+    expect(status()).not.toBeInTheDocument();
+    expect(screen.queryByTestId("search-announcement")).toBeNull();
+    expect(api.requests.every((url) => !url.search.includes("token"))).toBe(
+      true,
+    );
   });
 });
 

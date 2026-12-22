@@ -41,7 +41,7 @@ A wrapped search must end where the search started. Without a bound, its last re
 The search's state moves into a hook (`useTableSearch`) with a reducer for its transitions, in `tableSearchState.ts` next to `TableSearch.tsx` (not `tableSearch.ts`: a name differing only in case from the component's would be ambiguous on the case-insensitive file systems of macOS and Windows); `TableSearch` renders it and `RecordsContent` reacts to the current cell. State:
 
 - `history`: visited cells (`{row, column, columns}`), at most 1000, the oldest dropped first, and the index of the current one. A cell keeps its row's `columns`, so Next and Previous step inside a row without a request.
-- `status`: `idle` | `searching { phase: "main" | "wrapped", first, nextRow }` | `stopped { phase, first, nextRow }` | `ended { text }` | `found-after-wrap`.
+- `status`: `idle` | `searching { origin, phase: "main" | "wrapped", nextRow, request }` | `stopped { origin, phase, nextRow }` | `ended { startedFromMatch }` | `foundAfterWrap`. `origin` holds where the search started: `startCell` (the match it started after, if any), `startRow` and `startPage`.
 - `origin`: the page shown when the search started (for "Next after Stop on the starting page", D6) and the cell the search started after, if any (for the wrap's end, D4).
 
 The request loop stays as today (sequential requests, the `generation` counter drops stale answers). Stop, Previous, a reset and leaving the view increment the generation; a request already running on the server finishes within its budget and its answer is ignored, as today.
@@ -50,7 +50,7 @@ The request loop stays as today (sequential requests, the `generation` counter d
 
 A search started after cell (r, c) first scans from row r + 1 (the further columns of row r are known from the history, D1). At the end (`complete: true`) it continues with `afterRow=-1&untilRow=r`. If that ends without a match, the matching columns of row r left of c (known from the history) are the last candidates; with none, the search ends with "No other match in the table.". A search started at the first row s of the shown page (no current match) wraps with `untilRow=s` and ends with "No match in the table.". Either way each row is read once.
 
-A match found after the wrap sets `found-after-wrap`, so the line "Match in row {row}, column {name}, found after continuing from the beginning" stays until the next action. The same text is announced, so a screen-reader user hears about the wrap also when the wrapped part was too quick (under 0.5 s) to announce "Continued from the beginning" (found in the review with the user).
+A match found after the wrap sets `foundAfterWrap`, so the line "Match in row {row}, column {name}, found after continuing from the beginning" stays until the next action. The same text is announced, so a screen-reader user hears about the wrap also when the wrapped part was too quick (under 0.5 s) to announce "Continued from the beginning" (found in the review with the user).
 
 ### D5: Previous only revisits the history
 
