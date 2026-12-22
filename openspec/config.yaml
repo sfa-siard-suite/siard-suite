@@ -40,9 +40,10 @@ rules:
       Use the smallest fixture that covers a scenario (usually `sample.siard`);
       a larger archive only when no small one has the case.
     - >-
-      A web page that holds unsaved state has scenarios for another tab or
-      window changing the same resource (for example closing it) and for the
-      page's data being reloaded when the window regains focus.
+      A web page that holds state (unsaved changes, or a running job's
+      progress) has scenarios for another tab or window changing the same
+      resource (for example closing it) and for the page's data being reloaded
+      when the window regains focus, in each step that holds that state.
   tasks:
     - >-
       A verification step that needs a remote run (CI, workflow_dispatch, a manual
@@ -60,7 +61,13 @@ rules:
     - >-
       A new local-web page reuses the layout elements of its sibling pages
       (footer or action bar, home or back navigation, the same icon for the same
-      action) unless the design says why not.
+      action, width and frame) in each of its states (loading, failure,
+      content) unless the design says why not.
+    - >-
+      A design that keeps a resource beyond the request that opened it (a JDBC
+      connection, an archive lease) states what it holds (transaction, locks),
+      what else may use it meanwhile (for example the page's reload when the
+      window regains focus), and how idle timeouts count it.
 
 # Per-operation guidance (optional)
 # Guidance for how apply and archive should be conducted.
