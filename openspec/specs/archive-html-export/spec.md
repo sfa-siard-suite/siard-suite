@@ -98,13 +98,19 @@ A LOB stored inside the archive SHALL be copied unchanged into the table's LOB f
 
 ### Requirement: Large objects outside the archive
 
-A LOB stored outside the archive (in a LOB folder next to it) SHALL be shown in its cell by its file name as text, without a link. The export SHALL NOT read, open, copy or check the external file.
+A LOB stored outside the archive, in a LOB folder next to it or at a URL (`dlurlpathonly`), SHALL be shown in its cell by its file name as text, without a link. This also holds for a cell that has both a URL and a file stored in the archive. The export SHALL NOT read, open, copy or check the external file or the URL.
 
 #### Scenario: External LOBs of sql2008.siard
 - **GIVEN** `sql2008.siard`, whose column `CCLOB` of `TESTSCHEMA.TESTSIMPLETABLE` is stored in the external LOB folder `../lobs/`, which does not exist next to it
 - **WHEN** that table is exported
 - **THEN** the export succeeds and each external LOB cell shows its file name with no `a` element
 - **AND** no file is accessed outside the archive and the target folder
+
+#### Scenario: A URL next to a stored file is not opened
+- **GIVEN** a crafted archive whose table schema allows `dlurlpathonly` and whose BLOB cell in `S.T` has a stored file and the URL of a local file outside the archive
+- **WHEN** `S.T` is exported
+- **THEN** the export succeeds and the cell shows the stored file's name with no `a` element
+- **AND** the target's folder `S` contains only `T.html`
 
 ### Requirement: Existing files are never overwritten
 

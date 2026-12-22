@@ -200,6 +200,27 @@ class TableExportTest {
         }
     }
 
+    @Test
+    void dataLinkUrlIsNeverOpened() throws IOException {
+        Path linked = Files.writeString(tmp.resolve("linked.bin"), "content outside the archive");
+        Path siard = TestArchives.create(tmp.resolve("link.siard"), new TableSpec("S", "T", 1, true));
+        // the archive's own table schema does not allow the attribute
+        TestArchives.rewriteEntry(siard, "content/schema0/table0/table0.xsd",
+                                  xsd -> xsd.replaceAll("(<xs:attribute name=\"file\"[^>]*/>)",
+                                                        "$1<xs:attribute name=\"dlurlpathonly\" type=\"xs:anyURI\"/>"));
+        // next to the stored file, which siard-api would ignore for the URL
+        TestArchives.rewriteEntry(siard, "content/schema0/table0/table0.xml",
+                                  xml -> xml.replaceFirst("file=\"", "dlurlpathonly=\"" + linked.toUri() + "\" file=\""));
+        Path target = folder("target");
+
+        export(siard, target, new TableName("S", "T"));
+
+        Element cell = page(target.resolve("S/T.html")).select("td").get(1);
+        assertTrue(cell.select("a").isEmpty(), cell.html());
+        assertTrue(cell.text().startsWith("content/schema0/table0/"), cell.text());
+        assertEquals(List.of("T.html"), names(target.resolve("S")));
+    }
+
     // --- Existing files are never overwritten
 
     @Test

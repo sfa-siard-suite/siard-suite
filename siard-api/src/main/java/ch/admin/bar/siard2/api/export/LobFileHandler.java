@@ -69,7 +69,8 @@ class LobFileHandler {
      */
     String processLobFile(Value value, String fileName) throws IOException {
         MetaValue metaValue = value.getMetaValue();
-        if (metaValue.getAbsoluteLobFolder() != null) {
+        // a data link URL is opened before a file stored next to it, so it is checked before anything is read
+        if (metaValue.getAbsoluteLobFolder() != null || value.getDataLinkUrl() != null) {
             return null;
         }
         String relative = fileName.startsWith(archivePrefix) ? fileName.substring(archivePrefix.length()) : fileName;

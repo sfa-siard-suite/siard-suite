@@ -86,6 +86,27 @@ The export dialog SHALL show the archive's schemas with their tables as a tree w
 - **WHEN** an export is posted without a valid session
 - **THEN** the answer is 401 and no file is written
 
+### Requirement: Waiting for the start of an export
+
+From Start until its request is answered, which takes up to the lock timeout while the archive is busy, Start, Cancel and "Choose folder…" SHALL be disabled and the dialog SHALL not be closable. After a refused start they SHALL be enabled again.
+
+#### Scenario: Start is waiting for its answer
+- **GIVEN** the export dialog whose Start was activated and whose request is not answered yet
+- **WHEN** the user activates Start again or presses Escape
+- **THEN** Start, Cancel and "Choose folder…" are disabled, the dialog stays open and only one export request was sent
+- **WHEN** the request is answered 202
+- **THEN** the dialog shows the export's progress
+
+#### Scenario: The start is refused
+- **GIVEN** the export dialog whose Start was activated
+- **WHEN** the request is answered 409 with the problem type `urn:siard-suite:export-target-exists`
+- **THEN** the dialog shows the message, and Start, Cancel and "Choose folder…" are enabled
+
+#### Scenario: Without a session
+- **GIVEN** the export dialog whose Start was activated
+- **WHEN** the request is answered 401
+- **THEN** the dialog closes, the page shows the session warning, and no launch token appears in the address bar or in any request
+
 ### Requirement: Export progress
 
 `GET /api/archive-files/{archiveId}/exports/{exportId}/events` SHALL be an event stream that sends the export's current state on subscribe, then each change, and ends after a final state. A state is `running` with `percent` (rows done of all selected tables' rows), `table`, `tablesDone` and `tablesTotal`; or the final `done` with `folder`, `failed` with `message`, or `cancelled`. A finished export's final state SHALL stay readable until the archive is closed.
@@ -148,6 +169,36 @@ After Start, the dialog SHALL show the export's progress (current table, "n of m
 - **GIVEN** the progress dialog of a running export
 - **WHEN** the event stream ends without a final state and subscribing again is answered 401
 - **THEN** the dialog closes, the page shows the session warning and no launch token appears in the address bar or in any request
+
+### Requirement: Leaving the page during an export
+
+While an export is starting or running, the page SHALL ask before it is left: a navigation inside the app that leaves the archive, including the browser's back and forward, SHALL open a dialog saying that the export continues but can no longer be followed or cancelled, with Stay and Leave; a reload or closing the tab SHALL make the browser ask. Leaving SHALL NOT cancel the export. Once the export has ended, the page SHALL no longer ask.
+
+#### Scenario: Stay or leave
+- **GIVEN** the progress dialog of a running export, opened after the start page
+- **WHEN** the user goes back in the browser
+- **THEN** the dialog "Export is running" is shown and the address is still the archive page's
+- **WHEN** the user activates Stay
+- **THEN** that dialog closes and the export's progress is shown
+- **WHEN** the user goes back again and activates Leave
+- **THEN** the start page is shown
+
+#### Scenario: Reload or close the tab
+- **GIVEN** the progress dialog of a running export
+- **WHEN** the page receives `beforeunload`
+- **THEN** the page cancels the event, so the browser asks
+
+#### Scenario: Export ends while the dialog is open
+- **GIVEN** the dialog "Export is running" open during an export
+- **WHEN** the export finishes
+- **THEN** that dialog closes, the archive page stays and the export dialog says that the export is done
+- **WHEN** the user goes back in the browser
+- **THEN** the start page is shown without asking
+
+#### Scenario: Session lost while running
+- **GIVEN** the progress dialog of a running export
+- **WHEN** the event stream ends without a final state and subscribing again is answered 401
+- **THEN** the page shows the session warning, no longer cancels `beforeunload`, and no launch token appears in the address bar or in any request
 
 ### Requirement: Export ends with the app's windows
 

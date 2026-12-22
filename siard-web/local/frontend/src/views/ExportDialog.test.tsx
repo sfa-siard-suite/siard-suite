@@ -327,6 +327,9 @@ test("while Start waits for its answer: a second Start, Cancel and Escape do not
   expect(
     within(dialog).getByRole("button", { name: ex.cancel }),
   ).toBeDisabled();
+  expect(
+    within(dialog).getByRole("button", { name: ex.chooseFolder }),
+  ).toBeDisabled();
   fireEvent.click(start(dialog));
   fireEvent.keyDown(dialog, { key: "Escape" });
   expect(screen.getByRole("dialog", { name: ex.title })).toBe(dialog);
@@ -370,9 +373,10 @@ test("a file that exists already: the message names it and the dialog stays open
     ),
   ).toBeInTheDocument();
   expect(start(dialog)).toBeEnabled();
+  expect(within(dialog).getByRole("button", { name: ex.cancel })).toBeEnabled();
   expect(
     within(dialog).getByRole("button", { name: ex.chooseFolder }),
-  ).toBeInTheDocument();
+  ).toBeEnabled();
 });
 
 test("successful export: progress, done, Show in file browser", async () => {
@@ -526,6 +530,7 @@ test("session lost while running: the page shows the session warning", async () 
 
   expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
   expect(screen.queryByRole("dialog")).toBeNull();
+  expect(warnsBeforeUnload()).toBe(false);
   noToken(requests, router);
 });
 
