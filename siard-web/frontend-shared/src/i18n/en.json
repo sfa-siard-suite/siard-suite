@@ -71,7 +71,8 @@
       "stoppedAtStart": "Stopped at row {{current}}, before any rows were searched.",
       "noOther": "No other match in the table.",
       "none": "No match in the table.",
-      "foundAfterWrap": "Match found after continuing from the beginning",
+      "match": "Match in row {{row}}, column {{column}}",
+      "matchAfterWrap": "Match in row {{row}}, column {{column}}, found after continuing from the beginning",
       "stop": "Stop",
       "dismiss": "Don't continue this search",
       "previous": "Back to the previous match found with Next",
@@ -79,7 +80,6 @@
       "continue": "Continue",
       "announce": {
         "searching": "Searching",
-        "match": "Match in row {{row}}, column {{column}}",
         "wrapped": "Continued from the beginning",
         "stopped": "Stopped at row {{current}}"
       }

@@ -218,7 +218,7 @@ The records grid SHALL copy the focused cell's text to the clipboard when the us
 #### Scenario: Previous during a running search
 - **GIVEN** Next has visited row 7 and row 12, and a search after row 12 is running with its progress line shown
 - **WHEN** the user chooses "Previous"
-- **THEN** the search ends without a further request, the status line is empty and the cell of row 7 is marked
+- **THEN** the search ends without a further request, the cell of row 7 is marked and the status line shows its match text ("Match in row 8, column …")
 
 #### Scenario: At most 1000 remembered matches
 - **GIVEN** Next has visited 1001 matching cells, one per row, in rows 0 to 1000
@@ -270,7 +270,7 @@ While a search has not ended after 0.5 seconds, a status line below the search f
 #### Scenario: Close the stopped line
 - **GIVEN** the search above was stopped
 - **WHEN** the user chooses the close button
-- **THEN** the status line is empty and the marked cell and "Previous" are unchanged
+- **THEN** the status line shows the current match's text again, without "Continue", and the marked cell and "Previous" are unchanged
 
 #### Scenario: Quick search shows no progress
 - **GIVEN** the API answers a search request after 0.1 seconds with a match
@@ -295,12 +295,12 @@ While a search has not ended after 0.5 seconds, a status line below the search f
 
 ### Requirement: Table search continues from the beginning
 
-When a search reaches the end of the table, it SHALL continue from row 1 without asking, showing "Continued from the beginning ... now at row {current} of {total}", and end where it started: with the match it finds, then showing "Match found after continuing from the beginning", or with "No other match in the table." ("No match in the table." when it did not start after a match).
+When a search reaches the end of the table, it SHALL continue from row 1 without asking, showing "Continued from the beginning ... now at row {current} of {total}", and end where it started: with the match it finds, then showing "Match in row {row}, column {name}, found after continuing from the beginning", or with "No other match in the table." ("No match in the table." when it did not start after a match).
 
 #### Scenario: Match before the starting point
 - **GIVEN** the current match is in row 749 of `payment`, and the API answers a search after row 749 with `found: false, complete: true` and one from row 0 with a match in row 20
 - **WHEN** the user chooses "Next"
-- **THEN** the second search request has `afterRow=-1` and `untilRow=749`, row 20 is marked and the line reads "Match found after continuing from the beginning"
+- **THEN** the second search request has `afterRow=-1` and `untilRow=749`, row 20 is marked, and the line and the live region read "Match in row 21, column customer_id, found after continuing from the beginning", also when the search from row 0 answered within 0.5 seconds
 
 #### Scenario: No other match
 - **GIVEN** the current match is the only one, in row 749, column 1
@@ -345,7 +345,7 @@ When a search reaches the end of the table, it SHALL continue from row 1 without
 
 ### Requirement: Table search is announced to screen readers
 
-The search SHALL announce each change of its state through a polite live region: "Searching" once when the progress line appears, "Match in row {row}, column {name}" for each match, "Continued from the beginning", "Stopped at row {current}" and the end texts. Progress updates of the row numbers SHALL NOT be announced.
+The search SHALL announce each change of its state through a polite live region: "Searching" once when the progress line appears, "Match in row {row}, column {name}" for each match (with ", found after continuing from the beginning" after a wrap), "Continued from the beginning", "Stopped at row {current}" and the end texts. Progress updates of the row numbers SHALL NOT be announced.
 
 #### Scenario: Match announced
 - **GIVEN** the records of `customer` are shown with a mocked API that answers a match in row 7 with `columns` `[3, 4]`

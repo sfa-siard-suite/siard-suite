@@ -71,7 +71,8 @@
       "stoppedAtStart": "Arrêtée à la ligne {{current}}, avant qu'aucune ligne n'ait été parcourue.",
       "noOther": "Aucun autre résultat dans la table.",
       "none": "Aucun résultat dans la table.",
-      "foundAfterWrap": "Résultat trouvé après reprise depuis le début",
+      "match": "Résultat à la ligne {{row}}, colonne {{column}}",
+      "matchAfterWrap": "Résultat à la ligne {{row}}, colonne {{column}}, trouvé après reprise depuis le début",
       "stop": "Arrêter",
       "dismiss": "Ne pas poursuivre cette recherche",
       "previous": "Revenir au résultat précédent trouvé avec « Suivant »",
@@ -79,7 +80,6 @@
       "continue": "Continuer",
       "announce": {
         "searching": "Recherche en cours",
-        "match": "Résultat à la ligne {{row}}, colonne {{column}}",
         "wrapped": "Reprise depuis le début",
         "stopped": "Arrêtée à la ligne {{current}}"
       }

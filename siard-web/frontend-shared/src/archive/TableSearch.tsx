@@ -94,7 +94,14 @@ export function TableSearch({
     dispatch({ type: "previous" });
   }
 
-  const statusText = statusLine(state, showProgress, total, formatNumber, t);
+  const statusText = statusLine(
+    state,
+    showProgress,
+    total,
+    columnNames,
+    formatNumber,
+    t,
+  );
 
   return (
     <Box sx={{ mb: 1 }}>
@@ -231,6 +238,7 @@ function statusLine(
   state: SearchState,
   showProgress: boolean,
   total: number,
+  columnNames: string[],
   formatNumber: (value: number) => string,
   t: TFunction,
 ): string {
@@ -268,10 +276,34 @@ function statusLine(
           : "archive.search.none",
       );
     case "foundAfterWrap":
-      return t("archive.search.foundAfterWrap");
     case "idle":
-      return "";
+      return matchText(state, columnNames, formatNumber, t);
   }
+}
+
+/**
+ * The current match, shown and announced alike: its row, counted from 1, and its column's name, and whether it was
+ * found after continuing from the beginning.
+ */
+function matchText(
+  state: SearchState,
+  columnNames: string[],
+  formatNumber: (value: number) => string,
+  t: TFunction,
+): string {
+  const cell = currentCell(state);
+  if (!cell) {
+    return "";
+  }
+  return t(
+    state.status.kind === "foundAfterWrap"
+      ? "archive.search.matchAfterWrap"
+      : "archive.search.match",
+    {
+      row: formatNumber(cell.row + 1),
+      column: columnNames[cell.column] ?? "",
+    },
+  );
 }
 
 /** What screen readers hear: only changes of state, never the progress numbers. */
@@ -307,14 +339,7 @@ function announcement(
           : "archive.search.none",
       );
     case "foundAfterWrap":
-    case "idle": {
-      const cell = currentCell(state);
-      return cell
-        ? t("archive.search.announce.match", {
-            row: formatNumber(cell.row + 1),
-            column: columnNames[cell.column] ?? "",
-          })
-        : "";
-    }
+    case "idle":
+      return matchText(state, columnNames, formatNumber, t);
   }
 }

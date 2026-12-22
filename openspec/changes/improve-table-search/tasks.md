@@ -28,6 +28,8 @@
 - [x] 4.5 Keep the status line's height when it is empty, and show the stopped row like the running one (never before the start), both found in the manual check (D8); component tests for "Stop before the first answer" and a Playwright test for "The grid stays in place"; verify `npm test` in `siard-web/frontend-shared` and `./gradlew :siard-web:local:e2eTest` pass.
 - [x] 4.6 Say "Stopped at row {current}, before any rows were searched." in the status line and the announcement when the search was stopped before the first answer of its main phase (D8); new text `archive.search.stoppedAtStart` in en, de, fr, it; adapt the "Stop before the first answer" component tests; verify `npm test` in `siard-web/frontend-shared` passes.
 - [x] 4.7 User step: review the German, French and Italian drafts of `archive.search.stoppedAtStart` from 4.6. Not marked done without the user's confirmation.
+- [x] 4.8 Show the current match in the status line, "Match in row {row}, column {name}", and after a wrap "…, found after continuing from the beginning", and announce the same text (D4, D8); texts `archive.search.match` (was `announce.match`) and `archive.search.matchAfterWrap` (replaces `foundAfterWrap`) in en, de, fr, it; adapt the component tests; verify `npm test` in `siard-web/frontend-shared` and `siard-web/local/frontend` pass.
+- [x] 4.9 User step: review the German, French and Italian drafts of `archive.search.matchAfterWrap` from 4.8. Not marked done without the user's confirmation.
 
 ## 5. Documentation
 
@@ -36,6 +38,6 @@
 
 ## 6. Integration
 
-- [x] 6.1 Run `./gradlew :siard-web:check` as its own command and verify it passes.
+- [ ] 6.1 Run `./gradlew :siard-web:check` as its own command and verify it passes.
 - [ ] 6.2 User step: after pushing, check the CI run's backend tests on `windows-latest` (search and cell value tests) and the e2e job pass; report the result. Not marked done without the user's report.
 - [ ] 6.3 Manual check with the local app (any OS): open `sfdbsakila.siard`, table `payment`, search a value that does not occur, and confirm the progress line, Stop, Continue, the close button and the "No match in the table." text; with a screen reader or the browser's accessibility panel, confirm only the state changes are announced.

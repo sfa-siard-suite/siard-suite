@@ -71,7 +71,8 @@
       "stoppedAtStart": "Angehalten bei Zeile {{current}}, bevor Zeilen durchsucht wurden.",
       "noOther": "Kein weiterer Treffer in der Tabelle.",
       "none": "Kein Treffer in der Tabelle.",
-      "foundAfterWrap": "Treffer gefunden, nachdem die Suche am Anfang fortgesetzt wurde",
+      "match": "Treffer in Zeile {{row}}, Spalte {{column}}",
+      "matchAfterWrap": "Treffer in Zeile {{row}}, Spalte {{column}}, gefunden, nachdem die Suche am Anfang fortgesetzt wurde",
       "stop": "Anhalten",
       "dismiss": "Diese Suche nicht fortsetzen",
       "previous": "Zurück zum vorherigen Treffer, der mit «Weiter» gefunden wurde",
@@ -79,7 +80,6 @@
       "continue": "Fortsetzen",
       "announce": {
         "searching": "Suche läuft",
-        "match": "Treffer in Zeile {{row}}, Spalte {{column}}",
         "wrapped": "Am Anfang fortgesetzt",
         "stopped": "Angehalten bei Zeile {{current}}"
       }

@@ -267,7 +267,9 @@ describe("progress, Stop and Continue", () => {
 
     fireEvent.click(screen.getByRole("button", { name: S.dismiss }));
 
-    expect(status()).not.toBeInTheDocument();
+    // the line shows the current match again
+    expect(status()).toHaveTextContent("Match in row 750, column customer_id");
+    expect(screen.queryByRole("button", { name: S.continue })).toBeNull();
     expect(rowElement(749)).toHaveClass("search-match-row");
     expect(previousButton()).toHaveAttribute("aria-disabled", "true");
   });
@@ -284,7 +286,8 @@ describe("progress, Stop and Continue", () => {
     await expectHighlighted(5);
     await advanceTime(600);
 
-    expect(status()).not.toBeInTheDocument();
+    expect(status()).toHaveTextContent("Match in row 6, column customer_id");
+    expect(status()).not.toHaveTextContent(/Searching/);
     expect(announcement()).not.toHaveTextContent(S.announce.searching);
   });
 
@@ -616,7 +619,11 @@ describe("continuing from the beginning", () => {
     next();
 
     await expectHighlighted(20);
-    expect(status()).toHaveTextContent(S.foundAfterWrap);
+    const text =
+      "Match in row 21, column customer_id, found after continuing from the beginning";
+    expect(status()).toHaveTextContent(text);
+    // announced as shown, also when the wrapped part was too quick to show its progress
+    expect(announcement()).toHaveTextContent(text);
     expect(searches.at(-1)?.get("untilRow")).toBe("749");
   });
 
