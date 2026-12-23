@@ -245,7 +245,7 @@ Changes are collected in [CHANGELOG.md](CHANGELOG.md) under `## Next Release`.
    ```shell
    ./gradlew release
    ```
-5. The tag triggers the `Packages` workflow. It builds the installers and zips and creates a **draft** GitHub release with the changelog section of the version as text and the desktop app and CLI artifacts attached. The workflow fails if `CHANGELOG.md` has no section for the version.
+5. The tag triggers the `Packages` workflow. It builds the installers and zips and creates a **draft** GitHub release with the changelog section of the version as text and the desktop app, CLI and local web app artifacts attached. The workflow fails if `CHANGELOG.md` has no section for the version.
 6. BAR reviews the draft release and publishes it.
 
 ## Documentation

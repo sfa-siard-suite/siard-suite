@@ -3,7 +3,7 @@
 # - every v* tag (or manual dispatch): additionally the runtime-bundled zips for Windows and
 #   Linux (no macOS) and the .deb/.msi installers
 # - every v* tag: a draft GitHub release with the CHANGELOG.md section of the version and the
-#   desktop app and CLI artifacts
+#   desktop app, CLI and local web app artifacts
 name: Packages
 
 on:
@@ -141,7 +141,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # shortcut: the local web app (siard-suite-web*) is not released yet, include it once it is
-          find artifacts -type f ! -name 'siard-suite-web*' -print0 | sort -z | xargs -0 \
+          find artifacts -type f -print0 | sort -z | xargs -0 \
             gh release create "$GITHUB_REF_NAME" --draft --verify-tag \
               --title "SIARD Suite $GITHUB_REF_NAME" --notes-file release-notes.md
