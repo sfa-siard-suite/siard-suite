@@ -60,6 +60,10 @@ Search for tests that rely on `DriverManager` returning the Oracle wrapper: `gre
 | `testWrapping`: driver class is `OracleDriver`, connection class is `OracleConnection` | unchanged assertions on the wrapper driver and the connection it returns |
 | `testCompliant`, `testAcceptsURL`, `testVersion`, `testDriverProperties` | unchanged, on the wrapper driver instance |
 
+### D7: Differences of the 19.33 driver found by the tests
+- `ResultSetMetaData.getColumnClassName` returns `[B` for `RAW` (12.1: `byte[]`); `OracleResultSetMetaData` maps both.
+- `DatabaseMetaData.getFunctionColumns` also returns packaged functions (12.1: standalone only). `MetaDataFromDb` keys routines by function name there, so overloads collided ("Only one parameter with the same name allowed per routine!"). `OracleDatabaseMetaData` passes catalog `""` (no package) when none is given, which keeps the archived metadata as before. Archiving parameters of packaged functions would be a change of its own.
+
 ## Migration Plan
 
 No data or configuration migration. Users get the new driver with the next release. Rollback is reverting the commit.
