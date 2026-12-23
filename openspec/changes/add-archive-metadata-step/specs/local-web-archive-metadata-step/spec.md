@@ -22,3 +22,134 @@ Data owner and time of origin SHALL be marked as mandatory; a value of only spac
 - **WHEN** the user focuses the data owner, enters only spaces and moves to the next field
 - **THEN** the data owner shows "Mandatory field"
 - **AND** activating "Archive database" or "Save metadata only" opens no file chooser
+
+#### Scenario: All mandatory fields filled
+- **GIVEN** the metadata page
+- **WHEN** the user enters `City archive` as data owner and `1998-2020` as time of origin
+- **THEN** "Archive database" and "Save metadata only" are enabled and show no tooltip
+
+#### Scenario: Entered values are not sent
+- **GIVEN** a network-request recorder and the metadata page
+- **WHEN** the user fills in every field and moves to the preview and back
+- **THEN** no request other than `GET` is sent, and no request contains an entered value
+#### Scenario: Line shown
+- **GIVEN** a ready preview
+- **WHEN** its metadata page is shown, with "Archive views as tables" checked and not checked
+- **THEN** the group shows the line "Only apply to Archive database, not to Save metadata only."
+
+#### Scenario: Line follows the interface language
+- **GIVEN** the metadata page in each of de, fr, it and en
+- **WHEN** the line is shown
+- **THEN** it names both actions with the same words as their buttons, and no raw translation key is displayed
+
+#### Scenario: No options without a session
+- **GIVEN** the agent answers the page's requests with 401
+- **WHEN** the metadata page is shown
+- **THEN** the localized missing-session message is shown, and neither the options nor the line
+
+### Requirement: Folder for large objects
+
+The user SHALL be able to choose the folder for large objects with the file chooser and to clear it again. The field SHALL be optional and show the folder's absolute path exactly as chosen, including upper and lower case and spaces. Choosing a folder SHALL NOT create, change or delete anything in it.
+
+#### Scenario: Choose a folder
+- **GIVEN** the metadata page and an existing folder `/data/Large Objects`
+- **WHEN** the user activates Choose, opens that folder in the file chooser and confirms
+- **THEN** the field shows `/data/Large Objects`
+- **AND** the folder's contents are unchanged
+
+#### Scenario: Cancel keeps the folder
+- **GIVEN** the metadata page with `/data/Large Objects` chosen
+- **WHEN** the user activates Choose and cancels the file chooser
+- **THEN** the field still shows `/data/Large Objects`
+
+#### Scenario: Clear the folder
+- **GIVEN** the metadata page with a chosen folder
+- **WHEN** the user activates the clear button
+- **THEN** the field is empty
+- **AND** whether "Archive database" and "Save metadata only" are enabled has not changed
+#### Scenario: Nothing happens after choosing
+- **GIVEN** a network-request recorder and the file chooser opened by "Archive database", or in another run by "Save metadata only"
+- **WHEN** the user chooses an existing file and confirms replacing it
+- **THEN** the metadata page is shown with every entered value unchanged
+- **AND** no request other than `GET` is sent and the file's bytes are unchanged
+
+#### Scenario: Cancelled file choice
+- **GIVEN** the file chooser opened by "Archive database"
+- **WHEN** the user cancels it
+- **THEN** the metadata page is shown with every entered value unchanged
+
+#### Scenario: Target chooser without a session
+- **GIVEN** the metadata page with all mandatory fields filled and an agent that answers the file requests with 401
+- **WHEN** the user activates "Archive database"
+- **THEN** the file chooser shows the localized missing-session message and returns no file
+
+### Requirement: Preview lifetime on the metadata page
+
+Opening the metadata page SHALL keep the preview, its archive and its database connection open. The archive idle timeout SHALL apply as on the preview page: without a request for that time, the preview's archive and database connection are closed. The page SHALL NOT send requests only to keep them open. Confirmed Cancel SHALL send `DELETE` for the preview and navigate to `/`.
+
+#### Scenario: Connection open on the metadata page
+- **GIVEN** a ready preview with archive id `A`
+- **WHEN** the user activates Next and the metadata page is shown
+- **THEN** `GET /api/archives/A` answers 200 and the preview's database connection is open
+
+#### Scenario: Closed after the idle timeout
+- **GIVEN** the metadata page with `City archive` entered as data owner and an archive idle timeout of 30 minutes
+- **WHEN** 31 minutes pass without a request and the window then regains focus
+- **THEN** no request was sent during the 31 minutes, and the archive request is answered 404
+- **AND** the page lists the data owner with `City archive` for copying
+
+#### Scenario: Cancel closes the preview
+- **GIVEN** the metadata page
+- **WHEN** the user activates Cancel and confirms
+- **THEN** a `DELETE /api/database-previews/{previewId}` request is sent and the route becomes `/`
+
+#### Scenario: Session lost while filling in the form
+- **GIVEN** the metadata page with entered values
+- **WHEN** the next request of the archive is answered 401
+- **THEN** the localized missing-session message is shown and no entered value is displayed
+
+#### Scenario: Preview closed by another window
+- **GIVEN** the metadata page with `City archive` entered as data owner and `/data/Large Objects` chosen as folder, and a second window that starts a new preview
+- **WHEN** the first window regains focus and its archive request is answered 404
+- **THEN** the page says that the preview is no longer available and lists the data owner with `City archive` and the folder with `/data/Large Objects`, and no field left unchanged
+- **AND** "Archive database" and "Save metadata only" are not shown and no further archive request follows
+
+#### Scenario: Nothing entered
+- **GIVEN** the metadata page on which the user has changed nothing
+- **WHEN** its archive request is answered 404
+- **THEN** the page says that the preview is no longer available and lists no values
+
+#### Scenario: Back from a closed preview
+- **GIVEN** the metadata page that lists the entered values of a closed preview
+- **WHEN** the user activates Back
+- **THEN** the connection details show the host, port, database name and user entered before and an empty password
+
+#### Scenario: Closed preview without a session
+- **GIVEN** the metadata page with entered values, whose preview was closed by another window
+- **WHEN** its next archive request is answered 401
+- **THEN** only the localized missing-session message is shown and no entered value is listed
+
+### Requirement: Entered values survive going back to the preview
+
+While the preview is open, Back SHALL return to it without closing it. When the user opens the metadata page of the same preview again, by Next or the browser's forward button, every entered value and option SHALL be as before. Entered values SHALL NOT be written to browser storage and SHALL NOT be used for another preview.
+
+#### Scenario: Back and forward again
+- **GIVEN** the metadata page with a data owner, a folder for large objects and "Archive views as tables" checked
+- **WHEN** the user activates Back and then Next
+- **THEN** the three values are shown as before
+- **AND** no `DELETE` request was sent
+
+#### Scenario: Browser back and forward
+- **GIVEN** the metadata page with `City archive` entered as data owner
+- **WHEN** the user goes back and forward with the browser's buttons
+- **THEN** the data owner shows `City archive`
+
+#### Scenario: A new preview starts fresh
+- **GIVEN** the metadata page of a preview with `City archive` entered as data owner
+- **WHEN** the user goes back to the connection details, connects again and opens the new preview's metadata page
+- **THEN** the data owner is empty
+
+#### Scenario: Nothing in browser storage
+- **GIVEN** the metadata page with every field filled
+- **WHEN** local storage and session storage are read
+- **THEN** neither contains an entered value
