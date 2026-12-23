@@ -17,6 +17,7 @@ import {
   FORM_MAX_WIDTH,
   resolveArchiveStep,
 } from "./archiveSteps";
+import { MetadataDraftContext, type OwnedDraft } from "./MetadataDraftContext";
 import {
   WizardActionsContext,
   type PrimaryAction,
@@ -33,6 +34,8 @@ export default function ArchiveWizardLayout() {
   const [action, registerPrimaryAction] = useState<PrimaryAction | null>(null);
   const [exit, registerExit] = useState<StepExit | null>(null);
   const context = useMemo(() => ({ registerPrimaryAction, registerExit }), []);
+  const [owned, setOwned] = useState<OwnedDraft | null>(null);
+  const draftContext = useMemo(() => ({ owned, setOwned }), [owned]);
   const [cancelOpen, setCancelOpen] = useState(false);
 
   return (
@@ -68,7 +71,9 @@ export default function ArchiveWizardLayout() {
             mx: "auto",
           }}
         >
-          <Outlet />
+          <MetadataDraftContext value={draftContext}>
+            <Outlet />
+          </MetadataDraftContext>
         </Box>
         <Box
           role="group"

@@ -510,6 +510,29 @@
       "other": "Non è stato possibile caricare la struttura del database."
     }
   },
+  "archiveMetadata": {
+    "database": "Informazioni sul database",
+    "dbName": "Nome del database",
+    "description": "Descrizione",
+    "dataOwner": "Proprietario dei dati",
+    "dataOriginTimespan": "Periodo di origine",
+    "contact": "Contatto per domande",
+    "archiver": "Il tuo nome",
+    "archiverContact": "Dati di contatto",
+    "contactHint": "I futuri utenti con domande sull'archivio possono contattarti in questo modo, ad es. per e-mail o telefono.",
+    "options": "Opzioni di archiviazione",
+    "lobFolder": "Cartella per oggetti di grandi dimensioni",
+    "clearFolder": "Rimuovi cartella",
+    "lobFolderHint": "Se vuoto, gli oggetti di grandi dimensioni vengono salvati nel file d'archivio.",
+    "viewsAsTables": "Archivia viste come tabelle",
+    "optionsScope": "Valgono solo per «{{archive}}», non per «{{save}}».",
+    "optional": "{{label}} (opzionale)",
+    "archiveDatabase": "Archivia database",
+    "saveMetadataOnly": "Salva solo i metadati",
+    "previewClosed": "Questa anteprima non è più disponibile. Tornare indietro per riconnettersi, quindi inserire di nuovo i valori seguenti.",
+    "enteredValues": "Valori inseriti",
+    "selected": "Selezionato"
+  },
   "export": {
     "button": "Esporta",
     "title": "Esporta archivio SIARD",

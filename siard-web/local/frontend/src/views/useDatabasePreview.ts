@@ -3,13 +3,19 @@ import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
 import type { components } from "../api/schema";
 import { useStateStream } from "../api/stateStream";
 
+type Archive = components["schemas"]["ArchiveDto"];
 type PreviewState = components["schemas"]["PreviewState"];
 
 /** What a page of the preview shows: the stream's last state, or why there is nothing to show. */
 export type ShownPreview =
   | Exclude<PreviewState, { state: "ready" }>
-  /** `loaded`: the archive's structure has arrived. */
-  | { state: "ready"; archiveId: string; loaded: boolean }
+  /** `archive`: absent until it has arrived; `loadError`: why it could not be loaded at all. */
+  | {
+      state: "ready";
+      archiveId: string;
+      archive: Archive | undefined;
+      loadError: unknown;
+    }
   | { state: "session" }
   | { state: "gone" };
 
@@ -39,7 +45,10 @@ export function useDatabasePreview(previewId: string): {
     "get",
     "/api/archives/{archiveId}",
     { params: { path: { archiveId: archiveId ?? "" } } },
-    { enabled: archiveId !== null },
+    {
+      // a closed archive does not come back: no further request, e.g. when the window regains focus
+      enabled: (query) => archiveId !== null && !isNotFound(query.state.error),
+    },
   );
 
   const close = useCallback(() => {
@@ -63,13 +72,18 @@ export function useDatabasePreview(previewId: string): {
     if (isUnauthorized(error)) {
       return { state: "session" };
     }
-    if (error instanceof ApiError && error.status === 404) {
+    if (isNotFound(error)) {
       return { state: "gone" };
     }
     return {
       state: "ready",
       archiveId: streamed.archiveId,
-      loaded: archive.isSuccess,
+      archive: archive.data,
+      loadError: archive.data ? null : error,
     };
   }
+}
+
+function isNotFound(error: unknown) {
+  return error instanceof ApiError && error.status === 404;
 }

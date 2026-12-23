@@ -32,6 +32,12 @@ The route `/archive/metadata/{previewId}` SHALL show, for a ready preview, the g
 - **THEN** the localized missing-session message is shown and no field and no metadata value is displayed
 - **AND** no launch token appears in the address bar or in any request
 
+#### Scenario: Archive cannot be loaded
+- **GIVEN** a ready preview whose archive request is answered 500
+- **WHEN** the metadata page is shown
+- **THEN** it says that the database structure could not be loaded, and shows no field and neither "Archive database" nor "Save metadata only"
+- **AND** if only a later request, such as the one on window focus, is answered 500, the form and the entered values stay
+
 ### Requirement: Read-only and editable fields look different
 
 As in metadata editing, a read-only field SHALL have the light background `#f5f7fa` and a field the user can change a white one, both with the field border. The database name SHALL be the only read-only field; the folder for large objects SHALL look editable, because the user can choose and clear it.

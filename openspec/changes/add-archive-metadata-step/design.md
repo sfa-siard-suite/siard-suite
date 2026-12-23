@@ -35,8 +35,12 @@ The fields start with the values of `GET /api/archives/{archiveId}`. As in the d
 
 The values are taken once. The request is repeated when the window regains focus (React Query), and a repeated answer never overwrites what the user entered.
 
+If the first request fails for another reason than 401 or 404, the page shows the existing message "The database structure could not be loaded." instead of an empty page. A later failure keeps the form, because its values are already there.
+
 ### D3 Where entered values live
-`ArchiveWizardLayout` holds one metadata draft in React state, tagged with its `previewId`, and gives it to the step through context. The layout stays mounted between the steps, so the draft survives Back, Next and the browser's back and forward buttons. A draft of another preview is ignored.
+`ArchiveWizardLayout` holds one metadata draft in React state, tagged with its `previewId`, and gives it to the step through context. The layout stays mounted between the steps, so the draft survives Back, Next and the browser's back and forward buttons. A draft of another preview is ignored. It holds only the values that differ from the prefilled ones, so the list in D10 needs nothing but the draft, and a value set back to its start is no longer listed.
+
+The desktop loses the entered values here: its step chain builds the metadata page again on every visit and fills it from the archive. The web app keeps them, because the preview is where the user looks something up while filling in the form.
 
 Alternatives: router state is tied to one history entry, so the browser's back button would bring back old values; browser storage would keep personal contact data longer than needed; storing it in the agent needs an API this change can do without.
 
@@ -92,7 +96,7 @@ The field is read-only and filled by the file chooser in folder mode, whose path
 
 The helper text below the field, "If empty, large objects are stored in the archive file.", says what happens without a folder: `siard-api` then writes each large object as a file in its table's folder inside the archive. The desktop does not say this.
 
-The desktop lowercases the path (`ArchiveHandler.setExternalLobFolder`), which names a different folder on a case-sensitive file system, and passes the text to `new URI(...)`, which fails for a path with spaces. The follow-up must build the URI from the path in the agent instead.
+The desktop lowercases the path (`ArchiveHandler.setExternalLobFolder`), which names a different folder on a case-sensitive file system, and passes the text to `new URI(...)`, which fails for a path with spaces. `siard-api` also refuses a plain absolute path such as `/data/LargeObjects` or `C:/Data`: it accepts only `file:/…` or a relative path starting with `../`. The follow-up must therefore build a `file:` URI from the path in the agent. (Checked by running `ArchiveHandler.setExternalLobFolder`.)
 
 The page only remembers the folder. It opens, lists or writes nothing in it; only the file chooser lists folders, at the user's request.
 
@@ -108,6 +112,7 @@ The preview registers Next only while the archive browser is shown, so not while
 When the preview or its archive answers 404 and the user has entered or changed something, the page replaces the form with a message (the preview is no longer available; the values can be entered again after connecting again) and a read-only list of field and value, selectable for copying. This follows `LostArchive` in metadata editing. The list holds only what differs from the prefilled values, including the folder and the views checkbox. Without such values, only the existing "preview is no longer available" message appears.
 
 - The page sends no further archive request.
+- The list itself is `ValueList`, taken out of `LostArchive` and used by both, so the two look the same.
 - Back goes to the connection details with the connection form's state, not to the preview, which would only repeat the message. The action bar has neither Archive database nor Save metadata only.
 - After a reload of the tab there is no draft, so only the message appears. A lost session (401) shows only the session message, as in metadata editing.
 

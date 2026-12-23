@@ -510,6 +510,29 @@
       "other": "The database structure could not be loaded."
     }
   },
+  "archiveMetadata": {
+    "database": "About the database",
+    "dbName": "Database name",
+    "description": "Description",
+    "dataOwner": "Data owner",
+    "dataOriginTimespan": "Time of origin",
+    "contact": "Contact for questions",
+    "archiver": "Your name",
+    "archiverContact": "Contact details",
+    "contactHint": "Future users with questions about the archive can reach you this way, e.g. by e-mail or phone.",
+    "options": "Archiving options",
+    "lobFolder": "Folder for large objects",
+    "clearFolder": "Clear folder",
+    "lobFolderHint": "If empty, large objects are stored in the archive file.",
+    "viewsAsTables": "Archive views as tables",
+    "optionsScope": "Only apply to {{archive}}, not to {{save}}.",
+    "optional": "{{label}} (optional)",
+    "archiveDatabase": "Archive database",
+    "saveMetadataOnly": "Save metadata only",
+    "previewClosed": "This preview is no longer available. Go back to connect again, then enter the values below again.",
+    "enteredValues": "Entered values",
+    "selected": "Selected"
+  },
   "export": {
     "button": "Export",
     "title": "Export SIARD archive",

@@ -510,6 +510,29 @@
       "other": "Die Datenbankstruktur konnte nicht geladen werden."
     }
   },
+  "archiveMetadata": {
+    "database": "Über die Datenbank",
+    "dbName": "Datenbankname",
+    "description": "Beschreibung",
+    "dataOwner": "Dateneigentümer",
+    "dataOriginTimespan": "Entstehungszeitraum",
+    "contact": "Kontakt für Fragen",
+    "archiver": "Ihr Name",
+    "archiverContact": "Kontaktdaten",
+    "contactHint": "So können künftige Nutzerinnen und Nutzer Sie bei Fragen zum Archiv erreichen, z. B. per E-Mail oder Telefon.",
+    "options": "Archivierungsoptionen",
+    "lobFolder": "Ordner für grosse Objekte",
+    "clearFolder": "Ordner entfernen",
+    "lobFolderHint": "Wenn leer, werden grosse Objekte in der Archivdatei gespeichert.",
+    "viewsAsTables": "Views als Tabellen archivieren",
+    "optionsScope": "Gelten nur für «{{archive}}», nicht für «{{save}}».",
+    "optional": "{{label}} (optional)",
+    "archiveDatabase": "Datenbank archivieren",
+    "saveMetadataOnly": "Nur Metadaten speichern",
+    "previewClosed": "Diese Vorschau ist nicht mehr verfügbar. Gehen Sie zurück, um sich erneut zu verbinden, und geben Sie die Werte unten erneut ein.",
+    "enteredValues": "Eingegebene Werte",
+    "selected": "Ausgewählt"
+  },
   "export": {
     "button": "Exportieren",
     "title": "SIARD Archiv exportieren",

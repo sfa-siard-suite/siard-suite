@@ -45,7 +45,7 @@ export default function DatabasePreviewView() {
   }
   return (
     <>
-      {shown.loaded && <NextAction onClick={next} />}
+      {shown.archive && <NextAction onClick={next} />}
       <WideArchiveBrowser
         archiveId={shown.archiveId}
         onUnauthorized={onUnauthorized}
