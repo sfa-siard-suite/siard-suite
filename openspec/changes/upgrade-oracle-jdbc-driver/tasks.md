@@ -23,7 +23,7 @@
 
 - [ ] 4.1 Add to `siard-cmd/src/integrationTest/java/ch/admin/bar/siard2/cmd/oracle/` an integration test for the scenario "Table rows are archived completely": a 3-row table, `archive` exits with 0, the table XML holds 3 `<row>` elements, `SIARD.xml` declares `<rows>3</rows>` and the output contains `Total: 3 records`
 - [ ] 4.2 Add an integration test for the scenario "Wrong credentials do not leak into the output": `archive` with a wrong password exits non-zero, reports the login failure, and the captured output and log contain no password
-- [ ] 4.3 Run `./gradlew :jdbc-oracle:test` (its own command) and verify that it passes without changing existing assertions
+- [x] 4.3 Run `./gradlew :jdbc-oracle:test` (its own command) and verify that it passes without changing existing assertions
 - [ ] 4.4 Run `./gradlew :siard-cmd:integrationTestOracle` (its own command) and verify that it passes, including `OracleTypeExportRegressionIT` and `OracleUploadDownloadSiardProjectIT`, without changing existing assertions
 - [x] 4.5 Run `./gradlew :siard-web:check` and verify that the module-boundary checks still pass (the remote backend must not pull in the new driver)
 - [x] 4.6 Add a `CHANGELOG.md` entry under "Next Release" → "Fix": Oracle tables with more than 2'147'483'647 rows lost rows when archived (#278), fixed by updating the Oracle JDBC driver to 19.33

@@ -15,6 +15,8 @@ public class OracleResultSetMetaData extends BaseResultSetMetaData implements Re
         // @see https://docs.oracle.com/cd/B19306_01/java.102/b14188/datamap.htm
         mapCLASS_ORACLE_TO_ISO.put(String.class.getName(), String.class);
         mapCLASS_ORACLE_TO_ISO.put("byte[]", byte[].class);
+        // the class name drivers from 19c on report for RAW
+        mapCLASS_ORACLE_TO_ISO.put(byte[].class.getName(), byte[].class);
         mapCLASS_ORACLE_TO_ISO.put(Integer.class.getName(), Integer.class);
         mapCLASS_ORACLE_TO_ISO.put(BigDecimal.class.getName(), BigDecimal.class);
         mapCLASS_ORACLE_TO_ISO.put(Double.class.getName(), Double.class);
