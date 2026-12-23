@@ -4,6 +4,7 @@ import { alpha } from "@mui/material/styles";
 import {
   DataGrid,
   type GridColDef,
+  gridClasses,
   gridRowsMetaSelector,
   useGridApiRef,
 } from "@mui/x-data-grid";
@@ -35,7 +36,7 @@ const MATCH_CLASS = "search-match";
 /** The class of the search match's row, highlighted instead of selected, so that Ctrl+C copies the focused cell (D7, D13). */
 const MATCH_ROW_CLASS = "search-match-row";
 
-/** How many animation frames the scroll to a match waits at most for the grid to measure its rows. */
+/** How many animation frames the scroll to a match waits at most for the grid to measure and render its rows. */
 const MAX_SCROLL_FRAMES = 30;
 
 const OVERVIEW_COLUMNS = ["row", "name", "columnCount", "rows"] as const;
@@ -232,11 +233,21 @@ function RecordsContent({
     ) {
       return;
     }
-    // the grid measures a new page's rows a frame after it gets them, and cannot scroll to a row before
+    // the grid measures a new page's rows a frame after it gets them, and gives its content their height only
+    // when it renders again: before, the browser would keep the scroll position at the top
     let frames = 0;
     let request = 0;
     const scroll = () => {
-      if (gridRowsMetaSelector(apiRef).positions.length > 0) {
+      const { positions, currentPageTotalHeight } =
+        gridRowsMetaSelector(apiRef);
+      const scroller = apiRef.current?.rootElementRef?.current?.querySelector(
+        `.${gridClasses.virtualScroller}`,
+      );
+      if (
+        positions.length > 0 &&
+        scroller &&
+        scroller.scrollHeight >= currentPageTotalHeight
+      ) {
         scrolledTo.current = match;
         // with server-side paging, the grid counts rows from the table's first row
         apiRef.current?.scrollToIndexes({
