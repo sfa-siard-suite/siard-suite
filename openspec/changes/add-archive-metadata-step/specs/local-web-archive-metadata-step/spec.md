@@ -5,6 +5,17 @@
 Lets the user of the local web app describe the database, set the archiving options and choose the target file before the database is archived, as the desktop app's metadata page does.
 
 ## ADDED Requirements
+
+### Requirement: Metadata page fields
+
+The route `/archive/metadata/{previewId}` SHALL show, for a ready preview, the groups "About the database" (database name, description, data owner, time of origin), "Contact for questions" (name, contact details) and "Archiving options" (folder for large objects, "Archive views as tables"), localized in de, fr, it and en. The database name SHALL be read-only. The metadata fields SHALL start with the preview archive's values, and the placeholder `(...)` SHALL be shown as empty.
+
+#### Scenario: Fields of a new preview
+- **GIVEN** a ready preview of the database `customers_db` whose archive holds `(...)` as data owner and time of origin
+- **WHEN** the metadata page is shown
+- **THEN** the database name shows `customers_db` and cannot be edited
+- **AND** data owner and time of origin are empty, the folder for large objects is empty and "Archive views as tables" is not checked
+
 #### Scenario: Entered values are not overwritten by a reload
 - **GIVEN** the metadata page with `City archive` entered as data owner
 - **WHEN** the window regains focus and the archive is requested again
@@ -14,6 +25,27 @@ Lets the user of the local web app describe the database, set the archiving opti
 - **GIVEN** a 360 by 800 CSS-pixel viewport
 - **WHEN** the metadata page is shown
 - **THEN** the fields are stacked in one column and the page scroll width is no greater than the viewport width
+
+#### Scenario: Metadata page without a session
+- **GIVEN** the agent answers the page's requests with 401
+- **WHEN** the metadata page is shown
+- **THEN** the localized missing-session message is shown and no field and no metadata value is displayed
+- **AND** no launch token appears in the address bar or in any request
+
+### Requirement: Read-only and editable fields look different
+
+As in metadata editing, a read-only field SHALL have the light background `#f5f7fa` and a field the user can change a white one, both with the field border. The database name SHALL be the only read-only field; the folder for large objects SHALL look editable, because the user can choose and clear it.
+
+#### Scenario: Field backgrounds
+- **GIVEN** a ready preview
+- **WHEN** its metadata page is shown
+- **THEN** the database name has the background `#f5f7fa`
+- **AND** the description, data owner, time of origin, name, contact details and folder for large objects have a white background
+
+#### Scenario: Mandatory field in error keeps its background
+- **GIVEN** the metadata page
+- **WHEN** the user leaves the data owner empty and it shows "Mandatory field"
+- **THEN** the data owner still has a white background
 ### Requirement: Mandatory fields
 
 Data owner and time of origin SHALL be marked as mandatory; a value of only spaces SHALL count as empty. While either is empty, "Archive database" and "Save metadata only" SHALL be disabled, and hovering or keyboard-focusing either SHALL show the tooltip "Fill in all mandatory fields." in the interface language. A mandatory field that the user leaves empty SHALL show "Mandatory field".

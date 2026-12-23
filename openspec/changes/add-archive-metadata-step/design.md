@@ -71,6 +71,7 @@ A step can register an optional secondary action, shown as an outlined button to
 
  Archiving options
  Folder for large objects (optional)   [ Choose... ] [ clear ]
+ If empty, large objects are stored in the archive file.
  [ ] Archive views as tables
  Only apply to Archive database, not to Save metadata only.
 
@@ -88,6 +89,8 @@ Archive database is the contained button because it is the step's main action. "
 
 ### D7 Folder for large objects
 The field is read-only and filled by the file chooser in folder mode, whose path field also accepts a pasted path. A clear button empties it. The page keeps the absolute path exactly as the agent returned it.
+
+The helper text below the field, "If empty, large objects are stored in the archive file.", says what happens without a folder: `siard-api` then writes each large object as a file in its table's folder inside the archive. The desktop does not say this.
 
 The desktop lowercases the path (`ArchiveHandler.setExternalLobFolder`), which names a different folder on a case-sensitive file system, and passes the text to `new URI(...)`, which fails for a path with spaces. The follow-up must build the URI from the path in the agent instead.
 
