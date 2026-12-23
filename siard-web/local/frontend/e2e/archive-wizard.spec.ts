@@ -370,3 +370,141 @@ test("preview browser uses the whole width at 1600px", async ({ browser }) => {
     agent.stop();
   }
 });
+
+/**
+ * Runs `check` on the metadata page of a ready preview, without a database: the preview's stream and
+ * its archive are faked.
+ */
+async function onMetadataPage(
+  browser: Browser,
+  { width, locale = "en" }: { width: number; locale?: string },
+  check: (page: Page) => Promise<void>,
+) {
+  const agent = await startAgent(10);
+  const context = await browser.newContext({
+    locale,
+    viewport: { width, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(agent.launchUrl);
+    await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
+    await page.route("**/api/database-previews/p1/events", (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "text/event-stream",
+        body: 'event: state\ndata: {"state":"ready","archiveId":"a1"}\n\n',
+      }),
+    );
+    await page.route("**/api/archives/a1", (route) =>
+      route.fulfill({
+        json: {
+          dbName: "customers_db",
+          dataOwner: "(...)",
+          dataOriginTimespan: "(...)",
+          schemas: [],
+        },
+      }),
+    );
+    await page.goto(`http://127.0.0.1:${agent.port}/archive/metadata/p1`);
+    await expect(page.getByRole("checkbox")).toBeVisible();
+    await page
+      .locator("html")
+      .evaluate((element) =>
+        element.ownerDocument.fonts.ready.then(() => undefined),
+      );
+    await check(page);
+  } finally {
+    await context.close();
+    agent.stop();
+  }
+}
+
+// Spec scenarios "Narrow metadata page" of local-web-archive-metadata-step and "Narrow viewport" of
+// local-web-archive-wizard, in every language: the four step titles and the two actions are the
+// widest there.
+for (const [locale, messages] of Object.entries({ de, fr, it, en })) {
+  test(`metadata page at ${WIDTH}px in ${locale}`, async ({ browser }) => {
+    await onMetadataPage(browser, { width: WIDTH, locale }, async (page) => {
+      const stepper = page.getByTestId("archive-stepper");
+      await expect(stepper).toContainText(messages.archiveWizard.metadata);
+
+      // one column: the frames share a left edge, each below the one before
+      const boxes = await page
+        .locator(".MuiOutlinedInput-root")
+        .evaluateAll((fields) =>
+          fields.map((field) => {
+            const { left, top, bottom } = field.getBoundingClientRect();
+            return { left, top, bottom };
+          }),
+        );
+      expect(boxes).toHaveLength(7);
+      boxes.slice(1).forEach((box, index) => {
+        expect(Math.abs(box.left - boxes[0].left)).toBeLessThanOrEqual(1);
+        expect(box.top).toBeGreaterThan(boxes[index].bottom);
+      });
+
+      const actions = page.getByTestId("wizard-actions").getByRole("button");
+      await expect(actions).toHaveText([
+        messages.archiveWizard.back,
+        messages.button.cancel,
+        messages.archiveMetadata.saveMetadataOnly,
+        messages.archiveMetadata.archiveDatabase,
+      ]);
+      for (const button of await actions.all()) {
+        await button.scrollIntoViewIfNeeded();
+        await expect(button).toBeInViewport({ ratio: 1 });
+      }
+      await stepper.scrollIntoViewIfNeeded();
+      await expect(stepper).toBeInViewport();
+      expect(
+        await page.locator("html").evaluate((element) => element.scrollWidth),
+      ).toBeLessThanOrEqual(WIDTH);
+    });
+  });
+}
+
+// The form steps' centered 960 px, with two columns (add-archive-metadata-step design D6), and spec
+// scenarios "Field backgrounds" and "Mandatory field in error keeps its background".
+test("metadata page columns and field backgrounds at 1600px", async ({
+  browser,
+}) => {
+  await onMetadataPage(browser, { width: 1600 }, async (page) => {
+    const texts = en.archiveMetadata;
+    // the framed field around the input: it has the background
+    const frame = (label: string) =>
+      page
+        .locator(".MuiOutlinedInput-root")
+        .filter({ has: page.getByRole("textbox", { name: label }) });
+
+    const left = (await frame(texts.dbName).boundingBox())!;
+    const right = (await frame(texts.archiver).boundingBox())!;
+    expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(1);
+    expect(right.x).toBeGreaterThan(left.x + left.width);
+    expect(Math.abs(right.x + right.width - left.x - 960)).toBeLessThanOrEqual(
+      1,
+    );
+
+    const white = "rgb(255, 255, 255)";
+    await expect(frame(texts.dbName)).toHaveCSS(
+      "background-color",
+      "rgb(245, 247, 250)",
+    );
+    for (const label of [
+      texts.description,
+      texts.dataOwner,
+      texts.dataOriginTimespan,
+      texts.archiver,
+      texts.archiverContact,
+      texts.lobFolder,
+    ]) {
+      await expect(frame(label), label).toHaveCSS("background-color", white);
+    }
+
+    const dataOwner = page.getByRole("textbox", { name: texts.dataOwner });
+    await dataOwner.focus();
+    await dataOwner.blur();
+    await expect(page.getByText(en.archive.edit.mandatory)).toBeVisible();
+    await expect(frame(texts.dataOwner)).toHaveCSS("background-color", white);
+  });
+});

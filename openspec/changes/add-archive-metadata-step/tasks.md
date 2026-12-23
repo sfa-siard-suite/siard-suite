@@ -23,7 +23,7 @@ Frontend commands run in `siard-web`. Scenario names refer to the specs of this 
 
 ## 3. Integration checks
 
-- [ ] 3.1 Extend `e2e/archive-wizard.spec.ts` with the metadata page at 360 px and at the form steps' width ("Narrow metadata page", "Narrow viewport"), and with the computed field backgrounds ("Field backgrounds", "Mandatory field in error keeps its background"). Verify: `./gradlew :siard-web:local:e2eTest` passes, run as its own command.
+- [x] 3.1 Extend `e2e/archive-wizard.spec.ts` with the metadata page at 360 px and at the form steps' width ("Narrow metadata page", "Narrow viewport"), and with the computed field backgrounds ("Field backgrounds", "Mandatory field in error keeps its background"). Verify: `./gradlew :siard-web:local:e2eTest` passes, run as its own command.
 - [ ] 3.2 Run `npm run lint`, `npm run typecheck` and `npm test`, then `./gradlew :siard-web:check` as its own command. Verify: all pass.
 - [ ] 3.3 User step: run `just web-dev`, connect to a PostgreSQL database, go through Preview and Metadata, choose a folder and a target file, go back and forward, and compare the fields with the desktop app. The agent does not mark this done without the user's report.
 
