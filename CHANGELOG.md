@@ -1,5 +1,10 @@
 # CHANGELOG.md
 
+## Next Release
+
+- Fix:
+  - Oracle: tables with more than 2'147'483'647 rows lost rows when archived, without an error [#278](https://github.com/sfa-siard/siard-suite/issues/278); the Oracle JDBC driver is updated from 12.1 to 19.33 and now comes from Maven Central
+
 ## 2.2.174
 
 - Feature:
