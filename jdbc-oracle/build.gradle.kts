@@ -8,16 +8,10 @@ plugins {
 
 description = "Oracle JDBC Wrapper"
 
-repositories {
-    flatDir {
-        dirs("lib")
-    }
-}
-
 dependencies {
     api(project(":sql-parser"))
     api(project(":jdbc-base"))
-    api(files("lib/ojdbc7.jar"))
+    api(libs.oracle.ojdbc10)
 
     implementation(project(":siard-utilities"))
 

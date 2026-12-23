@@ -104,6 +104,20 @@ public abstract class BaseDriver
                                    String sWrappedDriverClassName, String sUrl)
             throws ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException,
             IllegalAccessException, SQLException {
+        register(driverRegister, sWrappedDriverClassName, sUrl, false);
+    }
+
+    /**
+     * Registers the given driver as a wrapper.
+     *
+     * @param keepWrappedRegistered keep the wrapped driver registered in the DriverManager, for drivers
+     *                              that shut down when deregistered (Oracle); callers then connect
+     *                              through the wrapper class, as DriverManager may pick the wrapped driver
+     */
+    protected static void register(BaseDriver driverRegister, String sWrappedDriverClassName, String sUrl,
+                                   boolean keepWrappedRegistered)
+            throws ClassNotFoundException, InvocationTargetException, NoSuchMethodException, InstantiationException,
+            IllegalAccessException, SQLException {
         // listRegisteredDrivers();
         Driver driverWrapped = null;
         /* deregister all old instances of base and wrapped driver */
@@ -115,11 +129,13 @@ public abstract class BaseDriver
                        .equals(sWrappedDriverClassName)) ||
                     (driver.getClass()
                            .equals(driverRegister.getClass()))) {
-                if (driver.getClass()
-                          .getName()
-                          .equals(sWrappedDriverClassName))
+                boolean isWrapped = driver.getClass()
+                                          .getName()
+                                          .equals(sWrappedDriverClassName);
+                if (isWrapped)
                     driverWrapped = driver;
-                DriverManager.deregisterDriver(driver);
+                if (!(isWrapped && keepWrappedRegistered))
+                    DriverManager.deregisterDriver(driver);
             }
         }
         if (driverWrapped == null) {
