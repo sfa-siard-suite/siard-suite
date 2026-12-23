@@ -7,40 +7,50 @@ import ch.admin.bar.siardsuite.webcore.archive.ArchiveDtos.SearchDto;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * One bounded search request (design D5): scans from a row on the archive's search cursor and
- * compares the displayed text of each cell, at most {@code maxRows} rows or {@code maxTime}.
+ * compares the displayed text of each cell, at most {@code maxRows} rows or {@code maxTime}, and
+ * at most up to an end row (improve-table-search D2).
  */
 final class SearchScan {
 
     private SearchScan() {
     }
 
-    static SearchDto run(RowCursors cursors, Table table, long start, String query, boolean matchCase,
+    /**
+     * Scans rows {@code start} to {@code until} (exclusive, cut to the table's rows) and answers the
+     * first row with a match, with every matching column of that row (improve-table-search D1).
+     */
+    static SearchDto run(RowCursors cursors, Table table, long start, long until, String query, boolean matchCase,
                          long maxRows, Duration maxTime) throws IOException {
-        long total = table.getMetaTable().getRows();
-        if (start >= total) {
-            return new SearchDto(false, null, null, true, null);
+        long end = Math.min(until, table.getMetaTable().getRows());
+        if (start >= end) {
+            return SearchDto.noMatch();
         }
         String needle = matchCase ? query : query.toLowerCase(Locale.ROOT);
         long deadline = System.nanoTime() + maxTime.toNanos();
         cursors.startSearch(table, start);
-        for (long scanned = 0; cursors.searchPosition() < total; scanned++) {
+        for (long scanned = 0; cursors.searchPosition() < end; scanned++) {
             if (scanned >= maxRows || System.nanoTime() > deadline) {
-                return new SearchDto(false, null, null, false, cursors.searchPosition());
+                return new SearchDto(false, null, List.of(), false, cursors.searchPosition());
             }
             long row = cursors.searchPosition();
             List<Cell> cells = new TableRecordFacade(cursors.nextSearchRecord()).getCells();
+            List<Integer> columns = new ArrayList<>();
             for (int c = 0; c < cells.size(); c++) {
                 if (matches(cells.get(c), needle, matchCase)) {
-                    return new SearchDto(true, row, c, false, null);
+                    columns.add(c);
                 }
             }
+            if (!columns.isEmpty()) {
+                return new SearchDto(true, row, columns, false, null);
+            }
         }
-        return new SearchDto(false, null, null, true, null);
+        return SearchDto.noMatch();
     }
 
     /** Whether the cell's displayed text (its first 4096 characters; binary cells have none) contains the needle. */

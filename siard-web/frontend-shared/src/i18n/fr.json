@@ -64,7 +64,25 @@
       "size": "{{size}} octets"
     },
     "search": {
-      "matchCase": "Respecter la casse"
+      "matchCase": "Respecter la casse",
+      "searching": "Recherche à partir de la ligne {{first}} ... maintenant à la ligne {{current}} sur {{total}}",
+      "wrapped": "Reprise depuis le début ... maintenant à la ligne {{current}} sur {{total}}",
+      "stopped": "Arrêtée à la ligne {{current}} : aucun résultat depuis la ligne {{first}}.",
+      "stoppedAtStart": "Arrêtée à la ligne {{current}}, avant qu'aucune ligne n'ait été parcourue.",
+      "noOther": "Aucun autre résultat dans la table.",
+      "none": "Aucun résultat dans la table.",
+      "match": "Résultat à la ligne {{row}}, colonne {{column}}",
+      "matchAfterWrap": "Résultat à la ligne {{row}}, colonne {{column}}, trouvé après reprise depuis le début",
+      "stop": "Arrêter",
+      "dismiss": "Ne pas poursuivre cette recherche",
+      "previous": "Revenir au résultat précédent trouvé avec « Suivant »",
+      "previousDisabled": "Aucun résultat précédent. « Précédent » ne revient qu'aux résultats trouvés avec « Suivant ».",
+      "continue": "Continuer",
+      "announce": {
+        "searching": "Recherche en cours",
+        "wrapped": "Reprise depuis le début",
+        "stopped": "Arrêtée à la ligne {{current}}"
+      }
     },
     "notOpen": "Cette archive n'est pas ou plus ouverte. Veuillez l'ouvrir à nouveau.",
     "contentLoadError": "Le contenu de l'archive n'a pas pu être chargé.",
@@ -405,8 +423,7 @@
   "search": {
     "table": {
       "dialog": {
-        "search": "Cherche",
-        "nodata": "Aucun résultat de recherche"
+        "search": "Cherche"
       }
     }
   },
@@ -472,7 +489,8 @@
     }
   },
   "button": {
-    "next": "Weiter"
+    "next": "Suivant",
+    "previous": "Précédent"
   },
   "open": {
     "title": "Ouvrir",

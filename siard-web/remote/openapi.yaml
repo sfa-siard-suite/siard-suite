@@ -398,14 +398,18 @@ components:
         row:
           type: integer
           format: int64
-        column:
-          type: integer
-          format: int32
+        columns:
+          type: array
+          items:
+            type: integer
+            format: int32
         complete:
           type: boolean
         nextRow:
           type: integer
           format: int64
+      required:
+      - columns
     SearchField:
       type: string
       enum:
@@ -850,14 +854,16 @@ paths:
         schema:
           type: integer
           format: int32
-      - name: limit
+      - schema:
+          format: int64
+          type: integer
+        name: limit
         in: query
-        schema:
-          type: string
-      - name: offset
+      - schema:
+          format: int64
+          type: integer
+        name: offset
         in: query
-        schema:
-          type: string
       responses:
         "200":
           description: OK
@@ -930,18 +936,24 @@ paths:
         schema:
           type: integer
           format: int32
-      - name: afterRow
+      - schema:
+          format: int64
+          type: integer
+        name: afterRow
         in: query
-        schema:
-          type: string
-      - name: matchCase
+      - schema:
+          type: boolean
+        name: matchCase
         in: query
-        schema:
-          type: string
       - name: q
         in: query
         schema:
           type: string
+      - schema:
+          format: int64
+          type: integer
+        name: untilRow
+        in: query
       responses:
         "200":
           description: OK

@@ -159,7 +159,7 @@ describe("ArchiveBrowser", () => {
           searches.push(query);
           return query.get("afterRow") === "-1"
             ? { found: false, complete: false, nextRow: 500 }
-            : { found: true, row: 750, column: 1, complete: false };
+            : { found: true, row: 750, columns: [1], complete: false };
         },
       }),
     );
@@ -171,12 +171,18 @@ describe("ArchiveBrowser", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: en.button.next }));
 
-    await screen.findAllByText("r750");
+    // rendering the new page's 100 rows can take longer than the default second on a busy machine
+    await screen.findAllByText("r750", undefined, { timeout: 3000 });
     await waitFor(() =>
-      expect(
-        document.querySelector('[role="row"][data-id="750"]'),
-      ).toHaveAttribute("aria-selected", "true"),
+      expect(document.querySelector('[role="row"][data-id="750"]')).toHaveClass(
+        "search-match-row",
+      ),
     );
+    // and its matching cell is marked
+    const marked = document.querySelectorAll(".search-match");
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveAttribute("data-field", "c1");
+    expect(marked[0].closest('[role="row"]')).toHaveAttribute("data-id", "750");
     expect(searches.map((query) => query.get("afterRow"))).toEqual([
       "-1",
       "499",

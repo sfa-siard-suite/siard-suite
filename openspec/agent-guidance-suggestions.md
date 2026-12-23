@@ -15,6 +15,10 @@ Reason: Add to "Web app tests": the frontend's `src/api/schema.d.ts` is generate
 - [add-local-web-language-switcher] user settings stored by the agent, not in browser storage: AGENTS.md "Web apps (siard-web)" (2026-12-22).
 - [add-local-web-language-switcher] no `@testing-library/user-event`: dropped, visible in package.json (2026-12-22).
 - [add-html-table-export] focus-reload scenarios in every step that holds state, also a running job: config.yaml `rules.specs` (2026-12-22).
+- [improve-table-search] a status line above a grid or list keeps its height, with an e2e test: AGENTS.md "Web apps (siard-web)" (2026-12-22).
+- [improve-table-search] renames with the type checker or word-bounded and file-limited, diff read: AGENTS.md "Approach" (2026-12-22).
+- [improve-table-search] a grid column with object values has a `valueFormatter` and its renderer shows `formattedValue`, so Ctrl+C copies the shown text: AGENTS.md "Web apps (siard-web)" (2026-12-22).
+- [improve-table-search] measure and reduce a test's time before raising its time limit, then only per file, with a reason, and tell the user: AGENTS.md "Web app tests" (2026-12-22).
 - [add-metadata-search] ask before leaving out a desktop field whose data is available: AGENTS.md "Web apps (siard-web)" (2026-12-17).
 - [add-metadata-search] query long lists by text in tests: AGENTS.md "Web app tests" (2026-12-17).
 - [add-metadata-search] archive values shown as stored, never translated: AGENTS.md "Web apps (siard-web)" (2026-12-17).

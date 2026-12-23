@@ -73,7 +73,14 @@ function stubArchive({
   saves = [[200, { revision: "r2" }]],
   saveAs = [[201, { archiveId: "a2" }]],
   fileWritable = true,
-}: { saves?: Answer[]; saveAs?: Answer[]; fileWritable?: boolean } = {}) {
+  more = {},
+}: {
+  saves?: Answer[];
+  saveAs?: Answer[];
+  fileWritable?: boolean;
+  /** Further routes, which replace those above. */
+  more?: Routes;
+} = {}) {
   const inTurn = (answers: Answer[]) => () =>
     answers.shift() ?? [500, { status: 500 }];
   const routes: Routes = {
@@ -102,8 +109,60 @@ function stubArchive({
             },
           ]
         : [404, { status: 404 }],
+    ...more,
   };
   return stubRoutes(routes);
+}
+
+/**
+ * Table 0 of schema 0 in a1 and in a2, with rows r0 to r2 and two columns, where every search finds row 1 in both
+ * columns.
+ */
+function tableRoutes(): Routes {
+  const routes: Routes = {};
+  for (const id of ["a1", "a2"]) {
+    const table = `/api/archives/${id}/schemas/0/tables/0`;
+    routes[`GET /api/archives/${id}/schemas/0`] = [
+      200,
+      {
+        ...schema,
+        tables: [{ index: 0, name: "payment", rows: 3, columnCount: 2 }],
+      },
+    ];
+    routes[`GET ${table}`] = [
+      200,
+      {
+        index: 0,
+        name: "payment",
+        description: null,
+        rows: 3,
+        columns: [
+          { position: 1, name: "id", type: "INTEGER" },
+          { position: 2, name: "name", type: "VARCHAR(20)" },
+        ],
+      },
+    ];
+    routes[`GET ${table}/rows`] = [
+      200,
+      {
+        total: 3,
+        offset: 0,
+        rows: [0, 1, 2].map((row) => ({
+          row,
+          cells: [0, 1].map(() => ({
+            type: "text",
+            value: `r${row}`,
+            truncated: false,
+          })),
+        })),
+      },
+    ];
+    routes[`GET ${table}/search`] = [
+      200,
+      { found: true, row: 1, columns: [0, 1], complete: false },
+    ];
+  }
+  return routes;
 }
 
 /** Opens archive a1, coming from the start page, and changes its description; returns the router. */
@@ -379,7 +438,7 @@ test("Save in the leave dialog saves after Overwrite, then closes", async () => 
       .filter((request) => request.method === "POST")
       .map((request) => request.url.pathname),
   ).toEqual(["/api/archives/a1/metadata"]);
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 test("Save as in the leave dialog closes the new archive", async () => {
@@ -524,7 +583,7 @@ test("a lost archive's list needs no session, and Close leaves on a 401", async 
 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
   for (const request of requests) {
     expect(request.url.search).not.toContain("token");
   }
@@ -555,7 +614,7 @@ test("an archive closed in another tab shows the unsaved changes as a list, and 
 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 // --- edit-metadata-page-navigation: back and forward, leaving closes the archive, the dialog's checks
@@ -877,4 +936,42 @@ test("after a 401 the tab does not warn and the draft is no longer shown", async
   for (const request of requests) {
     expect(request.url.search).not.toContain("token");
   }
+});
+
+// spec archive-browsing "Where the table search starts and when it starts over", scenario "Changes that start
+// over": Save as opens the copy, whose browser starts without the original's search (improve-table-search D6)
+test("the table search starts over in the copy Save as opens", async () => {
+  stubArchive({ more: tableRoutes() });
+  const { router } = renderAt("/archives/a1");
+  fireEvent.change(await screen.findByRole("textbox", { name: DESCRIPTION }), {
+    target: { value: "mine" },
+  });
+  await act(async () => {
+    await router.navigate("/archives/a1/schemas/0/tables/0/records");
+  });
+  await screen.findAllByText("r2");
+  const field = () => screen.getByLabelText(en.search.table.dialog.search);
+  const next = () => screen.getByRole("button", { name: en.button.next });
+  const previous = () =>
+    screen.getByRole("button", { name: en.button.previous });
+  const marked = () => document.querySelectorAll(".search-match");
+
+  fireEvent.change(field(), { target: { value: "r1" } });
+  fireEvent.click(next());
+  await waitFor(() => expect(marked()).toHaveLength(1));
+  fireEvent.click(next());
+  await waitFor(() => expect(previous()).not.toHaveAttribute("aria-disabled"));
+
+  fireEvent.click(within(row()).getByRole("button", { name: edit.saveAs }));
+  await chooseTarget();
+  await expectArchivePage("new");
+  await act(async () => {
+    await router.navigate("/archives/a2/schemas/0/tables/0/records");
+  });
+  await screen.findAllByText("r2");
+
+  expect(marked()).toHaveLength(0);
+  expect(field()).toHaveValue("");
+  expect(previous()).toHaveAttribute("aria-disabled", "true");
+  expect(screen.queryByTestId("search-status")).toBeNull();
 });

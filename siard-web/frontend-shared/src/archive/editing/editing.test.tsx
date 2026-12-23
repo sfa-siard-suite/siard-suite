@@ -6,7 +6,7 @@ import {
   within,
 } from "@testing-library/react";
 import { focusManager } from "@tanstack/react-query";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import en from "../../i18n/en.json";
 import {
@@ -17,6 +17,7 @@ import {
   renderBrowser,
   type Sent,
 } from "../../test/archive";
+import { advanceTime } from "../../test";
 import { SAMPLE_TABLES, SAMPLE_VIEWS } from "../../test/tablesAndViews";
 import { SAMPLE_ROUTINES, SAMPLE_TYPES } from "../../test/typesAndRoutines";
 import { theme } from "../../theme";
@@ -39,10 +40,6 @@ const edit = en.archive.edit;
 const DB_DESCRIPTION = en.archive.metadata.description;
 const DB_NAME = `${en.archive.metadata.dbName} *`;
 const TABLE_DESCRIPTION = en.archive.table.field.description;
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 /**
  * An archive like sample.siard that answers saves with `onSave`. A successful save stores only these changes, so
@@ -147,8 +144,8 @@ async function keepAliveRequests(requests: Requests) {
   const archive = () =>
     requests.filter((request) => request.pathname === BASE).length;
   const before = archive();
-  await act(() => vi.advanceTimersByTimeAsync(KEEP_ALIVE_MS));
-  await act(() => vi.advanceTimersByTimeAsync(0));
+  await advanceTime(KEEP_ALIVE_MS);
+  await advanceTime(0);
   return archive() - before;
 }
 

@@ -64,7 +64,25 @@
       "size": "{{size}} Bytes"
     },
     "search": {
-      "matchCase": "Gross-/Kleinschreibung beachten"
+      "matchCase": "Gross-/Kleinschreibung beachten",
+      "searching": "Suche ab Zeile {{first}} ... jetzt bei Zeile {{current}} von {{total}}",
+      "wrapped": "Am Anfang fortgesetzt ... jetzt bei Zeile {{current}} von {{total}}",
+      "stopped": "Angehalten bei Zeile {{current}}: kein Treffer ab Zeile {{first}}.",
+      "stoppedAtStart": "Angehalten bei Zeile {{current}}, bevor Zeilen durchsucht wurden.",
+      "noOther": "Kein weiterer Treffer in der Tabelle.",
+      "none": "Kein Treffer in der Tabelle.",
+      "match": "Treffer in Zeile {{row}}, Spalte {{column}}",
+      "matchAfterWrap": "Treffer in Zeile {{row}}, Spalte {{column}}, gefunden, nachdem die Suche am Anfang fortgesetzt wurde",
+      "stop": "Anhalten",
+      "dismiss": "Diese Suche nicht fortsetzen",
+      "previous": "Zurück zum vorherigen Treffer, der mit «Weiter» gefunden wurde",
+      "previousDisabled": "Kein früherer Treffer vorhanden. «Zurück» zeigt nur Treffer erneut an, die mit «Weiter» gefunden wurden.",
+      "continue": "Fortsetzen",
+      "announce": {
+        "searching": "Suche läuft",
+        "wrapped": "Am Anfang fortgesetzt",
+        "stopped": "Angehalten bei Zeile {{current}}"
+      }
     },
     "notOpen": "Dieses Archiv ist nicht oder nicht mehr geöffnet. Bitte öffnen Sie es erneut.",
     "contentLoadError": "Der Inhalt des Archivs konnte nicht geladen werden.",
@@ -405,8 +423,7 @@
   "search": {
     "table": {
       "dialog": {
-        "search": "Suche",
-        "nodata": "Keine Suchtreffer"
+        "search": "Suche"
       }
     }
   },
@@ -472,7 +489,8 @@
     }
   },
   "button": {
-    "next": "Weiter"
+    "next": "Weiter",
+    "previous": "Zurück"
   },
   "open": {
     "title": "Öffnen",
