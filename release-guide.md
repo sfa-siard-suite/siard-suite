@@ -37,7 +37,7 @@ docker compose up -d --build
 Switch to the installed or unpacked application (the jpackage app image mirrors what the native installers deploy):
 
 ```bash
-cd siard-suite-app/build/jpackage/SIARD-Suite/
+cd siard-suite-app/build/jpackage/SIARD-Suite/bin
 ```
 
 Run the application:
@@ -48,34 +48,33 @@ Run the application:
 
 In the application, please carry out the following steps to archive data sources:
 
-* Configure the data source for archiving: Select "Archive" and "Use new connection".
-* Fill out metadata.
-* Save the archive and select "View archive" at the end of the wizard.
+- Configure the data source for archiving: Select "Archive" and "Use new connection".
+- Fill out metadata.
+- Save the archive and select "View archive" at the end of the wizard.
 
 ### Microsoft SQL Server
-  * Connection URL: jdbc:sqlserver://localhost:1433;databaseName=siard
-  * Username: sa
-  * Password: Yukon900 (test password from `docker/compose.yml` — local test environment only, do not reuse elsewhere)
+
+- Connection URL: jdbc:sqlserver://localhost:1433;databaseName=siard
+- Username: sa
+- Password: Yukon900 (test password from `docker/compose.yml` — local test environment only, do not reuse elsewhere)
 
 ### Oracle
-   * Connection URL: jdbc:oracle:thin:@localhost:1521/siard
-   * Username: siard
-   * Password: siard
+
+- Connection URL: jdbc:oracle:thin:@localhost:1521/siard
+- Username: siard
+- Password: siard
 
 ### MS Access
-  * MS Access files: 
-    * `/home/<username>/<your-directory>/siard-suite/docker/msaccess/Northwind.accdb`
-    * `/home/<username>/<your-directory>/siard-suite/docker/msaccess/nations.accdb`
 
+- MS Access files:
+  - `/home/<username>/<your-directory>/siard-suite/docker/msaccess/Northwind.accdb`
+  - `/home/<username>/<your-directory>/siard-suite/docker/msaccess/nations.accdb`
 
 ## Smoke tests for the `siard` CLI
 
-The CLI ships as native installers (`.msi`/`.exe`, `.deb`/`.rpm`, `.dmg`) and runtime-bundled image zips per OS. Unpack the image zip or install the native installer, then run the launcher **from the installed location** (launchers are not added to `PATH`):
-
-- Linux `.deb`/`.rpm`: `/opt/siard-cli/bin/siard`
-- Windows `.msi`/`.exe` (system-wide install): `siard-cli\siard.exe` under the chosen/program-files install dir
-- macOS `.dmg`: inside `siard.app`; the image zip (`bin/siard`) is the ergonomic path for terminal users
-- Image zip: `<unpacked>/bin/siard`
+The CLI ships as native installers (`.msi`/`.exe`, `.deb`/`.rpm`, `.dmg`) and runtime-bundled image zips per OS.
+After the build, the siard-cli is available in `./siard-cmd/build/siard-cli.2.2.<version>-SNAPSHOT-linux`.
+Change into this directory and verify:
 
 Then verify:
 
@@ -89,21 +88,20 @@ bin/java --list-modules      # no module starting with javafx. (BIT requirement)
 Optionally run a real archive against one of the docker databases:
 
 ```bash
-bin/siard archive --jdbc-url=jdbc:postgresql://localhost:5432/siard --user=siard --password=siard --siard-file=/tmp/test.siard --overwrite   # exit 0
+bin/siard archive --jdbc-url=jdbc:postgresql://localhost:5432/postgres --user=postgres --password=postgres --siard-file=/tmp/test.siard --overwrite
 ```
 
 On Windows, also verify that running the `.msi`/`.exe` without administrator privileges reports that elevated privileges are required and installs no files, and that an installer built for a different OS is rejected.
 
 If everything works, push changes to the main branch and run the release task according to the readme.
 
-
 ## Considerations
 
 Testing the release manually is tedious and time-consuming. Be aware that you should only test two things manually:
+
 1. Does the application start?
 2. Is it possible to archive a simple database and open the archive?
 
 The above tests are only valuable if they are actually run at least once. We should find ways to automate this step and add it to the build pipeline.
 
 Testing special cases and complex databases should be done in the SiardCmd repository using the integration test framework!
-
