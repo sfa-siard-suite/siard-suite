@@ -34,7 +34,8 @@ class OracleRowCountOverflowTest {
     @Test
     void reads_all_rows_beyond_integer_max_value() throws SQLException {
         try (Connection connection = new OracleDatasourceFactory().create(db).getConnection();
-             Statement statement = connection.createStatement()) {
+             // unwrapped: the wrapper parses ISO SQL, which has no CONNECT BY
+             Statement statement = connection.createStatement().unwrap(Statement.class)) {
             // fetch size 10 would need 250 million round trips; the size only moves where an int counter stops
             statement.setFetchSize(10_000);
             long rows = 0;
