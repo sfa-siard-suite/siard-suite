@@ -438,7 +438,7 @@ test("Save in the leave dialog saves after Overwrite, then closes", async () => 
       .filter((request) => request.method === "POST")
       .map((request) => request.url.pathname),
   ).toEqual(["/api/archives/a1/metadata"]);
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 test("Save as in the leave dialog closes the new archive", async () => {
@@ -583,7 +583,7 @@ test("a lost archive's list needs no session, and Close leaves on a 401", async 
 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
   for (const request of requests) {
     expect(request.url.search).not.toContain("token");
   }
@@ -614,7 +614,7 @@ test("an archive closed in another tab shows the unsaved changes as a list, and 
 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(deleted(requests)).toEqual(["/api/archives/a1"]);
+  await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
 });
 
 // --- edit-metadata-page-navigation: back and forward, leaving closes the archive, the dialog's checks
