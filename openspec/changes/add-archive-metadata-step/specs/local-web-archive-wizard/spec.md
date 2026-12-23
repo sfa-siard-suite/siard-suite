@@ -71,7 +71,14 @@ The step indicator SHALL list the archive workflow's implemented steps in order,
 
 ### Requirement: Bottom action bar and navigation
 
-Every archive wizard step SHALL show a bottom action bar with Cancel and, where the step defines them, Back and the step's primary action. Back SHALL navigate to the previous step (`/archive/metadata/{previewId}` to `/archive/preview/{previewId}`, or to `/archive/connection` if the preview was closed, `/archive/preview/{previewId}` to `/archive/connection` with the values entered before, `/archive/connection` to `/archive`, `/archive` to `/`). The primary action SHALL keep the step's existing validation and forward behaviour; the preview step has Next once its structure is shown, the metadata step "Archive database" and, as a secondary action, "Save metadata only". Cancel SHALL open a confirmation dialog; confirming SHALL navigate to `/`, and dismissing SHALL keep the current step.
+Every archive wizard step SHALL show a bottom action bar with Cancel and, where the step defines them, Back and the step's primary action. Back SHALL navigate to the previous step (`/archive/metadata/{previewId}` to `/archive/preview/{previewId}`, or to `/archive/connection` if the preview was closed, `/archive/preview/{previewId}` to `/archive/connection` with the values entered before, `/archive/connection` to `/archive`, `/archive` to `/`). The primary action SHALL keep the step's existing validation and forward behaviour; the preview step has Next once its structure is shown, the metadata step "Archive database" and, as a secondary action, "Save metadata only". Cancel SHALL open a confirmation dialog; confirming SHALL navigate to `/`, and dismissing SHALL keep the current step. The action bar SHALL be as wide as the step's content: at most 960 CSS pixels on the forms, and on a ready preview the bottom part of the structure's card, as on the archive page.
+
+#### Scenario: Action bar follows the step's content
+- **GIVEN** a 1600 by 800 CSS-pixel window
+- **WHEN** the connection details or the metadata step is shown
+- **THEN** the action bar is 960 CSS pixels wide and centered
+- **WHEN** a ready preview is shown
+- **THEN** the action bar is as wide as the card with the structure and all its buttons are visible without scrolling the page
 
 #### Scenario: Details step action bar
 - **GIVEN** a valid local session

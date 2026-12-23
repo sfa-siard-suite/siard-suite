@@ -502,7 +502,7 @@
   "databasePreview": {
     "loading": "Chargement de la structure de la base de données…",
     "progress": "Progression du chargement",
-    "gone": "Cet aperçu n'est plus disponible. Revenez en arrière pour vous reconnecter.",
+    "gone": "La connexion à la base de données a été fermée. Revenez en arrière pour vous reconnecter.",
     "problem": {
       "wrong-credentials": "La base de données a refusé le nom d'utilisateur ou le mot de passe.",
       "unknown-host": "Le nom d'hôte est introuvable.",
@@ -522,14 +522,15 @@
     "contactHint": "Les futurs utilisateurs ayant des questions sur l'archive peuvent vous joindre ainsi, p. ex. par e-mail ou par téléphone.",
     "options": "Options d'archivage",
     "lobFolder": "Dossier pour les objets volumineux",
-    "clearFolder": "Retirer le dossier",
-    "lobFolderHint": "Si ce champ est vide, les objets volumineux sont enregistrés dans le fichier d'archive.",
+    "lobsInFolder": "Enregistrer les objets volumineux dans un dossier séparé",
+    "changeFolder": "Modifier",
+    "lobFolderHint": "Sinon, ils sont enregistrés dans le fichier d'archive.",
     "viewsAsTables": "Archiver les vues comme tables",
     "optionsScope": "S'appliquent uniquement à « {{archive}} », pas à « {{save}} ».",
     "optional": "{{label}} (facultatif)",
     "archiveDatabase": "Archiver la base de données",
     "saveMetadataOnly": "Enregistrer uniquement les métadonnées",
-    "previewClosed": "Cet aperçu n'est plus disponible. Revenez en arrière pour vous reconnecter, puis saisissez à nouveau les valeurs ci-dessous.",
+    "previewClosed": "La connexion à la base de données a été fermée. Revenez en arrière pour vous reconnecter, puis saisissez à nouveau les valeurs ci-dessous.",
     "enteredValues": "Valeurs saisies",
     "selected": "Sélectionné"
   },

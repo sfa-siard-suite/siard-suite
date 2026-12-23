@@ -502,7 +502,7 @@
   "databasePreview": {
     "loading": "Loading the database structure…",
     "progress": "Loading progress",
-    "gone": "This preview is no longer available. Go back to connect again.",
+    "gone": "The connection to the database was closed. Go back to connect again.",
     "problem": {
       "wrong-credentials": "The database rejected the user name or password.",
       "unknown-host": "The host name could not be found.",
@@ -522,14 +522,15 @@
     "contactHint": "Future users with questions about the archive can reach you this way, e.g. by e-mail or phone.",
     "options": "Archiving options",
     "lobFolder": "Folder for large objects",
-    "clearFolder": "Clear folder",
-    "lobFolderHint": "If empty, large objects are stored in the archive file.",
+    "lobsInFolder": "Store large objects in a separate folder",
+    "changeFolder": "Change",
+    "lobFolderHint": "Otherwise they are stored in the archive file.",
     "viewsAsTables": "Archive views as tables",
     "optionsScope": "Only apply to {{archive}}, not to {{save}}.",
     "optional": "{{label}} (optional)",
     "archiveDatabase": "Archive database",
     "saveMetadataOnly": "Save metadata only",
-    "previewClosed": "This preview is no longer available. Go back to connect again, then enter the values below again.",
+    "previewClosed": "The connection to the database was closed. Go back to connect again, then enter the values below again.",
     "enteredValues": "Entered values",
     "selected": "Selected"
   },

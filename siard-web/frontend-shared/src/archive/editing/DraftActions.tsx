@@ -4,8 +4,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
-
-const SIZE = { minWidth: 148, minHeight: 42 };
+import { ACTION_BUTTON_SIZE } from "../../theme";
 
 /**
  * The changed-fields count and Discard, Save as and Save, for the host's bottom button row, right-aligned with Save
@@ -43,14 +42,14 @@ export function DraftActions({
       <Typography variant="body2" color="text.secondary">
         {t("archive.edit.changedCount", { count })}
       </Typography>
-      <Button variant="outlined" onClick={onDiscard} sx={SIZE}>
+      <Button variant="outlined" onClick={onDiscard} sx={ACTION_BUTTON_SIZE}>
         {t("archive.edit.discard")}
       </Button>
       {onSaveAs && (
         <ReasonedButton
           reason={saveAsDisabledReason}
           onClick={onSaveAs}
-          sx={SIZE}
+          sx={ACTION_BUTTON_SIZE}
         >
           {t("archive.edit.saveAs")}
         </ReasonedButton>
@@ -59,7 +58,7 @@ export function DraftActions({
         reason={saveDisabledReason}
         onClick={onSave}
         variant="contained"
-        sx={SIZE}
+        sx={ACTION_BUTTON_SIZE}
       >
         {t("button.save")}
       </ReasonedButton>

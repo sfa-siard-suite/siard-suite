@@ -502,7 +502,7 @@
   "databasePreview": {
     "loading": "Caricamento della struttura del database…",
     "progress": "Avanzamento del caricamento",
-    "gone": "Questa anteprima non è più disponibile. Tornare indietro per riconnettersi.",
+    "gone": "La connessione al database è stata chiusa. Tornare indietro per riconnettersi.",
     "problem": {
       "wrong-credentials": "Il database ha rifiutato il nome utente o la password.",
       "unknown-host": "Il nome host non è stato trovato.",
@@ -522,14 +522,15 @@
     "contactHint": "I futuri utenti con domande sull'archivio possono contattarti in questo modo, ad es. per e-mail o telefono.",
     "options": "Opzioni di archiviazione",
     "lobFolder": "Cartella per oggetti di grandi dimensioni",
-    "clearFolder": "Rimuovi cartella",
-    "lobFolderHint": "Se vuoto, gli oggetti di grandi dimensioni vengono salvati nel file d'archivio.",
+    "lobsInFolder": "Salva gli oggetti di grandi dimensioni in una cartella separata",
+    "changeFolder": "Modifica",
+    "lobFolderHint": "Altrimenti vengono salvati nel file d'archivio.",
     "viewsAsTables": "Archivia viste come tabelle",
     "optionsScope": "Valgono solo per «{{archive}}», non per «{{save}}».",
     "optional": "{{label}} (opzionale)",
     "archiveDatabase": "Archivia database",
     "saveMetadataOnly": "Salva solo i metadati",
-    "previewClosed": "Questa anteprima non è più disponibile. Tornare indietro per riconnettersi, quindi inserire di nuovo i valori seguenti.",
+    "previewClosed": "La connessione al database è stata chiusa. Tornare indietro per riconnettersi, quindi inserire di nuovo i valori seguenti.",
     "enteredValues": "Valori inseriti",
     "selected": "Selezionato"
   },

@@ -1,5 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { type Browser, expect, type Page, test } from "@playwright/test";
+import de from "@siard-web/shared/i18n/de.json" with { type: "json" };
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
+import fr from "@siard-web/shared/i18n/fr.json" with { type: "json" };
+import it from "@siard-web/shared/i18n/it.json" with { type: "json" };
 import { startAgent } from "./agent";
 import { openSample } from "./sample";
 
@@ -365,11 +368,46 @@ test("preview browser uses the whole width at 1600px", async ({ browser }) => {
     // wider than the lg cap (1200 px) of the other steps: only the page padding is left
     const stepper = (await page.getByTestId("archive-stepper").boundingBox())!;
     expect(stepper.width).toBeGreaterThan(1500);
+    // structure and buttons are one card that fits the window, as on the archive page
+    const card = (await page.getByTestId("wizard-step").boundingBox())!;
+    expect(card.width).toBeGreaterThan(1500);
+    expect((await actionBar(page)).width).toBe(Math.round(card.width));
+    for (const button of await page
+      .getByTestId("wizard-actions")
+      .getByRole("button")
+      .all()) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+    // on the forms the buttons line up with the fields
+    for (const path of ["connection?dbms=postgresql", "metadata/p1"]) {
+      await page.goto(`http://127.0.0.1:${agent.port}/archive/${path}`);
+      await expect(
+        page.getByRole("textbox").first(),
+        `form on ${path}`,
+      ).toBeVisible();
+      expect(await actionBar(page), path).toEqual({
+        width: 960,
+        centered: true,
+      });
+    }
   } finally {
     await context.close();
     agent.stop();
   }
 });
+
+/** The action bar's width, and whether it is centered in the page. */
+async function actionBar(page: Page) {
+  const box = (await page.getByTestId("wizard-actions").boundingBox())!;
+  // clientWidth leaves out a scrollbar
+  const pageWidth = await page
+    .locator("html")
+    .evaluate((element) => element.clientWidth);
+  return {
+    width: Math.round(box.width),
+    centered: Math.abs(box.x + box.width / 2 - pageWidth / 2) <= 1,
+  };
+}
 
 /**
  * Runs `check` on the metadata page of a ready preview, without a database: the preview's stream and
@@ -407,7 +445,7 @@ async function onMetadataPage(
       }),
     );
     await page.goto(`http://127.0.0.1:${agent.port}/archive/metadata/p1`);
-    await expect(page.getByRole("checkbox")).toBeVisible();
+    await expect(page.getByRole("checkbox")).toHaveCount(2);
     await page
       .locator("html")
       .evaluate((element) =>
@@ -438,7 +476,7 @@ for (const [locale, messages] of Object.entries({ de, fr, it, en })) {
             return { left, top, bottom };
           }),
         );
-      expect(boxes).toHaveLength(7);
+      expect(boxes).toHaveLength(6);
       boxes.slice(1).forEach((box, index) => {
         expect(Math.abs(box.left - boxes[0].left)).toBeLessThanOrEqual(1);
         expect(box.top).toBeGreaterThan(boxes[index].bottom);
@@ -496,7 +534,6 @@ test("metadata page columns and field backgrounds at 1600px", async ({
       texts.dataOriginTimespan,
       texts.archiver,
       texts.archiverContact,
-      texts.lobFolder,
     ]) {
       await expect(frame(label), label).toHaveCSS("background-color", white);
     }

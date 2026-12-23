@@ -350,7 +350,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### Only one database preview at a time
 
-- **Web app:** starting a database preview closes the agent's earlier one; a second browser window that still shows the earlier preview says it is no longer available.
+- **Web app:** starting a database preview closes the agent's earlier one; a second browser window that still shows the earlier preview says that the connection to the database was closed.
 - **Desktop:** one window, so only one preview exists anyway.
 - **Reason:** each preview holds an open database connection and counts against the limit of 5 open archives; previews left behind by Back or a closed window would fill it.
 - **Change:** `add-local-web-database-preview`
@@ -398,7 +398,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### The folder for large objects is chosen, not typed
 
-- **Web app:** the folder is chosen with the file chooser, and its path is kept exactly as chosen.
+- **Web app:** checking "Store large objects in a separate folder" opens the file chooser; the path is kept exactly as chosen. Unchecking forgets it.
 - **Desktop:** a text field that expects a URI (`file:/…`) or a relative path starting with `../`. A plain absolute path and a path with spaces fail with an error, and the path is turned into lower case.
 - **Reason:** a chosen folder exists and needs no special spelling; on a case-sensitive file system the lower-case path is a different folder.
 - **Change:** `add-archive-metadata-step`
@@ -406,9 +406,9 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### Help texts on the metadata step are always visible
 
-- **Web app:** a text below the contact details says that future users can reach the archivist this way, with e-mail and phone as examples. A text below the folder for large objects says that they are stored in the archive file if the field is empty.
+- **Web app:** a text below the contact details says that future users can reach the archivist this way, with e-mail and phone as examples. While no separate folder is chosen for large objects, a text says that they are stored in the archive file.
 - **Desktop:** the purpose of the contact details is in the tooltip of an info button, the examples are in the label. Large objects are also stored in the archive file without a folder, but nothing says so.
-- **Reason:** a tooltip is easily missed and hard to reach by keyboard or touch, and leaving an optional field empty should have no unknown effect.
+- **Reason:** a tooltip is easily missed and hard to reach by keyboard or touch, and leaving out an optional setting should have no unknown effect.
 - **Change:** `add-archive-metadata-step`
 - **Applies to:** local app
 

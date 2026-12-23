@@ -162,6 +162,24 @@ async function openPage(overrides: Routes = {}) {
 const field = (label: string) =>
   screen.getByRole("textbox", { name: new RegExp(`^${label}`) });
 
+const lobFolder = () =>
+  screen.getByRole("checkbox", { name: texts.lobsInFolder });
+
+/** Without a folder the box is unchecked and the help text says where large objects go. */
+function expectNoFolder() {
+  expect(lobFolder()).not.toBeChecked();
+  expect(lobFolder()).toHaveAccessibleDescription(
+    "Otherwise they are stored in the archive file.",
+  );
+  expect(screen.queryByRole("button", { name: texts.changeFolder })).toBeNull();
+  expect(screen.queryByText(LOB_FOLDER)).toBeNull();
+}
+
+function expectFolder() {
+  expect(lobFolder()).toBeChecked();
+  expect(lobFolder()).toHaveAccessibleDescription(LOB_FOLDER);
+}
+
 function enter(label: string, value: string) {
   fireEvent.change(field(label), { target: { value } });
 }
@@ -184,13 +202,24 @@ const archiveRequests = (requests: { url: URL }[]) =>
   requests.filter(({ url }) => url.pathname === "/api/archives/a1");
 
 async function chooseFolder() {
-  click(en.export.chooseFolder);
+  fireEvent.click(lobFolder());
   const confirm = await screen.findByRole("button", {
     name: en.fileChooser.chooseFolder,
   });
   await waitFor(() => expect(confirm).toBeEnabled());
   fireEvent.click(confirm);
-  await waitFor(() => expect(field(texts.lobFolder)).toHaveValue(LOB_FOLDER));
+  // the chooser hides the page from the accessibility tree until it is closed
+  await chooserClosed();
+  expectFolder();
+}
+
+async function cancelChooser() {
+  fireEvent.click(
+    within(await screen.findByRole("dialog")).getByRole("button", {
+      name: en.button.cancel,
+    }),
+  );
+  await chooserClosed();
 }
 
 async function chooserClosed() {
@@ -206,7 +235,7 @@ describe("Fields", () => {
     expect(field(texts.dbName)).toHaveAttribute("readonly");
     expect(field(texts.dataOwner)).toHaveValue("");
     expect(field(texts.dataOriginTimespan)).toHaveValue("");
-    expect(field(texts.lobFolder)).toHaveValue("");
+    expectNoFolder();
     expect(
       screen.getByRole("checkbox", { name: texts.viewsAsTables }),
     ).not.toBeChecked();
@@ -339,9 +368,15 @@ describe("Archiving options", () => {
     await openPage();
     const line = "Only apply to Archive database, not to Save metadata only.";
     const options = within(screen.getByRole("region", { name: texts.options }));
-    expect(options.getByText(line)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("checkbox"));
-    expect(screen.getByRole("checkbox")).toBeChecked();
+    expect(options.getByText(line).previousElementSibling).toHaveTextContent(
+      texts.options,
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: texts.viewsAsTables }),
+    );
+    expect(
+      screen.getByRole("checkbox", { name: texts.viewsAsTables }),
+    ).toBeChecked();
     expect(options.getByText(line)).toBeInTheDocument();
   });
 
@@ -368,8 +403,8 @@ describe("Archiving options", () => {
       expect(options).toHaveTextContent(label);
     }
     expect(
-      within(options).getByRole("textbox", {
-        name: new RegExp(`^${archiveMetadata.lobFolder}`),
+      within(options).getByRole("checkbox", {
+        name: archiveMetadata.lobsInFolder,
       }),
     ).toHaveAccessibleDescription(archiveMetadata.lobFolderHint);
     expect(document.body).not.toHaveTextContent(/archiveMetadata\.|\{\{/);
@@ -378,40 +413,36 @@ describe("Archiving options", () => {
   // also "Clear the folder"
   test("Choose a folder", async () => {
     const { requests } = await openPage();
-    expect(button(texts.clearFolder)).toBeDisabled();
+    expectNoFolder();
     await chooseFolder();
-    expect(field(texts.lobFolder)).toHaveAccessibleDescription(
-      "If empty, large objects are stored in the archive file.",
-    );
     expect(requests.every(({ method }) => method === "GET")).toBe(true);
 
-    click(texts.clearFolder);
-    expect(field(texts.lobFolder)).toHaveValue("");
+    fireEvent.click(lobFolder());
+    expectNoFolder();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   test("clearing the folder keeps the actions enabled", async () => {
     await openPage();
     fillMandatory();
     await chooseFolder();
-    await chooserClosed();
-    click(texts.clearFolder);
+    fireEvent.click(lobFolder());
+    expectNoFolder();
     ACTIONS.forEach((name) =>
       expect(button(name)).not.toHaveAttribute("aria-disabled"),
     );
   });
 
-  test("Cancel keeps the folder", async () => {
+  test("Cancelled folder choice", async () => {
     await openPage();
+    fireEvent.click(lobFolder());
+    await cancelChooser();
+    expectNoFolder();
+
     await chooseFolder();
-    await chooserClosed();
-    click(en.export.chooseFolder);
-    fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: en.button.cancel,
-      }),
-    );
-    await chooserClosed();
-    expect(field(texts.lobFolder)).toHaveValue(LOB_FOLDER);
+    click(texts.changeFolder);
+    await cancelChooser();
+    expectFolder();
   });
 });
 
@@ -454,17 +485,12 @@ describe("Target file", () => {
     await openPage();
     fillMandatory();
     click(texts.archiveDatabase);
-    fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", {
-        name: en.button.cancel,
-      }),
-    );
-    await chooserClosed();
+    await cancelChooser();
     expect(field(texts.dataOwner)).toHaveValue("City archive");
   });
 
   // "Folder chooser without a session" and "Target chooser without a session"
-  test.each([en.export.chooseFolder, texts.archiveDatabase])(
+  test.each([texts.lobsInFolder, texts.archiveDatabase])(
     "%s without a session",
     async (name) => {
       await openPage({
@@ -472,7 +498,9 @@ describe("Target file", () => {
         "GET /api/files": [401, { status: 401 }],
       });
       fillMandatory();
-      click(name);
+      fireEvent.click(
+        name === texts.archiveDatabase ? button(name) : lobFolder(),
+      );
       const dialog = within(await screen.findByRole("dialog"));
       expect(await dialog.findByText(en.session.missing)).toBeInTheDocument();
       expect(dialog.queryByText("Large Objects")).toBeNull();
@@ -496,9 +524,10 @@ describe("Entered values", () => {
     enter(texts.description, "Customers");
     enter(texts.archiver, "A. Archivist");
     enter(texts.archiverContact, "archive@example.org");
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: texts.viewsAsTables }),
+    );
     await chooseFolder();
-    await chooserClosed();
 
     click(en.archiveWizard.back);
     send({ state: "ready", archiveId: "a1" });
@@ -509,8 +538,10 @@ describe("Entered values", () => {
 
     await screen.findByRole("heading", { name: texts.database });
     expect(field(texts.dataOwner)).toHaveValue("City archive");
-    expect(field(texts.lobFolder)).toHaveValue(LOB_FOLDER);
-    expect(screen.getByRole("checkbox")).toBeChecked();
+    expectFolder();
+    expect(
+      screen.getByRole("checkbox", { name: texts.viewsAsTables }),
+    ).toBeChecked();
     expect(requests.every(({ method }) => method === "GET")).toBe(true);
     const sent = requests.map(({ url, body }) => url.href + body).join();
     for (const value of [
@@ -645,9 +676,10 @@ describe("Closed preview", () => {
     enter(texts.dataOwner, "City archive");
     enter(texts.archiver, "A");
     enter(texts.archiver, "");
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: texts.viewsAsTables }),
+    );
     await chooseFolder();
-    await chooserClosed();
     answer([404, { status: 404 }]);
     focusWindow();
 

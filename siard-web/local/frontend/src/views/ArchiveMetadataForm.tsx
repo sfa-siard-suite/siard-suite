@@ -1,12 +1,9 @@
 import { type ReactNode, useCallback, useId, useState } from "react";
-import ClearIcon from "@mui/icons-material/Clear";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
-import IconButton from "@mui/material/IconButton";
 import TextField, { type TextFieldProps } from "@mui/material/TextField";
-import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import type { components } from "../api/schema";
@@ -158,46 +155,19 @@ export default function ArchiveMetadataForm({
           helperText: t("archiveMetadata.contactHint"),
         })}
       </Group>
-      <Group title={t("archiveMetadata.options")} wide>
-        <Box
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "flex-start",
-            gap: 1,
-          }}
-        >
-          <Field
-            label={t("archiveMetadata.optional", {
-              label: t("archiveMetadata.lobFolder"),
-            })}
-            value={draft.lobFolder ?? ""}
-            helperText={t("archiveMetadata.lobFolderHint")}
-            // filled by the chooser only, but white: the user can change it (design D6)
-            slotProps={{ htmlInput: { readOnly: true } }}
-            sx={{ flex: "1 1 240px" }}
-          />
-          <Button
-            variant="outlined"
-            onClick={() => void chooseLobFolder()}
-            sx={{ mt: 1.25 }}
-          >
-            {t("export.chooseFolder")}
-          </Button>
-          <Tooltip title={t("archiveMetadata.clearFolder")}>
-            {/* a disabled button fires no events, which the tooltip needs */}
-            <span>
-              <IconButton
-                aria-label={t("archiveMetadata.clearFolder")}
-                disabled={draft.lobFolder === undefined}
-                onClick={() => change("lobFolder", undefined)}
-                sx={{ mt: 1 }}
-              >
-                <ClearIcon />
-              </IconButton>
-            </span>
-          </Tooltip>
-        </Box>
+      <Group
+        title={t("archiveMetadata.options")}
+        note={t("archiveMetadata.optionsScope", {
+          archive: t("archiveMetadata.archiveDatabase"),
+          save: t("archiveMetadata.saveMetadataOnly"),
+        })}
+        wide
+      >
+        <LobFolder
+          path={draft.lobFolder}
+          onChoose={() => void chooseLobFolder()}
+          onClear={() => change("lobFolder", undefined)}
+        />
         <FormControlLabel
           control={
             <Checkbox
@@ -210,24 +180,80 @@ export default function ArchiveMetadataForm({
           label={t("archiveMetadata.viewsAsTables")}
           sx={{ justifySelf: "start" }}
         />
-        <Typography variant="body2" color="text.secondary">
-          {t("archiveMetadata.optionsScope", {
-            archive: t("archiveMetadata.archiveDatabase"),
-            save: t("archiveMetadata.saveMetadataOnly"),
-          })}
-        </Typography>
       </Group>
       {chooser}
     </Box>
   );
 }
 
+/**
+ * Large objects in a folder of their own, checked only while a folder is chosen: checking asks for
+ * it, and unchecking forgets it (design D7).
+ */
+function LobFolder({
+  path,
+  onChoose,
+  onClear,
+}: {
+  path: string | undefined;
+  onChoose: () => void;
+  onClear: () => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  return (
+    <div>
+      <FormControlLabel
+        control={
+          <Checkbox
+            checked={path !== undefined}
+            onChange={(event) =>
+              event.target.checked ? onChoose() : onClear()
+            }
+            slotProps={{ input: { "aria-describedby": id } }}
+          />
+        }
+        label={t("archiveMetadata.lobsInFolder")}
+      />
+      {/* starts below the checkbox's label */}
+      <Box
+        sx={{
+          pl: "31px",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          columnGap: 2,
+          rowGap: 1,
+        }}
+      >
+        {path === undefined ? (
+          <Typography id={id} variant="caption" color="textSecondary">
+            {t("archiveMetadata.lobFolderHint")}
+          </Typography>
+        ) : (
+          <>
+            <Typography id={id} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              {path}
+            </Typography>
+            <Button variant="outlined" size="small" onClick={onChoose}>
+              {t("archiveMetadata.changeFolder")}
+            </Button>
+          </>
+        )}
+      </Box>
+    </div>
+  );
+}
+
 function Group({
   title,
+  note,
   wide = false,
   children,
 }: {
   title: string;
+  /** A line right below the title. */
+  note?: string;
   /** Spans both columns. */
   wide?: boolean;
   children: ReactNode;
@@ -244,9 +270,16 @@ function Group({
         gridColumn: wide ? "1 / -1" : undefined,
       }}
     >
-      <Typography id={id} component="h2" variant="h6">
-        {title}
-      </Typography>
+      <div>
+        <Typography id={id} component="h2" variant="h6">
+          {title}
+        </Typography>
+        {note && (
+          <Typography variant="body2" color="textSecondary">
+            {note}
+          </Typography>
+        )}
+      </div>
       {children}
     </Box>
   );
@@ -258,12 +291,8 @@ function Group({
  */
 function Field({
   readOnly = false,
-  sx,
   ...props
-}: Omit<TextFieldProps, "sx"> & {
-  readOnly?: boolean;
-  sx?: { flex: string };
-}) {
+}: Omit<TextFieldProps, "sx"> & { readOnly?: boolean }) {
   return (
     <TextField
       fullWidth
@@ -275,7 +304,6 @@ function Field({
           bgcolor: readOnly ? "background.default" : "background.paper",
         },
         "& .MuiOutlinedInput-notchedOutline": { borderColor: "border.field" },
-        ...sx,
       }}
     />
   );

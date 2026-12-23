@@ -14,7 +14,7 @@ The route `/archive/metadata/{previewId}` SHALL show, for a ready preview, the g
 - **GIVEN** a ready preview of the database `customers_db` whose archive holds `(...)` as data owner and time of origin
 - **WHEN** the metadata page is shown
 - **THEN** the database name shows `customers_db` and cannot be edited
-- **AND** data owner and time of origin are empty, the folder for large objects is empty and "Archive views as tables" is not checked
+- **AND** data owner and time of origin are empty, neither "Store large objects in a separate folder" nor "Archive views as tables" is checked
 
 #### Scenario: Entered values are not overwritten by a reload
 - **GIVEN** the metadata page with `City archive` entered as data owner
@@ -40,13 +40,13 @@ The route `/archive/metadata/{previewId}` SHALL show, for a ready preview, the g
 
 ### Requirement: Read-only and editable fields look different
 
-As in metadata editing, a read-only field SHALL have the light background `#f5f7fa` and a field the user can change a white one, both with the field border. The database name SHALL be the only read-only field; the folder for large objects SHALL look editable, because the user can choose and clear it.
+As in metadata editing, a read-only field SHALL have the light background `#f5f7fa` and a field the user can change a white one, both with the field border. The database name SHALL be the only read-only field.
 
 #### Scenario: Field backgrounds
 - **GIVEN** a ready preview
 - **WHEN** its metadata page is shown
 - **THEN** the database name has the background `#f5f7fa`
-- **AND** the description, data owner, time of origin, name, contact details and folder for large objects have a white background
+- **AND** the description, data owner, time of origin, name and contact details have a white background
 
 #### Scenario: Mandatory field in error keeps its background
 - **GIVEN** the metadata page
@@ -86,12 +86,12 @@ Data owner and time of origin SHALL be marked as mandatory; a value of only spac
 
 ### Requirement: Archiving options name their action
 
-The group "Archiving options" SHALL always show a line in the interface language saying that its options only apply to "Archive database", not to "Save metadata only".
+The group "Archiving options" SHALL always show a line right below its title, in the interface language, saying that its options only apply to "Archive database", not to "Save metadata only".
 
 #### Scenario: Line shown
 - **GIVEN** a ready preview
 - **WHEN** its metadata page is shown, with "Archive views as tables" checked and not checked
-- **THEN** the group shows the line "Only apply to Archive database, not to Save metadata only."
+- **THEN** the group shows, right below its title, the line "Only apply to Archive database, not to Save metadata only."
 
 #### Scenario: Line follows the interface language
 - **GIVEN** the metadata page in each of de, fr, it and en
@@ -105,33 +105,36 @@ The group "Archiving options" SHALL always show a line in the interface language
 
 ### Requirement: Folder for large objects
 
-The user SHALL be able to choose the folder for large objects with the file chooser and to clear it again. The field SHALL be optional and show the folder's absolute path exactly as chosen, including upper and lower case and spaces. Choosing a folder SHALL NOT create, change or delete anything in it. A help text below the field SHALL always say, in the interface language, that large objects are stored in the archive file if the field is empty.
+"Archiving options" SHALL have the checkbox "Store large objects in a separate folder", checked only while a folder is chosen. Checking it SHALL open the file chooser; the page SHALL then show the folder's absolute path exactly as chosen, with a button Change that opens the chooser again. Unchecking it SHALL forget the folder. While it is unchecked, a help text SHALL say that large objects are stored in the archive file. Choosing SHALL NOT change anything in the folder.
 
 #### Scenario: Help text says where large objects go
 - **GIVEN** the metadata page in each of de, fr, it and en
-- **WHEN** the folder field is shown, empty or with a chosen folder
-- **THEN** the help text is shown below it, in English "If empty, large objects are stored in the archive file.", and no raw translation key is displayed
+- **WHEN** no folder is chosen
+- **THEN** the help text is shown below the checkbox, in English "Otherwise they are stored in the archive file.", and no raw translation key is displayed
 
 #### Scenario: Choose a folder
 - **GIVEN** the metadata page and an existing folder `/data/Large Objects`
-- **WHEN** the user activates Choose, opens that folder in the file chooser and confirms
-- **THEN** the field shows `/data/Large Objects`
+- **WHEN** the user checks "Store large objects in a separate folder", opens that folder in the file chooser and confirms
+- **THEN** the checkbox is checked and the page shows `/data/Large Objects` with Change next to it
 - **AND** the folder's contents are unchanged
 
-#### Scenario: Cancel keeps the folder
-- **GIVEN** the metadata page with `/data/Large Objects` chosen
-- **WHEN** the user activates Choose and cancels the file chooser
-- **THEN** the field still shows `/data/Large Objects`
+#### Scenario: Cancelled folder choice
+- **GIVEN** the metadata page without a chosen folder
+- **WHEN** the user checks the checkbox and cancels the file chooser
+- **THEN** the checkbox stays unchecked
+- **GIVEN** `/data/Large Objects` is chosen
+- **WHEN** the user activates Change and cancels the file chooser
+- **THEN** the page still shows `/data/Large Objects`
 
 #### Scenario: Clear the folder
 - **GIVEN** the metadata page with a chosen folder
-- **WHEN** the user activates the clear button
-- **THEN** the field is empty
+- **WHEN** the user unchecks the checkbox
+- **THEN** the page shows neither the path nor Change, but the help text
 - **AND** whether "Archive database" and "Save metadata only" are enabled has not changed
 
 #### Scenario: Folder chooser without a session
 - **GIVEN** the metadata page and an agent that answers the file requests with 401
-- **WHEN** the user activates Choose
+- **WHEN** the user checks "Store large objects in a separate folder"
 - **THEN** the file chooser shows the localized missing-session message and lists no folder
 
 ### Requirement: Choose the target file
@@ -191,18 +194,18 @@ Opening the metadata page SHALL keep the preview, its archive and its database c
 
 ### Requirement: The metadata page lists the entered values if the preview was closed
 
-When the preview or its archive is answered 404 on the metadata page, the page SHALL show instead of the form a localized message that the preview is no longer available, and every value the user entered or changed (field and value), selectable for copying. It SHALL send no further archive request and SHALL show neither "Archive database" nor "Save metadata only". Back SHALL open the connection details with the values entered there before and an empty password.
+When the preview or its archive is answered 404 on the metadata page, the page SHALL show instead of the form a localized message that the connection to the database was closed, and every value the user entered or changed (field and value), selectable for copying. It SHALL send no further archive request and SHALL show neither "Archive database" nor "Save metadata only". Back SHALL open the connection details with the values entered there before and an empty password.
 
 #### Scenario: Preview closed by another window
 - **GIVEN** the metadata page with `City archive` entered as data owner and `/data/Large Objects` chosen as folder, and a second window that starts a new preview
 - **WHEN** the first window regains focus and its archive request is answered 404
-- **THEN** the page says that the preview is no longer available and lists the data owner with `City archive` and the folder with `/data/Large Objects`, and no field left unchanged
+- **THEN** the page says that the connection to the database was closed and lists the data owner with `City archive` and the folder with `/data/Large Objects`, and no field left unchanged
 - **AND** "Archive database" and "Save metadata only" are not shown and no further archive request follows
 
 #### Scenario: Nothing entered
 - **GIVEN** the metadata page on which the user has changed nothing
 - **WHEN** its archive request is answered 404
-- **THEN** the page says that the preview is no longer available and lists no values
+- **THEN** the page says that the connection to the database was closed and lists no values
 
 #### Scenario: Back from a closed preview
 - **GIVEN** the metadata page that lists the entered values because the preview was closed

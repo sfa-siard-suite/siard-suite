@@ -74,27 +74,34 @@ A step can register an optional secondary action, shown as an outlined button to
  Time of origin *
 
  Archiving options
- Folder for large objects (optional)   [ Choose... ] [ clear ]
- If empty, large objects are stored in the archive file.
- [ ] Archive views as tables
  Only apply to Archive database, not to Save metadata only.
+ [ ] Store large objects in a separate folder
+     Otherwise they are stored in the archive file.
+     (checked: /data/lobs [Change])
+ [ ] Archive views as tables
 
- Back  Cancel       [Save metadata only]  [Archive database]
+ [Back]  [Cancel]   [Save metadata only]  [Archive database]
 ```
 The page uses the frame, form width (960 px), action bar and field components of the connection step in all its states. The two columns stack in a narrow window. The desktop's info tooltip on the contact details (future users with questions can reach you) becomes helper text below the field, together with the examples e-mail and phone number.
 
 Field colours follow metadata editing and the desktop (`root.css` `.rendered-field:readonly`): a read-only field has the background `#f5f7fa` (`background.default`), an editable one white (`background.paper`), both with the field border. The colours come from the theme. Two consequences here:
 - The wizard page itself has the background `#f5f7fa`, so the editable fields need their white background set explicitly, and the read-only database name shows as a frame in the page's colour.
-- The folder for large objects is white: its text cannot be typed, but the user can change it with Choose and clear. Only the database name looks read-only.
+- The database name is the only read-only field. The folder for large objects is a checkbox (D7).
 
-"Archiving options" is a group of its own because both settings say how the database is archived, not who archived it. The line below them is always visible, unlike a tooltip. In the desktop, the views checkbox has no effect on "Save only metadata", but the folder is written into the file although no large objects are stored there; the follow-up must not write it.
+"Archiving options" is a group of its own because both settings say how the database is archived, not who archived it. The line right below the title says what they apply to before the user sets them, and is always visible, unlike a tooltip. In the desktop, the views checkbox has no effect on "Save only metadata", but the folder is written into the file although no large objects are stored there; the follow-up must not write it.
 
 Archive database is the contained button because it is the step's main action. "Save metadata only" instead of "Archive (only metadata)", which could suggest that the data was archived too.
 
-### D7 Folder for large objects
-The field is read-only and filled by the file chooser in folder mode, whose path field also accepts a pasted path. A clear button empties it. The page keeps the absolute path exactly as the agent returned it.
+The action bar is as wide as the step's content, and all its buttons have the archive page's style: Back and Cancel outlined, all in the desktop's button size. On the forms it lines up with the fields. On a ready preview, the structure and the action bar are one white card with a grey line between them, as on the archive page; the card fits the window and scrolls inside, so the buttons stay in view. Rejected: the form width on every step, because the buttons then stood below the wide card without lining up with anything.
 
-The helper text below the field, "If empty, large objects are stored in the archive file.", says what happens without a folder: `siard-api` then writes each large object as a file in its table's folder inside the archive. The desktop does not say this.
+### D7 Folder for large objects
+A checkbox, like "Archive views as tables" below it. Checking it opens the file chooser in folder mode, whose path field also accepts a pasted path; it is checked only once a folder is chosen, so cancelling leaves it unchecked. The path then appears below with Change. Unchecking forgets the folder, so it has to be chosen again. The list of entered values (D10) keeps the name "Folder for large objects".
+
+Tried and rejected by the user: a read-only text field, because one can click into it but not type; and a label, button and path on one line, which looked cluttered. Letting the user type the path was rejected too: it needs checks and error messages that the chooser already has.
+
+The page keeps the absolute path exactly as the agent returned it.
+
+The help text "Otherwise they are stored in the archive file.", shown while the box is unchecked, says what happens without a folder: `siard-api` then writes each large object as a file in its table's folder inside the archive. The desktop does not say this.
 
 The desktop lowercases the path (`ArchiveHandler.setExternalLobFolder`), which names a different folder on a case-sensitive file system, and passes the text to `new URI(...)`, which fails for a path with spaces. `siard-api` also refuses a plain absolute path such as `/data/LargeObjects` or `C:/Data`: it accepts only `file:/…` or a relative path starting with `../`. The follow-up must therefore build a `file:` URI from the path in the agent. (Checked by running `ArchiveHandler.setExternalLobFolder`.)
 
@@ -109,7 +116,7 @@ After a file is chosen, or the chooser is cancelled, the page stays as it is. Th
 The preview registers Next only while the archive browser is shown, so not while loading, after a failure or when the preview is gone. It navigates to the metadata step and sends no request that changes anything.
 
 ### D10 Entered values when the preview is gone
-When the preview or its archive answers 404 and the user has entered or changed something, the page replaces the form with a message (the preview is no longer available; the values can be entered again after connecting again) and a read-only list of field and value, selectable for copying. This follows `LostArchive` in metadata editing. The list holds only what differs from the prefilled values, including the folder and the views checkbox. Without such values, only the existing "preview is no longer available" message appears.
+When the preview or its archive answers 404 and the user has entered or changed something, the page replaces the form with a message (the connection to the database was closed; the values can be entered again after connecting again) and a read-only list of field and value, selectable for copying. This follows `LostArchive` in metadata editing. The list holds only what differs from the prefilled values, including the folder and the views checkbox. Without such values, only the message that the connection was closed appears. The preview page shows the same message. It names the connection, not the preview, because it also appears on the metadata page.
 
 - The page sends no further archive request.
 - The list itself is `ValueList`, taken out of `LostArchive` and used by both, so the two look the same.

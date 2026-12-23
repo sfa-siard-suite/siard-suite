@@ -31,7 +31,7 @@ The preview page SHALL show the shared archive browse views of the preview's `ar
 #### Scenario: Closed preview
 - **GIVEN** the preview page of an archive that was closed (idle timeout or a newer preview)
 - **WHEN** the browse views request the archive and get 404
-- **THEN** a localized message says the preview is no longer available and offers Back to the details page
+- **THEN** a localized message says the connection to the database was closed and offers Back to the details page
 
 #### Scenario: Preview page without a session
 - **GIVEN** the agent answers the archive requests with 401

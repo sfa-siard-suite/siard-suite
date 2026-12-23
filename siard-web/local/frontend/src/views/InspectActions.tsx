@@ -16,6 +16,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import { useTranslation } from "react-i18next";
 import { type BlockerFunction, useBlocker } from "react-router";
 import {
+  ACTION_BUTTON_SIZE,
   type DraftControls,
   ReasonedButton,
   type SaveOptions,
@@ -118,17 +119,13 @@ export default function InspectActions({
         borderTop: `2px solid ${theme.palette.border.pane}`,
       })}
     >
-      <Button
-        variant="outlined"
-        onClick={onClose}
-        sx={{ minWidth: 148, minHeight: 42 }}
-      >
+      <Button variant="outlined" onClick={onClose} sx={ACTION_BUTTON_SIZE}>
         {t("button.close")}
       </Button>
       <ReasonedButton
         reason={controls.changedCount > 0 ? t("export.unsavedChanges") : null}
         onClick={onExport}
-        sx={{ minWidth: 148, minHeight: 42 }}
+        sx={ACTION_BUTTON_SIZE}
       >
         {t("export.button")}
       </ReasonedButton>
