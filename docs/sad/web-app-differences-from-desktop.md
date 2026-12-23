@@ -404,7 +404,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `add-archive-metadata-step`
 - **Applies to:** local app
 
-### Help texts on the metadata step are always visible
+### Help texts on the metadata step are shown as text, not in a tooltip
 
 - **Web app:** a text below the contact details says that future users can reach the archivist this way, with e-mail and phone as examples. While no separate folder is chosen for large objects, a text says that they are stored in the archive file.
 - **Desktop:** the purpose of the contact details is in the tooltip of an info button, the examples are in the label. Large objects are also stored in the archive file without a folder, but nothing says so.

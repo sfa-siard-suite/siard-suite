@@ -354,17 +354,7 @@ test("preview browser uses the whole width at 1600px", async ({ browser }) => {
   try {
     const page = await context.newPage();
     await openSample(page, agent.launchUrl);
-    const archiveId = new URL(page.url()).pathname.split("/")[2];
-    await page.route("**/api/database-previews/p1/events", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "text/event-stream",
-        body: `event: state\ndata: {"state":"ready","archiveId":"${archiveId}"}\n\n`,
-      }),
-    );
-    await page.goto(`http://127.0.0.1:${agent.port}/archive/preview/p1`);
-
-    await expect(page.getByRole("navigation")).toBeVisible();
+    await openReadyPreview(page, agent.port);
     // wider than the lg cap (1200 px) of the other steps: only the page padding is left
     const stepper = (await page.getByTestId("archive-stepper").boundingBox())!;
     expect(stepper.width).toBeGreaterThan(1500);
@@ -395,6 +385,53 @@ test("preview browser uses the whole width at 1600px", async ({ browser }) => {
     agent.stop();
   }
 });
+
+// Spec scenario "Narrow viewport" of local-web-archive-wizard for a ready preview, whose structure and
+// buttons are one card.
+test(`preview browser at ${WIDTH}px`, async ({ browser }) => {
+  const agent = await startAgent(10);
+  const context = await browser.newContext({
+    locale: "en",
+    viewport: { width: WIDTH, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await openSample(page, agent.launchUrl);
+    await openReadyPreview(page, agent.port);
+
+    const actions = page.getByTestId("wizard-actions").getByRole("button");
+    await expect(actions).toHaveText([
+      en.archiveWizard.back,
+      en.button.cancel,
+      en.button.next,
+    ]);
+    const stepper = page.getByTestId("archive-stepper");
+    for (const element of [...(await actions.all()), stepper]) {
+      await element.scrollIntoViewIfNeeded();
+      await expect(element).toBeInViewport({ ratio: 1 });
+    }
+    expect(
+      await page.locator("html").evaluate((element) => element.scrollWidth),
+    ).toBeLessThanOrEqual(WIDTH);
+  } finally {
+    await context.close();
+    agent.stop();
+  }
+});
+
+/** Opens a ready preview whose archive is the open sample.siard: the preview's stream is faked. */
+async function openReadyPreview(page: Page, port: number) {
+  const archiveId = new URL(page.url()).pathname.split("/")[2];
+  await page.route("**/api/database-previews/p1/events", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: `event: state\ndata: {"state":"ready","archiveId":"${archiveId}"}\n\n`,
+    }),
+  );
+  await page.goto(`http://127.0.0.1:${port}/archive/preview/p1`);
+  await expect(page.getByRole("navigation")).toBeVisible();
+}
 
 /** The action bar's width, and whether it is centered in the page. */
 async function actionBar(page: Page) {

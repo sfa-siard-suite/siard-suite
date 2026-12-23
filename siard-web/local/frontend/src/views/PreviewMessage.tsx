@@ -3,24 +3,10 @@ import Box from "@mui/material/Box";
 import LinearProgress from "@mui/material/LinearProgress";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
-import { FORM_MAX_WIDTH } from "../wizard/archiveSteps";
 import type { ShownPreview } from "./useDatabasePreview";
 
 /** A preview that is not ready: its progress, its failure or why it is not available. */
 export default function PreviewMessage({
-  preview,
-}: {
-  preview: Exclude<ShownPreview, { state: "ready" }>;
-}) {
-  return (
-    // the connection form's centered width, also in the wide preview step
-    <Box sx={{ width: "100%", maxWidth: FORM_MAX_WIDTH, mx: "auto" }}>
-      <Message preview={preview} />
-    </Box>
-  );
-}
-
-function Message({
   preview,
 }: {
   preview: Exclude<ShownPreview, { state: "ready" }>;

@@ -63,7 +63,7 @@ Data owner and time of origin are mandatory, as in the desktop and in `MetadataE
 - "Mandatory field" (`archive.edit.mandatory`) appears once the user leaves the field empty, not when the page opens.
 - Archive database and Save metadata only are disabled with the tooltip "Fill in all mandatory fields." (`archive.edit.fillMandatory`), the same text as in metadata editing. The tooltip does not name the fields, for consistency.
 
-A step can register an optional secondary action, shown as an outlined button to the left of the primary one. Both kinds get an optional `disabledReason`. With it, the action bar renders the shared `ReasonedButton`; without it, the button is as before. The other steps do not change: Connect stays clickable and marks invalid fields.
+A step can register an optional secondary action, shown as an outlined button to the left of the primary one. Both kinds get an optional `disabledReason`. The action bar renders both with the shared `ReasonedButton`, which behaves like a normal button without a reason. The other steps behave as before (Connect stays clickable and marks invalid fields); only the look of their buttons changes (D6).
 
 ### D6 Layout
 ```

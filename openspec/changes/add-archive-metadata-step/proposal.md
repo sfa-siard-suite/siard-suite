@@ -15,6 +15,7 @@ The local web app's archive wizard ends at the preview: the user can look at the
 - The step has two actions, as in the desktop: **Archive database** (primary; desktop: "Next") and **Save metadata only** (outlined). While a mandatory field is empty both are disabled with the tooltip "Fill in all mandatory fields.", as in metadata editing.
 - A line under "Archiving options" says that they only apply to Archive database.
 - Both actions ask for the target file, suggesting the database name. **For now the step ends there**: nothing is written, nothing is started and no message is shown.
+- The wizard's buttons get the archive page's look on every step. On the preview, the structure and the buttons are one card that fits the window, so Next is always in view.
 - Going on to the metadata page keeps the preview and its database connection open for the archiving run. The preview page's idle timeout applies there too: 30 minutes without a request close both. Entered values survive going back to the preview and forward again.
 - If the preview was closed (idle timeout, or a second window started a new one), the page lists the entered values for copying, as metadata editing does for a closed archive.
 
