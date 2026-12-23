@@ -860,6 +860,18 @@ public class OracleDatabaseMetaData
     }
 
     /**
+     * Without a catalog (package), only standalone functions, as with the 12.1 driver. Newer drivers also
+     * return the parameters of packaged functions, mixing up those of overloads with the same name.
+     */
+    @Override
+    public ResultSet getFunctionColumns(String catalog, String schemaPattern,
+                                        String functionNamePattern, String columnNamePattern)
+            throws SQLException {
+        return super.getFunctionColumns(catalog == null ? "" : catalog,
+                schemaPattern, functionNamePattern, columnNamePattern);
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
