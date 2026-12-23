@@ -57,7 +57,6 @@
     "deleteTitle": "Verbindung löschen?",
     "deleteText": "Die Verbindung „{{name}}“ wird gelöscht.",
     "deleteConfirm": "Löschen",
-    "deleteCancel": "Abbrechen",
     "deleteError": "Die Verbindung konnte nicht gelöscht werden.",
     "lob": {
       "download": "Herunterladen",
@@ -314,11 +313,8 @@
       "changedCount": "Geänderte Felder: {{count}}",
       "discard": "Verwerfen",
       "saveAs": "Speichern unter",
-      "save": "Speichern",
       "fillMandatory": "Füllen Sie alle Pflichtfelder aus.",
       "notWritable": "Die Datei kann nicht geschrieben werden. Verwenden Sie «Speichern unter».",
-      "cancel": "Abbrechen",
-      "ok": "OK",
       "saving": "Speichern…",
       "savingCopy": "Speichern unter einem neuen Namen kopiert das ganze Archiv und kann einige Minuten dauern. Lassen Sie dieses Fenster offen.",
       "discardAndReload": "Verwerfen und neu laden",
@@ -363,7 +359,6 @@
       "text": "Wonach suchen Sie?",
       "term": "Suchbegriff",
       "search": "Suchen",
-      "close": "Schliessen",
       "foundOne": "Auf 1 Seite gefunden",
       "foundOther": "Auf {{total}} Seiten gefunden",
       "nodata": "Keine Suchtreffer",
@@ -375,12 +370,11 @@
     "selectConnection": "Verbindung auswählen",
     "connectionDetails": "Verbindungsdetails",
     "preview": "Vorschau",
+    "metadata": "Metadaten",
     "back": "Zurück",
-    "cancel": "Abbrechen",
     "cancelTitle": "Archivierung abbrechen",
     "cancelText": "Sind Sie sicher, dass Sie den Archivierungsprozess verlassen möchten?",
-    "cancelConfirm": "Archivierung verlassen",
-    "cancelStay": "Bleiben"
+    "cancelConfirm": "Archivierung verlassen"
   },
   "connections": {
     "newTitle": "Neue Verbindung",
@@ -398,7 +392,6 @@
       "options": "Optionen",
       "jdbcUrl": "JDBC-URL"
     },
-    "save": "Speichern",
     "connect": "Verbinden",
     "previewStartError": "Die Datenbankvorschau konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
     "required": "Dieses Feld ist erforderlich.",
@@ -452,9 +445,7 @@
     "folder": "Ordner",
     "empty": "Dieser Ordner ist leer.",
     "open": "Öffnen",
-    "save": "Speichern",
     "chooseFolder": "Diesen Ordner wählen",
-    "cancel": "Abbrechen",
     "selected": "Ausgewählt: {{name}}",
     "truncated": "Nur die ersten {{count}} Einträge werden angezeigt. Für nicht gelistete Dateien geben Sie deren exakten Pfad im Pfadfeld ein.",
     "replaceTitle": "Datei ersetzen?",
@@ -477,20 +468,23 @@
   "inspect": {
     "title": "Daten",
     "text": "Über den Baum auf der linken Seite können Sie auf den Inhalt der Archiv-Datei zugreifen.",
-    "close": "Schliessen",
     "cannotOpen": "Die Datei kann nicht als SIARD-Archiv geöffnet werden.",
     "tooMany": "Es sind zu viele Archive geöffnet. Schliessen Sie eines und versuchen Sie es erneut.",
     "openFailed": "Das Archiv konnte nicht geöffnet werden.",
     "backToStart": "Zurück zur Startseite",
     "leave": {
       "title": "Geänderte Metadaten",
-      "text": "Das Archiv hat ungespeicherte Änderungen. Vor dem Verlassen speichern?",
-      "stay": "Bleiben"
+      "text": "Das Archiv hat ungespeicherte Änderungen. Vor dem Verlassen speichern?"
     }
   },
   "button": {
     "next": "Weiter",
-    "previous": "Zurück"
+    "previous": "Zurück",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "close": "Schliessen",
+    "ok": "OK",
+    "stay": "Bleiben"
   },
   "open": {
     "title": "Öffnen",
@@ -524,9 +518,6 @@
     "chooseFolder": "Ordner wählen…",
     "noFolder": "Kein Ordner gewählt",
     "start": "Starten",
-    "cancel": "Abbrechen",
-    "close": "Schliessen",
-    "ok": "OK",
     "table": "{{table}} wird exportiert",
     "progress": "Fortschritt des Exports",
     "tablesDone": "{{done}} von {{total}} Tabellen",

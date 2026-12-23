@@ -282,7 +282,7 @@ export default function FileChooserDialog(
   } as const;
   const confirmLabel = {
     open: "fileChooser.open",
-    save: "fileChooser.save",
+    save: "button.save",
     folder: "fileChooser.chooseFolder",
   } as const;
   const placeLabel = (place: Place) =>
@@ -496,7 +496,7 @@ export default function FileChooserDialog(
             {t("fileChooser.selected", { name: selection.name })}
           </Typography>
         )}
-        <Button onClick={() => onClose(null)}>{t("fileChooser.cancel")}</Button>
+        <Button onClick={() => onClose(null)}>{t("button.cancel")}</Button>
         <Button
           variant="contained"
           disabled={!canConfirm}
@@ -515,7 +515,7 @@ export default function FileChooserDialog(
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setReplaceTarget(null)}>
-              {t("fileChooser.cancel")}
+              {t("button.cancel")}
             </Button>
             <Button variant="contained" onClick={() => onClose(replaceTarget)}>
               {t("fileChooser.replaceConfirm")}

@@ -207,7 +207,7 @@ export function MetadataSearchDialog({
       slotProps={{ transition: { onEntered: () => field.current?.focus() } }}
     >
       <IconButton
-        aria-label={t("archive.metadataSearch.close")}
+        aria-label={t("button.close")}
         onClick={onClose}
         sx={{ position: "absolute", right: 8, top: 8 }}
       >

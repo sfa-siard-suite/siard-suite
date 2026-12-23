@@ -72,7 +72,7 @@ test("inspect an archive and close it", async () => {
   );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-  fireEvent.click(screen.getByRole("button", { name: en.inspect.close }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.close }));
 
   expect(
     await screen.findByRole("region", { name: "SIARD" }),
@@ -122,7 +122,7 @@ test("an archive that is no longer open shows a message with a link back", async
   renderAt(`/archives/${ARCHIVE_ID}`);
 
   expect(await screen.findByText(en.archive.notOpen)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: en.inspect.close })).toBeNull();
+  expect(screen.queryByRole("button", { name: en.button.close })).toBeNull();
   fireEvent.click(screen.getByRole("link", { name: en.inspect.backToStart }));
   expect(
     await screen.findByRole("region", { name: "SIARD" }),
@@ -137,7 +137,7 @@ test("without a session the archive page shows the session warning and nothing e
   renderAt(`/archives/${ARCHIVE_ID}`);
 
   expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: en.inspect.close })).toBeNull();
+  expect(screen.queryByRole("button", { name: en.button.close })).toBeNull();
   expect(screen.queryByText("Sample Database")).toBeNull();
   // spec archive-metadata-editing, "Editing without a session": no input of the editable views
   expect(screen.queryByRole("textbox")).toBeNull();

@@ -123,7 +123,7 @@ export default function InspectActions({
         onClick={onClose}
         sx={{ minWidth: 148, minHeight: 42 }}
       >
-        {t("inspect.close")}
+        {t("button.close")}
       </Button>
       <ReasonedButton
         reason={controls.changedCount > 0 ? t("export.unsavedChanges") : null}
@@ -146,7 +146,7 @@ export default function InspectActions({
         </DialogContent>
         <DialogActions>
           <Button variant="outlined" onClick={() => blocker.reset?.()}>
-            {t("inspect.leave.stay")}
+            {t("button.stay")}
           </Button>
           <Button
             variant="outlined"
@@ -170,7 +170,7 @@ export default function InspectActions({
             onClick={() => void saveAndLeave(controls.save)}
             variant="contained"
           >
-            {t("archive.edit.save")}
+            {t("button.save")}
           </ReasonedButton>
         </DialogActions>
       </Dialog>
@@ -191,7 +191,7 @@ export default function InspectActions({
             {t("export.leave.leave")}
           </Button>
           <Button variant="contained" onClick={() => blocker.reset?.()}>
-            {t("inspect.leave.stay")}
+            {t("button.stay")}
           </Button>
         </DialogActions>
       </Dialog>

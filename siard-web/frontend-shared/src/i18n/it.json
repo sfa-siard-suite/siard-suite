@@ -57,7 +57,6 @@
     "deleteTitle": "Eliminare la connessione?",
     "deleteText": "La connessione \"{{name}}\" verrà eliminata.",
     "deleteConfirm": "Elimina",
-    "deleteCancel": "Annulla",
     "deleteError": "Impossibile eliminare la connessione.",
     "lob": {
       "download": "Scarica",
@@ -314,11 +313,8 @@
       "changedCount": "Campi modificati: {{count}}",
       "discard": "Scarta",
       "saveAs": "Salva con nome",
-      "save": "Salva",
       "fillMandatory": "Compilare tutti i campi obbligatori.",
       "notWritable": "Il file non può essere scritto. Usare «Salva con nome».",
-      "cancel": "Annulla",
-      "ok": "OK",
       "saving": "Salvataggio…",
       "savingCopy": "Il salvataggio in un nuovo file copia l'intero archivio e può richiedere diversi minuti. Lasciare aperta questa finestra.",
       "discardAndReload": "Scarta e ricarica",
@@ -363,7 +359,6 @@
       "text": "Cosa stai cercando?",
       "term": "Termine di ricerca",
       "search": "Cerca",
-      "close": "Chiudi",
       "foundOne": "Trovato in 1 pagina",
       "foundOther": "Trovato in {{total}} pagine",
       "nodata": "Nessun risultato di ricerca",
@@ -375,12 +370,11 @@
     "selectConnection": "Seleziona connessione",
     "connectionDetails": "Dettagli della connessione",
     "preview": "Anteprima",
+    "metadata": "Metadati",
     "back": "Indietro",
-    "cancel": "Annulla",
     "cancelTitle": "Annulla archiviazione",
     "cancelText": "Sei sicuro di voler uscire dal processo di archiviazione?",
-    "cancelConfirm": "Esci dall'archiviazione",
-    "cancelStay": "Resta"
+    "cancelConfirm": "Esci dall'archiviazione"
   },
   "connections": {
     "newTitle": "Nuova connessione",
@@ -398,7 +392,6 @@
       "options": "Opzioni",
       "jdbcUrl": "URL JDBC"
     },
-    "save": "Salva",
     "connect": "Connetti",
     "previewStartError": "Non è stato possibile avviare l'anteprima del database. Riprovare.",
     "required": "Campo obbligatorio.",
@@ -452,9 +445,7 @@
     "folder": "Cartella",
     "empty": "Questa cartella è vuota.",
     "open": "Apri",
-    "save": "Salva",
     "chooseFolder": "Scegli questa cartella",
-    "cancel": "Annulla",
     "selected": "Selezionato: {{name}}",
     "truncated": "Vengono mostrate solo le prime {{count}} voci. Per i file non elencati, inserirne il percorso esatto nel campo del percorso.",
     "replaceTitle": "Sostituire il file?",
@@ -477,20 +468,23 @@
   "inspect": {
     "title": "Dati",
     "text": "È possibile accedere al contenuto del file di archivio tramite la struttura ad albero a sinistra.",
-    "close": "Chiudi",
     "cannotOpen": "Il file non può essere aperto come archivio SIARD.",
     "tooMany": "Ci sono troppi archivi aperti. Chiuderne uno e riprovare.",
     "openFailed": "Non è stato possibile aprire l'archivio.",
     "backToStart": "Torna alla pagina iniziale",
     "leave": {
       "title": "Metadati modificati",
-      "text": "L'archivio contiene modifiche non salvate. Salvarle prima di uscire?",
-      "stay": "Rimanere"
+      "text": "L'archivio contiene modifiche non salvate. Salvarle prima di uscire?"
     }
   },
   "button": {
     "next": "Continua",
-    "previous": "Precedente"
+    "previous": "Precedente",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "close": "Chiudi",
+    "ok": "OK",
+    "stay": "Resta"
   },
   "open": {
     "title": "Apri",
@@ -524,9 +518,6 @@
     "chooseFolder": "Scegli cartella…",
     "noFolder": "Nessuna cartella scelta",
     "start": "Avvia",
-    "cancel": "Annulla",
-    "close": "Chiudi",
-    "ok": "OK",
     "table": "Esportazione di {{table}}",
     "progress": "Avanzamento dell'esportazione",
     "tablesDone": "{{done}} di {{total}} tabelle",

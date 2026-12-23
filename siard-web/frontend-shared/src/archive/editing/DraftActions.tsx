@@ -61,7 +61,7 @@ export function DraftActions({
         variant="contained"
         sx={SIZE}
       >
-        {t("archive.edit.save")}
+        {t("button.save")}
       </ReasonedButton>
     </Box>
   );
@@ -75,6 +75,7 @@ export function DraftActions({
 export function ReasonedButton({
   reason,
   tooltip,
+  disabled,
   onClick,
   variant = "outlined",
   sx,
@@ -83,6 +84,8 @@ export function ReasonedButton({
   reason: string | null;
   /** The tooltip while it can be used; none by default. */
   tooltip?: string;
+  /** Not usable for a moment, without a reason to show, e.g. while a request runs. A reason takes precedence. */
+  disabled?: boolean;
   onClick: () => void;
   variant?: ButtonProps["variant"];
   /** Layout only, e.g. a size; the disabled look comes from `reason`. */
@@ -92,6 +95,8 @@ export function ReasonedButton({
   const button = (
     <Button
       variant={variant}
+      // a disabled button gets no focus and no hover, so its tooltip could not show
+      disabled={reason ? false : disabled}
       aria-disabled={reason ? true : undefined}
       onClick={reason ? undefined : onClick}
       sx={[

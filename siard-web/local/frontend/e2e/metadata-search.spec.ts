@@ -77,7 +77,7 @@ test("the dialog fits a narrow window", async ({ browser }) => {
     for (const control of [
       dialog.getByRole("textbox", { name: S.term }),
       dialog.getByRole("button", { name: S.search }),
-      dialog.getByRole("button", { name: S.close }),
+      dialog.getByRole("button", { name: en.button.close }),
     ]) {
       await expect(control).toBeInViewport();
     }

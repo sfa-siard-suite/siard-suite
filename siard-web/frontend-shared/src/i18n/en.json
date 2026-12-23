@@ -57,7 +57,6 @@
     "deleteTitle": "Delete connection?",
     "deleteText": "The connection \"{{name}}\" will be deleted.",
     "deleteConfirm": "Delete",
-    "deleteCancel": "Cancel",
     "deleteError": "The connection could not be deleted.",
     "lob": {
       "download": "Download",
@@ -314,11 +313,8 @@
       "changedCount": "Changed fields: {{count}}",
       "discard": "Discard",
       "saveAs": "Save as",
-      "save": "Save",
       "fillMandatory": "Fill in all mandatory fields.",
       "notWritable": "The file cannot be written. Use Save as.",
-      "cancel": "Cancel",
-      "ok": "OK",
       "saving": "Saving…",
       "savingCopy": "Saving as a new file copies the whole archive and can take several minutes. Keep this window open.",
       "discardAndReload": "Discard and reload",
@@ -363,7 +359,6 @@
       "text": "What are you searching for?",
       "term": "Search term",
       "search": "Search",
-      "close": "Close",
       "foundOne": "Found on 1 page",
       "foundOther": "Found on {{total}} pages",
       "nodata": "No search hits",
@@ -375,12 +370,11 @@
     "selectConnection": "Select connection",
     "connectionDetails": "Connection details",
     "preview": "Preview",
+    "metadata": "Metadata",
     "back": "Back",
-    "cancel": "Cancel",
     "cancelTitle": "Cancel archiving",
     "cancelText": "Are you sure you want to leave the archive workflow?",
-    "cancelConfirm": "Leave archiving",
-    "cancelStay": "Stay"
+    "cancelConfirm": "Leave archiving"
   },
   "connections": {
     "newTitle": "New connection",
@@ -398,7 +392,6 @@
       "options": "Options",
       "jdbcUrl": "JDBC URL"
     },
-    "save": "Save",
     "connect": "Connect",
     "previewStartError": "The database preview could not be started. Please try again.",
     "required": "This field is required.",
@@ -452,9 +445,7 @@
     "folder": "Folder",
     "empty": "This folder is empty.",
     "open": "Open",
-    "save": "Save",
     "chooseFolder": "Choose this folder",
-    "cancel": "Cancel",
     "selected": "Selected: {{name}}",
     "truncated": "Only the first {{count}} entries are shown. For files not listed, enter their exact path in the path field.",
     "replaceTitle": "Replace file?",
@@ -477,20 +468,23 @@
   "inspect": {
     "title": "Data",
     "text": "You can access the contents of the archive file via the tree on the left.",
-    "close": "Close",
     "cannotOpen": "The file cannot be opened as a SIARD archive.",
     "tooMany": "Too many archives are open. Close one and try again.",
     "openFailed": "The archive could not be opened.",
     "backToStart": "Back to the start page",
     "leave": {
       "title": "Changed metadata",
-      "text": "The archive has unsaved changes. Save them before leaving?",
-      "stay": "Stay"
+      "text": "The archive has unsaved changes. Save them before leaving?"
     }
   },
   "button": {
     "next": "Next",
-    "previous": "Previous"
+    "previous": "Previous",
+    "cancel": "Cancel",
+    "save": "Save",
+    "close": "Close",
+    "ok": "OK",
+    "stay": "Stay"
   },
   "open": {
     "title": "Open",
@@ -524,9 +518,6 @@
     "chooseFolder": "Choose folder…",
     "noFolder": "No folder chosen",
     "start": "Start",
-    "cancel": "Cancel",
-    "close": "Close",
-    "ok": "OK",
     "table": "Exporting {{table}}",
     "progress": "Export progress",
     "tablesDone": "{{done}} of {{total}} tables",

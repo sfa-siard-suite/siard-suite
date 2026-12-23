@@ -208,9 +208,7 @@ test("delete asks for confirmation; cancel sends nothing", async () => {
     await screen.findByRole("dialog", { name: en.archive.deleteTitle }),
   ).toBeInTheDocument();
 
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archive.deleteCancel }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
 
   await waitFor(() =>
     expect(

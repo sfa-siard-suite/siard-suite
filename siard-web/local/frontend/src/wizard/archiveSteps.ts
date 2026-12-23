@@ -2,6 +2,7 @@ export const archiveSteps = [
   { path: "/archive", titleKey: "archiveWizard.selectConnection" },
   { path: "/archive/connection", titleKey: "archiveWizard.connectionDetails" },
   { path: "/archive/preview", titleKey: "archiveWizard.preview" },
+  { path: "/archive/metadata", titleKey: "archiveWizard.metadata" },
 ] as const;
 
 /** Content width of the form steps, and of the preview step's messages. */

@@ -34,6 +34,7 @@ function renderWizard(path: string) {
           <Route index element={<h1>Picker</h1>} />
           <Route path="connection" element={<DetailsStep />} />
           <Route path="preview/:previewId" element={<h1>Preview</h1>} />
+          <Route path="metadata/:previewId" element={<TwoActionsStep />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -44,16 +45,18 @@ test.each([
   ["/archive", 0],
   ["/archive/connection?dbms=postgresql", 1],
   ["/archive/preview/p1", 2],
+  ["/archive/metadata/p1", 3],
 ] as const)("marks the active and completed steps on %s", (path, active) => {
   renderWizard(path);
   const stepper = screen.getByTestId("archive-stepper");
   const titles = within(stepper).getAllByText(
-    /^(Select connection|Connection details|Preview)$/,
+    /^(Select connection|Connection details|Preview|Metadata)$/,
   );
   expect(titles.map((title) => title.textContent)).toEqual([
     en.archiveWizard.selectConnection,
     en.archiveWizard.connectionDetails,
     en.archiveWizard.preview,
+    en.archiveWizard.metadata,
   ]);
   expect(titles[active].closest("[aria-current=step]")).not.toBeNull();
   titles.forEach((title, index) =>
@@ -70,7 +73,7 @@ test("picker has only Back and Cancel, and Back returns through the previous ste
     within(screen.getByTestId("wizard-actions"))
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([en.archiveWizard.back, en.archiveWizard.cancel]);
+  ).toEqual([en.archiveWizard.back, en.button.cancel]);
   fireEvent.click(screen.getByRole("button", { name: en.archiveWizard.back }));
   expect(screen.getByRole("heading", { name: "Start" })).toBeInTheDocument();
 });
@@ -79,9 +82,7 @@ test.each(["/archive", "/archive/connection?dbms=postgresql"])(
   "Cancel confirms leaving %s",
   (path) => {
     renderWizard(path);
-    fireEvent.click(
-      screen.getByRole("button", { name: en.archiveWizard.cancel }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
     const dialog = screen.getByRole("dialog", {
       name: en.archiveWizard.cancelTitle,
     });
@@ -100,12 +101,8 @@ test("dismissing Cancel preserves query parameters and entered values", () => {
   fireEvent.change(screen.getByLabelText("Host"), {
     target: { value: "archive.example.org" },
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancel }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancelStay }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.stay }));
   expect(screen.getByTestId("location")).toHaveTextContent(
     "/archive/connection?dbms=postgresql",
   );
@@ -131,6 +128,9 @@ test.each([
   expect(
     within(stepper).getByText(messages.archiveWizard.preview),
   ).toBeInTheDocument();
+  expect(
+    within(stepper).getByText(messages.archiveWizard.metadata),
+  ).toBeInTheDocument();
   expect(stepper).not.toHaveTextContent("archiveWizard.");
 });
 
@@ -151,11 +151,12 @@ test("missing session still shows the indicator, missing-session message and usa
     within(stepper).getByText(en.archiveWizard.preview),
   ).toBeInTheDocument();
   expect(
+    within(stepper).getByText(en.archiveWizard.metadata),
+  ).toBeInTheDocument();
+  expect(
     screen.queryByRole("button", { name: en.connections.connect }),
   ).not.toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancel }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
   fireEvent.click(
     screen.getByRole("button", { name: en.archiveWizard.cancelConfirm }),
   );

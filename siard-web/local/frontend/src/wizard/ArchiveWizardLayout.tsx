@@ -10,6 +10,7 @@ import Step from "@mui/material/Step";
 import StepLabel from "@mui/material/StepLabel";
 import Stepper from "@mui/material/Stepper";
 import { useTranslation } from "react-i18next";
+import { ReasonedButton } from "@siard-web/shared";
 import { Outlet, useLocation, useNavigate } from "react-router";
 import {
   archiveSteps,
@@ -84,17 +85,27 @@ export default function ArchiveWizardLayout() {
             {t("archiveWizard.back")}
           </Button>
           <Button onClick={() => setCancelOpen(true)}>
-            {t("archiveWizard.cancel")}
+            {t("button.cancel")}
           </Button>
           {action && (
-            <Button
-              variant="contained"
-              onClick={action.onClick}
-              disabled={action.disabled}
-              sx={{ ml: "auto" }}
-            >
-              {action.label}
-            </Button>
+            <Box sx={{ ml: "auto", display: "flex", flexWrap: "wrap", gap: 1 }}>
+              {action.secondary && (
+                <ReasonedButton
+                  reason={action.secondary.disabledReason ?? null}
+                  onClick={action.secondary.onClick}
+                >
+                  {action.secondary.label}
+                </ReasonedButton>
+              )}
+              <ReasonedButton
+                variant="contained"
+                reason={action.disabledReason ?? null}
+                disabled={action.disabled}
+                onClick={action.onClick}
+              >
+                {action.label}
+              </ReasonedButton>
+            </Box>
           )}
         </Box>
         <Dialog
@@ -113,7 +124,7 @@ export default function ArchiveWizardLayout() {
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setCancelOpen(false)}>
-              {t("archiveWizard.cancelStay")}
+              {t("button.stay")}
             </Button>
             <Button
               onClick={() => {
