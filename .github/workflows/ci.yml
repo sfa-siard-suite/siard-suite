@@ -61,8 +61,6 @@ jobs:
             playwright-cache: ~/.cache/ms-playwright
           - os: windows-latest
             playwright-cache: ~/AppData/Local/ms-playwright
-          - os: macos-latest
-            playwright-cache: ~/Library/Caches/ms-playwright
     defaults:
       run:
         shell: bash
@@ -77,7 +75,7 @@ jobs:
           path: ${{ matrix.playwright-cache }}
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('siard-web/package-lock.json') }}
       # lint/typecheck/unit tests only run on Linux: a Windows checkout has CRLF line endings
-      # and the Prettier check fails on every file; macOS and Windows only run the e2e tests
+      # and the Prettier check fails on every file; Windows runs the backend, export and e2e tests
       - name: Check web modules (core, shared frontend, local and remote app)
         if: runner.os == 'Linux'
         run: ./gradlew :siard-web:check

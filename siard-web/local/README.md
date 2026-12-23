@@ -89,7 +89,7 @@ agent exits) against the packaged agent. The first run downloads a pinned Chromi
 Windows and Linux build installers via jpackage; every OS also gets a runtime zip (bundled runtime
 plus a start script). On macOS the zip is the deliverable, as there is no installer; on Windows
 and Linux the zips are built for parity with the desktop app's deliverables and are not
-distributed yet.
+distributed yet. The macOS zip is not tested in CI.
 
     ./gradlew :siard-web:local:backend:jpackage    # .deb on Linux, installer on Windows
     ./gradlew :siard-web:local:backend:runtimeZip  # zip with a start script, per OS
