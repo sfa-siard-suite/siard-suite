@@ -52,7 +52,8 @@ public class OracleDriver
      */
     public static void register() {
         try {
-            BaseDriver.register(new OracleDriver(), "oracle.jdbc.OracleDriver", "jdbc:oracle:thin:@localhost:1521:orcl");
+            // deregistering the Oracle driver stops its timeout timer for good
+            BaseDriver.register(new OracleDriver(), "oracle.jdbc.OracleDriver", "jdbc:oracle:thin:@localhost:1521:orcl", true);
         } catch (Exception e) {
             throw new Error(e);
         }

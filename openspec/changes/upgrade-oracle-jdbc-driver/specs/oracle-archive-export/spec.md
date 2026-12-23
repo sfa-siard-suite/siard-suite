@@ -27,3 +27,24 @@ When archiving an Oracle table, the system SHALL write every row the table's que
 - **WHEN** the CLI `archive` command tries to archive it with that password
 - **THEN** the command exits with a non-zero code and reports the login failure
 - **AND** neither the command output nor the application log contains the password
+
+### Requirement: Oracle connections use the wrapper while the native driver stays registered
+SIARD Suite SHALL open every Oracle connection (CLI, desktop app, local web agent) through its Oracle wrapper driver. It SHALL NOT deregister the native Oracle driver from the JDBC `DriverManager`, because the native driver shuts down its timeout timers when it is deregistered.
+
+#### Scenario: Wrapper connection from every component
+- **GIVEN** an Oracle database
+- **WHEN** the CLI `archive` command, the desktop app or the local web agent's database preview opens a connection to it
+- **THEN** the connection is a SIARD Oracle wrapper connection
+- **AND** `SELECT 1 FROM DUAL` on it returns 1
+
+#### Scenario: Native driver keeps working after the wrapper is loaded
+- **GIVEN** the SIARD Oracle wrapper driver class is loaded
+- **WHEN** two wrapper connections are opened one after the other and each runs `SELECT 1 FROM DUAL` with a query timeout of 10 seconds
+- **THEN** the native Oracle driver is still listed by `DriverManager.getDrivers()`
+- **AND** both queries return 1 without an error
+
+#### Scenario: Rejected password through the wrapper
+- **GIVEN** an Oracle database and a password that the database rejects
+- **WHEN** a wrapper connection is opened with that password
+- **THEN** an `SQLException` with `ORA-01017` is thrown
+- **AND** its message does not contain the password

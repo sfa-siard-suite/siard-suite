@@ -31,6 +31,7 @@ class SystemInfoIT {
             "ch.admin.bar.siard2.jdbc.MsSqlDriver",    // MS SQL Server
             "ch.admin.bar.siard2.jdbc.MySqlDriver",    // MySQL/MariaDB
             "ch.admin.bar.siard2.jdbc.OracleDriver",   // Oracle
+            "oracle.jdbc.OracleDriver",               // stays registered: deregistering it shuts it down
             "org.postgresql.Driver",                  // PostgreSQL
             "org.sqlite.JDBC");                       // saved connection profiles
 
