@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { i18n } from "@siard-web/shared";
 import en from "@siard-web/shared/i18n/en.json";
@@ -22,6 +22,30 @@ function DetailsStep() {
       <input aria-label="Host" defaultValue="" />
       <output data-testid="location">{pathname + search}</output>
     </>
+  );
+}
+
+const onPrimary = vi.fn();
+const onSecondary = vi.fn();
+
+/** A step with two actions, both unusable until the box is checked. */
+function TwoActionsStep() {
+  const [ready, setReady] = useState(false);
+  const disabledReason = ready ? undefined : "Not yet";
+  usePrimaryAction({
+    label: "Main",
+    onClick: onPrimary,
+    disabled: false,
+    disabledReason,
+    secondary: { label: "Other", onClick: onSecondary, disabledReason },
+  });
+  return (
+    <input
+      type="checkbox"
+      aria-label="Ready"
+      checked={ready}
+      onChange={(event) => setReady(event.target.checked)}
+    />
   );
 }
 
@@ -161,6 +185,73 @@ test("missing session still shows the indicator, missing-session message and usa
     screen.getByRole("button", { name: en.archiveWizard.cancelConfirm }),
   );
   expect(screen.getByRole("region", { name: "SIARD" })).toBeInTheDocument();
+});
+
+test("a secondary action is left of the primary one, and both work", () => {
+  onPrimary.mockClear();
+  onSecondary.mockClear();
+  renderWizard("/archive/metadata/p1");
+  fireEvent.click(screen.getByLabelText("Ready"));
+  expect(
+    within(screen.getByTestId("wizard-actions"))
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([en.archiveWizard.back, en.button.cancel, "Other", "Main"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Other" }));
+  expect(onSecondary).toHaveBeenCalledOnce();
+  expect(onPrimary).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Main" }));
+  expect(onPrimary).toHaveBeenCalledOnce();
+});
+
+test.each(["Main", "Other"])(
+  "%s with a disabled reason shows it on keyboard focus and does nothing",
+  async (name) => {
+    onPrimary.mockClear();
+    onSecondary.mockClear();
+    renderWizard("/archive/metadata/p1");
+    const button = screen.getByRole("button", { name });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+
+    // the tooltip opens on visible focus only, which follows a key press
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => button.focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Not yet");
+
+    fireEvent.click(button);
+    expect(onPrimary).not.toHaveBeenCalled();
+    expect(onSecondary).not.toHaveBeenCalled();
+  },
+);
+
+function BusyStep({ disabledReason }: { disabledReason?: string }) {
+  usePrimaryAction({
+    label: "Main",
+    onClick: onPrimary,
+    disabled: true,
+    disabledReason,
+  });
+  return null;
+}
+
+test.each([
+  ["without a reason is disabled", undefined, true],
+  ["with a reason stays focusable for its tooltip", "Not yet", false],
+])("a busy primary action %s", (_name, disabledReason, disabled) => {
+  render(
+    <MemoryRouter initialEntries={["/archive"]}>
+      <Routes>
+        <Route path="archive" element={<ArchiveWizardLayout />}>
+          <Route index element={<BusyStep disabledReason={disabledReason} />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  const button = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Main",
+  });
+  expect(button.disabled).toBe(disabled);
 });
 
 const onClick = vi.fn();

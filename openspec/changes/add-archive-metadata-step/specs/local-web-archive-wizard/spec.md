@@ -63,6 +63,12 @@ The step indicator SHALL list the archive workflow's implemented steps in order,
 - **WHEN** an archive wizard page loads
 - **THEN** the step titles are shown in that language
 - **AND** no raw translation key is displayed
+
+#### Scenario: Indicator does not depend on session data
+- **GIVEN** the agent is running and no valid session exists
+- **WHEN** the user visits `/archive`
+- **THEN** the step indicator still shows all four step titles in the interface language
+
 ### Requirement: Bottom action bar and navigation
 
 Every archive wizard step SHALL show a bottom action bar with Cancel and, where the step defines them, Back and the step's primary action. Back SHALL navigate to the previous step (`/archive/metadata/{previewId}` to `/archive/preview/{previewId}`, or to `/archive/connection` if the preview was closed, `/archive/preview/{previewId}` to `/archive/connection` with the values entered before, `/archive/connection` to `/archive`, `/archive` to `/`). The primary action SHALL keep the step's existing validation and forward behaviour; the preview step has Next once its structure is shown, the metadata step "Archive database" and, as a secondary action, "Save metadata only". Cancel SHALL open a confirmation dialog; confirming SHALL navigate to `/`, and dismissing SHALL keep the current step.
@@ -108,4 +114,8 @@ Every archive wizard step SHALL show a bottom action bar with Cancel and, where 
 - **WHEN** the user activates Cancel and dismisses the confirmation dialog
 - **THEN** the route stays `/archive/connection` with its query parameters
 - **AND** the entered form values are unchanged
+
+#### Scenario: Wizard navigation needs no session
+- **GIVEN** the agent is running and no valid session exists
+- **WHEN** the user visits `/archive`, activates Cancel and confirms
 - **THEN** the route becomes `/`

@@ -46,9 +46,22 @@ As in metadata editing, a read-only field SHALL have the light background `#f5f7
 - **GIVEN** the metadata page
 - **WHEN** the user leaves the data owner empty and it shows "Mandatory field"
 - **THEN** the data owner still has a white background
+
+#### Scenario: No fields without a session
+- **GIVEN** the agent answers the page's requests with 401
+- **WHEN** the metadata page is shown
+- **THEN** the localized missing-session message is shown and neither a read-only nor an editable field is displayed
+
 ### Requirement: Mandatory fields
 
 Data owner and time of origin SHALL be marked as mandatory; a value of only spaces SHALL count as empty. While either is empty, "Archive database" and "Save metadata only" SHALL be disabled, and hovering or keyboard-focusing either SHALL show the tooltip "Fill in all mandatory fields." in the interface language. A mandatory field that the user leaves empty SHALL show "Mandatory field".
+
+#### Scenario: Page opens without errors
+- **GIVEN** a ready preview without a data owner and time of origin
+- **WHEN** the metadata page is shown
+- **THEN** no field shows "Mandatory field"
+- **AND** "Archive database" and "Save metadata only" are disabled, and keyboard-focusing either shows the tooltip "Fill in all mandatory fields."
+
 #### Scenario: Mandatory field left empty
 - **GIVEN** the metadata page with an empty data owner
 - **WHEN** the user focuses the data owner, enters only spaces and moves to the next field
@@ -64,6 +77,11 @@ Data owner and time of origin SHALL be marked as mandatory; a value of only spac
 - **GIVEN** a network-request recorder and the metadata page
 - **WHEN** the user fills in every field and moves to the preview and back
 - **THEN** no request other than `GET` is sent, and no request contains an entered value
+
+### Requirement: Archiving options name their action
+
+The group "Archiving options" SHALL always show a line in the interface language saying that its options only apply to "Archive database", not to "Save metadata only".
+
 #### Scenario: Line shown
 - **GIVEN** a ready preview
 - **WHEN** its metadata page is shown, with "Archive views as tables" checked and not checked
@@ -81,7 +99,12 @@ Data owner and time of origin SHALL be marked as mandatory; a value of only spac
 
 ### Requirement: Folder for large objects
 
-The user SHALL be able to choose the folder for large objects with the file chooser and to clear it again. The field SHALL be optional and show the folder's absolute path exactly as chosen, including upper and lower case and spaces. Choosing a folder SHALL NOT create, change or delete anything in it.
+The user SHALL be able to choose the folder for large objects with the file chooser and to clear it again. The field SHALL be optional and show the folder's absolute path exactly as chosen, including upper and lower case and spaces. Choosing a folder SHALL NOT create, change or delete anything in it. A help text below the field SHALL always say, in the interface language, that large objects are stored in the archive file if the field is empty.
+
+#### Scenario: Help text says where large objects go
+- **GIVEN** the metadata page in each of de, fr, it and en
+- **WHEN** the folder field is shown, empty or with a chosen folder
+- **THEN** the help text is shown below it, in English "If empty, large objects are stored in the archive file.", and no raw translation key is displayed
 
 #### Scenario: Choose a folder
 - **GIVEN** the metadata page and an existing folder `/data/Large Objects`
@@ -99,6 +122,26 @@ The user SHALL be able to choose the folder for large objects with the file choo
 - **WHEN** the user activates the clear button
 - **THEN** the field is empty
 - **AND** whether "Archive database" and "Save metadata only" are enabled has not changed
+
+#### Scenario: Folder chooser without a session
+- **GIVEN** the metadata page and an agent that answers the file requests with 401
+- **WHEN** the user activates Choose
+- **THEN** the file chooser shows the localized missing-session message and lists no folder
+
+### Requirement: Choose the target file
+
+"Archive database" and "Save metadata only" SHALL each open the file chooser for saving a `.siard` file, with the database name as the suggested file name and characters not allowed in file names replaced by `_`. An existing file SHALL need confirmation. Until the follow-up change adds the writing, choosing a file SHALL leave the page as it is: no file is written or changed and no archiving starts.
+
+#### Scenario: Suggested file name
+- **GIVEN** the metadata page of the database `customers_db` with all mandatory fields filled
+- **WHEN** the user activates "Archive database", or in another run "Save metadata only"
+- **THEN** the file chooser opens with the file name `customers_db.siard`
+
+#### Scenario: Database name with characters not allowed in file names
+- **GIVEN** the metadata page of a database named `sales/2020:eu` with all mandatory fields filled
+- **WHEN** the user activates "Archive database"
+- **THEN** the suggested file name is `sales_2020_eu.siard`
+
 #### Scenario: Nothing happens after choosing
 - **GIVEN** a network-request recorder and the file chooser opened by "Archive database", or in another run by "Save metadata only"
 - **WHEN** the user chooses an existing file and confirms replacing it
@@ -140,6 +183,10 @@ Opening the metadata page SHALL keep the preview, its archive and its database c
 - **WHEN** the next request of the archive is answered 401
 - **THEN** the localized missing-session message is shown and no entered value is displayed
 
+### Requirement: The metadata page lists the entered values if the preview was closed
+
+When the preview or its archive is answered 404 on the metadata page, the page SHALL show instead of the form a localized message that the preview is no longer available, and every value the user entered or changed (field and value), selectable for copying. It SHALL send no further archive request and SHALL show neither "Archive database" nor "Save metadata only". Back SHALL open the connection details with the values entered there before and an empty password.
+
 #### Scenario: Preview closed by another window
 - **GIVEN** the metadata page with `City archive` entered as data owner and `/data/Large Objects` chosen as folder, and a second window that starts a new preview
 - **WHEN** the first window regains focus and its archive request is answered 404
@@ -152,7 +199,7 @@ Opening the metadata page SHALL keep the preview, its archive and its database c
 - **THEN** the page says that the preview is no longer available and lists no values
 
 #### Scenario: Back from a closed preview
-- **GIVEN** the metadata page that lists the entered values of a closed preview
+- **GIVEN** the metadata page that lists the entered values because the preview was closed
 - **WHEN** the user activates Back
 - **THEN** the connection details show the host, port, database name and user entered before and an empty password
 
