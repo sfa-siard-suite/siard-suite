@@ -7,7 +7,7 @@ Issue #284: archiving an Oracle table with 2'147'483'648 rows took SIARD Suite 1
 ## What Changes
 
 - Measure first: archive with fetch sizes 10, 100 and 1000 and confirm that round trips are the main cost. If they are not, stop; the fix is then a different one.
-- Connections opened through the Oracle wrapper driver (CLI, desktop app, local web agent) fetch 100 rows per round trip by default, unless the caller sets its own value. The measurement can raise the value to 1000 (design D2).
+- Connections opened through the Oracle wrapper driver (CLI, desktop app, local web agent) fetch 1'000 rows per round trip by default, unless the caller sets its own value (measured, design D2).
 - No change to the SIARD format, the CLI options or the UI.
 
 Out of scope:
@@ -28,7 +28,7 @@ Out of scope:
 ## Impact
 
 - **`jdbc-oracle`**: `OracleDriver.connect`.
-- **Memory**: the driver buffers up to 100 instead of 10 rows; the measurement covers the wide-row case.
+- **Memory**: the driver buffers up to 1'000 instead of 10 rows; a 200 MB batch archived with a 512 MB heap.
 - **Other queries**: the default also applies to metadata queries and to restore, which use the same connection.
 - **Tests**: new tests in `jdbc-oracle` and `siard-cmd` (`integrationTestOracle`).
 - **Branch**: builds on `fix/oracle-row-count-overflow` (driver 19.33) and is merged after it.
