@@ -1,0 +1,52 @@
+# Tasks
+
+Scenario names refer to the delta specs. Every new text exists in de, fr, it and en; `keys.test.ts` checks this.
+
+## 1. siard-cmd and siard-api
+
+- [ ] 1.1 Add an optional table listener to `PrimaryDataFromDb` (table, position, number of tables), leaving `Progress` as it is (D6). Verify: a new unit test receives each table once, in order; without a listener the output is as before (`SiardCliOutputTest` passes).
+- [ ] 1.2 Close the result set, the statement and the table's writer when a table fails, and delete the temporary large-object folder also when copying from it fails (D4). Verify: a new test in which reading a table with large objects fails can delete the archive file afterwards and finds no `siard*` folder in its temporary directory. It also runs on Windows in CI.
+- [ ] 1.3 Make `ExportNames` usable outside its package (D7). Verify: `:siard-api:test` passes unchanged.
+- [ ] 1.4 Run the PostgreSQL integration tests of `siard-cmd` as their own command. Verify: they pass. If the sandbox blocks Docker or the Gradle cache, ask the user to run them.
+
+## 2. Agent: the run
+
+- [ ] 2.1 Let `DatabasePreviews` hand the ready preview's archive and connection to one run and take them back, open or closed; starting or deleting a preview answers 409 meanwhile (D5). Verify: tests "New preview during a run", "Preview deleted during a run", "New preview after a failed run" and "New preview during a run without a session"; existing preview tests pass.
+- [ ] 2.2 Add the run with its states, and `POST`, `GET`, `DELETE` and `PUT …/seen` with their checks (D1, D3). The registry says whether a file is open, sharing the check of "Save as" (D4). Verify: tests "Invalid request", "Preview not ready", "Target folder missing or read-only", "Target is open", "Start without a session", "Replaced run", "Read without a session", "Second run", "Two runs at the same moment", "Second run without a session"; `./gradlew :siard-web:local:backend:openApiUpdate` updates the description and the frontend's types.
+- [ ] 2.3 Write the metadata file: copy the preview's file to the part file, set the metadata, check it and rename it (D4, D7). Verify: tests "Metadata file is written", "Options are ignored", "Metadata run without a session", "Rejected start leaves nothing", and for the replaced target "Existing file is replaced at the end".
+- [ ] 2.4 Write the full archive: read the structure again, set the metadata, read the records without a query timeout, count them, rename (D4, D6). Verify against PostgreSQL: tests "Run starts", "Records and metadata are written", "Views as tables", "Slow query", "Content is not disclosed without a session" and "Records of a finished run".
+- [ ] 2.5 Write large objects to the chosen folder, with the `file:` URI, safe names and the check for existing subfolders before the start and after reading the structure (D7). Verify: all scenarios of "Large objects in the chosen folder" and "Existing large objects are never overwritten", with a folder name that has a space and upper case.
+- [ ] 2.6 Cancel and clean up: the flag, closing the connection after 10 seconds, deleting the part file and the created folders, rollback, and giving back or closing the preview before the final state is published (D3, D5, D12). Verify: all scenarios of "Cancel a run" ("Cancel during a long query" against PostgreSQL) and "Database connection of a run", and "Cancelled run leaves nothing", "Failed run leaves nothing" and "Other content in the folder". No test deletes a file that is still open.
+- [ ] 2.7 Classify failures without driver messages in the answer or the log (D13). Verify: all scenarios of "Failures name their cause"; a unit test for each row of the table in D13.
+- [ ] 2.8 Send the run on `/api/events` after `connected` and on each change (D2). Verify: all scenarios of "Run state for every window"; `EventStreamTest` is extended and its existing cases pass.
+- [ ] 2.9 Cancel the run and clean up on shutdown, before the registry closes its archives (D11). Verify: tests "Last window closed", "Reload within the grace period" and "Requests without a session do not keep the run alive".
+
+## 3. Run page and start
+
+- [x] 3.1 User step: approve replacing the assertions listed under "Changed test assertions" in design.md. The agent does not mark this done without the user's approval. (Approved by the user on 2026-12-24.)
+- [ ] 3.2 Give the run from the window's event stream to the app through a context (D2). Verify: a test that a window opens one `/api/events` stream and that a run event reaches a consumer.
+- [ ] 3.3 Add the "Archiving" step and its route, and let a step hide Back and Cancel or confirm its own Cancel (D9). Update the step tests per the matrix, after 3.1. Verify: tests "Archiving step active", "Titles follow the interface language", "Indicator does not depend on session data" and "Run page action bar"; the other steps' action bar tests pass unchanged.
+- [ ] 3.4 Build the page for a running run, with Cancel and its confirmation (D9). Verify: all scenarios of "Run page while running" except "Narrow run page", and all of "Cancel on the run page".
+- [ ] 3.5 Build the result of both kinds and the failure (D9). Verify: all scenarios of "Result of a run" and "Failure is shown".
+- [ ] 3.6 Start the run from the metadata page and show why a start was refused (D1). Replace the test per the matrix, after 3.1. Verify: all scenarios of "Choose the target file and start".
+- [ ] 3.7 Refill the wizard's draft from the run on the way back, and clear it after a full archive (D9). Verify: all scenarios of "Entered values return after a run".
+- [ ] 3.8 Add this group's deviations from design.md to `docs/sad/web-app-differences-from-desktop.md`, in the file's format. Verify: each one was checked against the desktop's code or by running it.
+
+## 4. Following a run from elsewhere
+
+- [x] 4.1 User step: choose one of the sketches of the header indicator (D10). (The user chose the outlined chip, without the database name, on 2026-12-24.)
+- [ ] 4.2 Build the indicator with its running, done and failed states, the tooltip with the database name and the x (D10). Verify: all scenarios of "Run indicator in the header" except "Narrow header"; a test that the end is announced once and a percentage is not.
+- [ ] 4.3 Block a second run on the start page, on the wizard's pages and on the connection details (D8). Verify: tests "Disabled during a run", "Enabled again when the run ends", "Start page without a session during a run" and "Refusal shown on the connection details", and all scenarios of "Wizard pages during a run".
+- [ ] 4.4 Ask before a window is closed or reloaded during a run, but not when navigating (D11). Verify: tests "Browser asks" and "Navigation does not ask".
+- [ ] 4.5 Add this group's deviations (leaving does not cancel, one run at a time) to the same document. Verify: as in 3.8.
+
+## 5. Integration checks
+
+- [ ] 5.1 Add e2e tests for the run page and the header at 360 px and for the run page at the form steps' width: "Narrow run page", "Narrow header", "Narrow viewport". The run's requests and events are answered by the test, as for the preview. Take screenshots of the start page, the archive page and every wizard step with the indicator, because the header is a shared frame. Verify: `./gradlew :siard-web:local:e2eTest` passes, run as its own command, and the screenshots are shown to the user.
+- [ ] 5.2 Run `npm run lint`, `npm run typecheck` and `npm test`, then `./gradlew :siard-web:check`, `./gradlew :siard-api:test` and `./gradlew :siard-cmd:test`, each as its own command. Verify: all pass.
+- [ ] 5.3 User step: run `just web-dev` and archive a PostgreSQL database with large objects in a folder. Leave the page and come back through the header; cancel once and check that no file is left; replace an existing file; save only the metadata; open the archive. Open the same archive in the desktop app and compare the record counts. The agent does not mark this done without the user's report.
+- [ ] 5.4 User step: push the branch and check that the backend tests pass on `windows-latest`, above all those that delete the part file and the large-object folders. The agent does not mark this done without the user's report.
+
+## Workflow follow-up
+
+- Run `/openspec-verify-change`, then archive the change after review.
