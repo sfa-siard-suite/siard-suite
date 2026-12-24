@@ -6,6 +6,7 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 import TextField, { type TextFieldProps } from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
+import { isMandatory as isMandatoryAt } from "@siard-web/shared";
 import type { components } from "../api/schema";
 import { useFileChooser } from "../files/useFileChooser";
 import { useMetadataDraft } from "../wizard/MetadataDraftContext";
@@ -13,18 +14,20 @@ import { usePrimaryAction } from "../wizard/WizardActionsContext";
 
 type Archive = components["schemas"]["ArchiveDto"];
 
-type TextKey =
-  | "description"
-  | "dataOwner"
-  | "dataOriginTimespan"
-  | "archiver"
-  | "archiverContact";
+/** The editable text fields; the database name is read-only and always set. */
+const TEXT_KEYS = [
+  "description",
+  "dataOwner",
+  "dataOriginTimespan",
+  "archiver",
+  "archiverContact",
+] as const;
 
-/** As in the desktop's form and the agent's MetadataEdits.MANDATORY; the database name is always set. */
-const MANDATORY = ["dataOwner", "dataOriginTimespan"] as const;
+type TextKey = (typeof TEXT_KEYS)[number];
 
+/** As in metadata editing, where "" is the path of the database. */
 function isMandatory(key: TextKey) {
-  return (MANDATORY as readonly TextKey[]).includes(key);
+  return isMandatoryAt("", key);
 }
 
 /** The preview archive's value; siard-api writes `(...)` for a missing mandatory one. */
@@ -70,7 +73,9 @@ export default function ArchiveMetadataForm({
       initialName: suggestedFileName(dbName),
     });
   }, [choose, dbName]);
-  const disabledReason = MANDATORY.some((key) => isBlank(valueOf(key)))
+  const disabledReason = TEXT_KEYS.some(
+    (key) => isMandatory(key) && isBlank(valueOf(key)),
+  )
     ? t("archive.edit.fillMandatory")
     : undefined;
   usePrimaryAction({
