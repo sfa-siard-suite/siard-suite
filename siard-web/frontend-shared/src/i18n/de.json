@@ -530,7 +530,7 @@
     "optional": "{{label}} (optional)",
     "archiveDatabase": "Datenbank archivieren",
     "saveMetadataOnly": "Nur Metadaten speichern",
-    "previewClosed": "Die Verbindung zur Datenbank wurde geschlossen. Gehen Sie zurück, um sich erneut zu verbinden, und geben Sie die Werte unten erneut ein.",
+    "previewClosed": "Die Verbindung zur Datenbank wurde geschlossen. Kopieren Sie die Werte unten und gehen Sie dann zurück, um sich erneut zu verbinden.",
     "enteredValues": "Eingegebene Werte",
     "selected": "Ausgewählt"
   },

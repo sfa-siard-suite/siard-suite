@@ -530,7 +530,7 @@
     "optional": "{{label}} (facultatif)",
     "archiveDatabase": "Archiver la base de données",
     "saveMetadataOnly": "Enregistrer uniquement les métadonnées",
-    "previewClosed": "La connexion à la base de données a été fermée. Revenez en arrière pour vous reconnecter, puis saisissez à nouveau les valeurs ci-dessous.",
+    "previewClosed": "La connexion à la base de données a été fermée. Copiez les valeurs ci-dessous, puis revenez en arrière pour vous reconnecter.",
     "enteredValues": "Valeurs saisies",
     "selected": "Sélectionné"
   },
