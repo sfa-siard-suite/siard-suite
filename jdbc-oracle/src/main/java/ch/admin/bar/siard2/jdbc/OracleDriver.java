@@ -79,6 +79,10 @@ public class OracleDriver
     @Override
     public Connection connect(String url, Properties info)
             throws SQLException {
+        if (info == null)
+            info = new Properties();
+        // the driver's default of 10 rows per round trip makes archiving large tables slow
+        info.putIfAbsent("defaultRowPrefetch", "1000");
         Connection conn = super.connect(url, info);
         if (conn != null)
             conn = new OracleConnection(conn);

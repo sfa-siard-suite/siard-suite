@@ -15,6 +15,7 @@
     * restoring inserts rows with batched `INSERT` statements instead of an updatable result set
   * PostgreSQL, MS SQL Server, DB2: candidate keys were lost when archiving (SiardGui issue #44) [#213](https://github.com/sfa-siard/siard-suite/pull/213)
   * Oracle: tables with more than 2'147'483'647 rows lost rows when archived, without an error [#278](https://github.com/sfa-siard-suite/siard-suite/issues/278); the Oracle JDBC driver is updated from 12.1 to 19.33 and now comes from Maven Central
+  * Oracle: archiving large tables is faster, 1'000 instead of 10 rows are fetched per round trip [#284](https://github.com/sfa-siard-suite/siard-suite/issues/284)
   * Upgrading a SIARD 2.1 archive to 2.2 on save now also writes the 2.2 schema files (XSDs) into the archive header
   * An archive that fails to open no longer keeps its file open
   * Pin Github Workflows to `ubuntu-22.04` so generated `.deb` installers depend on `libasound2` instead of the Ubuntu 24.04-only `libasound2t64`

@@ -2,21 +2,21 @@
 
 ## ADDED Requirements
 
-### Requirement: Oracle rows are fetched in batches of at least 100
-SIARD Suite SHALL fetch at least 100 rows per round trip when it reads an Oracle table without LONG or LONG RAW columns, unless the caller that opens the connection sets another fetch size. The batch size SHALL NOT change the archived content.
+### Requirement: Oracle rows are fetched in batches of 1'000
+SIARD Suite SHALL fetch 1'000 rows per round trip when it reads an Oracle table without LONG or LONG RAW columns, unless the caller that opens the connection sets another fetch size. The batch size SHALL NOT change the archived content.
 
-#### Scenario: Archiving a table needs one fetch per 100 rows
-- **GIVEN** an Oracle table with 1'000 rows and one `CHAR(1)` column
+#### Scenario: Archiving a table needs one fetch per 1'000 rows
+- **GIVEN** an Oracle table with 10'000 rows and one `CHAR(1)` column
 - **WHEN** the CLI `archive` command archives the schema
 - **THEN** the command exits with code 0
-- **AND** the table's XML file in the archive holds 1'000 `<row>` elements
-- **AND** the database reports at most 15 fetches for the table's SELECT statement (`V$SQL.FETCHES`; 10 rows per fetch would need at least 100)
+- **AND** the table's XML file in the archive holds 10'000 `<row>` elements
+- **AND** the database reports at most 15 fetches for the table's SELECT statement (`V$SQL.FETCHES`; 100 rows per fetch would need at least 100)
 
 #### Scenario: Large object and LONG values stay with their row across batches
-- **GIVEN** an Oracle table with 250 rows with an ID, a CLOB and a BLOB of 10'000 characters and bytes, each derived from the ID, and a second table with 250 rows with an ID and a LONG value derived from the ID
+- **GIVEN** an Oracle table with 2'500 rows with an ID, a CLOB and a BLOB of 5'000 characters and bytes, each derived from the ID, and a second table with 2'500 rows with an ID and a LONG value of 5'000 characters derived from the ID
 - **WHEN** the CLI `archive` command archives the schema
 - **THEN** the command exits with code 0
-- **AND** the archive holds 250 rows for each table
+- **AND** the archive holds 2'500 rows for each table
 - **AND** the CLOB, BLOB and LONG value of every row equal the values derived from that row's ID
 
 #### Scenario: Fetch size set by the caller is kept
