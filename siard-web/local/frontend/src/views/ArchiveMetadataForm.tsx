@@ -227,7 +227,7 @@ function LobFolder({
             }}
           />
         }
-        label={t("archiveMetadata.lobsInFolder")}
+        label={t("archiveMetadata.storeLobsExternally")}
       />
       {/* starts below the checkbox's label */}
       <Box sx={{ pl: "31px" }}>

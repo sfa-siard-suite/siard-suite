@@ -505,7 +505,9 @@ for (const [locale, messages] of Object.entries({ de, fr, it, en })) {
       await expect(stepper).toContainText(messages.archiveWizard.metadata);
       // with the texts and the button of a separate folder for large objects
       await page
-        .getByRole("checkbox", { name: messages.archiveMetadata.lobsInFolder })
+        .getByRole("checkbox", {
+          name: messages.archiveMetadata.storeLobsExternally,
+        })
         .check();
       const otherFolder = page.getByRole("button", {
         name: messages.archiveMetadata.chooseOtherFolder,
@@ -585,7 +587,9 @@ test("metadata page columns and field backgrounds at 1600px", async ({
     }
 
     // the button is on the line of the text it belongs to
-    await page.getByRole("checkbox", { name: texts.lobsInFolder }).check();
+    await page
+      .getByRole("checkbox", { name: texts.storeLobsExternally })
+      .check();
     const place = (await page
       .getByText(texts.lobFolderNextToArchive)
       .boundingBox())!;

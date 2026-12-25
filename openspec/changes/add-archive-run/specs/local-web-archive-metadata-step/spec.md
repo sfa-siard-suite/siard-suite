@@ -29,9 +29,9 @@
 - **AND** "Save metadata only" sends the same with kind `metadata`
 
 #### Scenario: The agent refuses the start
-- **GIVEN** a chosen folder for large objects that holds `public/customer/photo/`
-- **WHEN** the user activates "Archive database" and chooses a file
-- **THEN** the page says that `public/customer/photo` exists already, that there may be more such subfolders, and asks to choose another folder
+- **GIVEN** `sample.siard` open in SIARD Suite
+- **WHEN** the user activates "Archive database" and chooses that file
+- **THEN** the page says that the file is open in SIARD Suite and has to be closed first
 - **AND** every entered value is unchanged
 
 #### Scenario: Preview closed before the start
@@ -58,3 +58,76 @@
 - **GIVEN** the metadata page with all mandatory fields filled and an agent that answers the file requests with 401
 - **WHEN** the user activates "Archive database"
 - **THEN** the file chooser shows the localized missing-session message and returns no file
+
+### Requirement: Confirm replacing the folder for large objects
+
+If the start is refused because the folder for this archive's large objects exists already, the page SHALL ask whether to replace it, naming its path and saying that the folder and everything in it will be deleted when the archiving is done. Replace SHALL send the same start again with the permission to replace the folder. Cancel SHALL start nothing and keep every entered value.
+
+#### Scenario: Replace the folder
+- **GIVEN** a start with the target `/data/mydb.siard` that is refused because `/data/mydb_lobs` exists
+- **WHEN** the user activates Replace in the dialog that names `/data/mydb_lobs`
+- **THEN** the same values are posted again with the permission to replace the folder, and the route is `/archive/run/{runId}`
+
+#### Scenario: Keep the folder
+- **GIVEN** the same dialog
+- **WHEN** the user activates Cancel
+- **THEN** no further request is sent, and the metadata page shows every entered value unchanged
+
+#### Scenario: Saving only the metadata asks nothing
+- **GIVEN** the metadata page with "Store large objects in a separate folder" checked
+- **WHEN** the user starts "Save metadata only"
+- **THEN** no question about the folder is asked
+
+#### Scenario: Replace after the session was lost
+- **GIVEN** the same dialog
+- **WHEN** the user activates Replace and the request is answered 401
+- **THEN** the localized missing-session message is shown, and neither the folder's path nor an entered value
+
+## MODIFIED Requirements
+
+### Requirement: Folder for large objects
+
+"Archiving options" SHALL have the checkbox "Store large objects in a separate folder". Unchecked, a help text SHALL say that they are stored in the archive file. Checking it SHALL choose a folder next to the archive file without opening the file chooser. "Choose another folder" SHALL open it; the page SHALL then show the absolute path exactly as chosen, with Change and "Next to the archive file". Unchecking SHALL forget the folder. Nothing in a folder SHALL change.
+
+#### Scenario: Help text says where large objects go
+- **GIVEN** the metadata page in each of de, fr, it and en
+- **WHEN** the checkbox is unchecked
+- **THEN** the help text is shown below the checkbox, in English "Otherwise they are stored in the archive file.", and no raw translation key is displayed
+
+#### Scenario: Folder next to the archive file
+- **GIVEN** the metadata page with the checkbox unchecked
+- **WHEN** the user checks "Store large objects in a separate folder"
+- **THEN** the checkbox is checked, no file chooser opens and no request is sent
+- **AND** the page shows "The folder will be created next to the archive file." with "Choose another folder", and the hint "If you move the archive, move this folder with it. Do not rename the folder."
+
+#### Scenario: Chosen folder is shown with its path
+- **GIVEN** the checked checkbox and an existing folder `/data/Large Objects`
+- **WHEN** the user activates "Choose another folder", opens that folder in the file chooser and confirms
+- **THEN** the page shows `/data/Large Objects` with Change and "Next to the archive file", and the hint "A folder for this archive will be created there. The archive stores its exact path. If you move or rename the folder, the archive no longer finds the large objects."
+- **AND** the folder's contents are unchanged
+
+#### Scenario: Back to the folder next to the archive file
+- **GIVEN** `/data/Large Objects` is chosen
+- **WHEN** the user activates "Next to the archive file"
+- **THEN** the checkbox stays checked and the page shows "The folder will be created next to the archive file." and no longer the path
+
+#### Scenario: Cancelled folder choice
+- **GIVEN** the checked checkbox without a chosen folder
+- **WHEN** the user activates "Choose another folder" and cancels the file chooser
+- **THEN** the checkbox stays checked and the page still says that the folder will be created next to the archive file
+- **GIVEN** `/data/Large Objects` is chosen
+- **WHEN** the user activates Change and cancels the file chooser
+- **THEN** the page still shows `/data/Large Objects`
+
+#### Scenario: Unchecking forgets the chosen folder
+- **GIVEN** the metadata page with a chosen folder
+- **WHEN** the user unchecks the checkbox
+- **THEN** the page shows neither the path nor a button for the folder, but the help text
+- **AND** whether "Archive database" and "Save metadata only" are enabled has not changed
+- **WHEN** the user checks the checkbox again
+- **THEN** the page says that the folder will be created next to the archive file
+
+#### Scenario: Folder chooser without a session
+- **GIVEN** the metadata page and an agent that answers the file requests with 401
+- **WHEN** the user checks the checkbox and activates "Choose another folder"
+- **THEN** the file chooser shows the localized missing-session message and lists no folder

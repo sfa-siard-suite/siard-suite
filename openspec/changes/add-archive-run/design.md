@@ -29,8 +29,8 @@ All under `/api/archive-runs`, in the package `localwebapp.archiving`:
 
 | Request | Answer |
 |---|---|
-| `POST` `{previewId, kind: "full" \| "metadata", path, metadata, lobFolder?, viewsAsTables}` | 202 `{runId}` |
-| `GET /{runId}` | the run: `previewId`, `dbName`, `kind`, `path`, `metadata`, options, `seen`, state, and once done the records per table |
+| `POST` `{previewId, kind: "full" \| "metadata", path, metadata, storeLobsExternally, lobFolder?, replaceLobFolder?, viewsAsTables}` | 202 `{runId}` |
+| `GET /{runId}` | the run: `previewId`, `dbName`, `kind`, `requestedPath`, `path`, `metadata`, options, `seen`, state, and once done the records per table and the path of the folder with the large objects, if there is one. |
 | `DELETE /{runId}` | 204; cancels a running run, changes nothing once it has ended |
 | `PUT /{runId}/seen` | 204; the result was seen or dismissed |
 
@@ -43,7 +43,11 @@ How the entered values travel:
 
 The browser needs the agent's copy because leaving the wizard deletes the draft. The draft holds only values the user entered or changed; for the others the agent keeps what a new archive has, so nothing is missing in the file.
 
-Refusals of `POST`: 400 malformed; 404 unknown preview or one that is not ready; 409 with type `archive-run-running`, `lob-folder-exists` (detail: the path) or `target-open`; 422 with type `target-not-writable` or `lob-folder-not-writable`. The metadata page shows them, and its form stays as it is.
+`requestedPath` is the file the user chose, the `path` of the `POST`. In the answer, `path` is the file that is written; it differs only if the chosen one could not be replaced (D4).
+
+`storeLobsExternally` is the checkbox. `lobFolder` is another folder the user chose; without it the large objects go next to the archive file. `lobFolder` without `storeLobsExternally` is malformed.
+
+Refusals of `POST`: 400 malformed; 404 unknown preview or one that is not ready; 409 with type `archive-run-running`, `lob-folder-exists` (detail: the path) or `target-open`; 422 with type `target-not-writable` or `lob-folder-not-writable`. The metadata page shows them, and its form stays as it is. For `lob-folder-exists` it asks whether to replace the folder and sends the same request again with `replaceLobFolder: true` (D7).
 
 One run exists at a time. An ended run stays readable until the next one starts or the agent exits. It is kept in memory only.
 
@@ -80,11 +84,15 @@ The run page also sends `GET /{runId}`, because an `EventSource` cannot tell a 4
 - A cancel is checked for the last time before the rename (D4). After that, the run ends as `done`.
 
 ### D4 The target file
-The archive is written to `<target>.part` next to the target. When it is closed, it is opened once read-only as a check and renamed to the target, atomically where the file system allows it. This is what "Save as" does. The file chooser has already asked whether to replace an existing file. After a cancel or a failure the part file is deleted and an existing target has not been touched.
+The archive is written to `<target>.part` next to the target. When it is closed, it is opened once read-only as a check and renamed to the target, atomically where the file system allows it. This is what "Save as" does. The file chooser has already asked whether to replace an existing file. After a cancel or a failure the part file is deleted and an existing target has not been touched. The folder for large objects is written and replaced the same way (D7).
+
+**A complete archive is never thrown away because the old one is in use.** Windows cannot replace a file, or rename a folder, that another program has open, and after hours of archiving this is noticed only at the end. If the existing target or its folder cannot be replaced, the run undoes the renames it has made and saves the new archive under the next free name, `mydb_2.siard` with `mydb_2_lobs`, for which neither a file nor a folder exists. The path in the archive is changed to match. The run is `done`, and the result says why the name differs. This also holds for "Save metadata only". If the free name cannot be written either, the run fails with `target-not-writable`.
 
 A part file left by a crash is replaced by the next run with the same target, as in "Save as".
 
-Alternative: write directly to the target and delete it on failure, like the export. Rejected: the export never replaces files, but here the user may have agreed to replace an older archive, which would be lost.
+Alternatives for a target in use: asking the user to rename the files by hand, which goes wrong easily because the archive names its folder; testing the rename at the start, which does not help if the file is opened later.
+
+Alternative to the part file: write directly to the target and delete it on failure, like the export. Rejected: the export never replaces files, but here the user may have agreed to replace an older archive, which would be lost.
 
 A target that is open in SIARD Suite is refused with 409, because Windows cannot replace an open file. The registry gets a method that answers this; its existing check for "Save as" uses the same code.
 
@@ -107,13 +115,53 @@ As in the desktop, the run reads the structure again instead of reusing the prev
 - A `DATALINK` value is read through its URL by `siard-cmd`, as in the desktop and the CLI. This is content the user's own database refers to and part of what is archived. **Decision:** unchanged here; the rule not to open what an archive refers to concerns reading archives.
 
 ### D7 Large objects in a separate folder
-- The agent turns the chosen path into a `file:` URI. The desktop's way lowercases it and fails for spaces (design D7 of `add-archive-metadata-step`).
-- Each top-level large-object column (the desktop's types: BLOB, CLOB, NCLOB, BINARY, VARBINARY) gets the subfolder `<schema>/<table>/<column>/`. The names are made valid and unique with the export's `ExportNames`, which becomes public. They keep upper and lower case, unlike in the desktop.
-- **No overwrite:** siard-api names the files `record0.bin`, `record1.bin` and so on for every archive, so existing files may belong to another archive. If any of these subfolders exists already, the run does not start. `POST` checks this with the preview's structure, so the user learns it at once. The run checks again after it has read the structure, because views as tables add columns, and then fails with `lob-folder-exists`. No record has been read at that point. The message names the first subfolder found and says that there may be more.
-- **Clean-up:** the run creates the column folders itself, so everything in them is its own. After a cancel or a failure it deletes them, and the schema and table folders it created. After success it removes those that stayed empty.
-- "Save metadata only" ignores the folder and the views option and writes no folder into the file, as the page says.
+Every run creates its own folder, named after the archive file without `.siard`:
+```
+Archive file:             /data/mydb.siard
 
-Alternatives: asking and then overwriting could damage another archive and cannot be undone by a cancel; adding "(1)" to a name mixes two archives in one folder and needs another naming scheme in siard-api.
+Next to the archive file: /data/mydb_lobs/library/book/cover/record0.bin
+Another folder chosen:    /mnt/share/lobs/mydb_lobs/library/book/cover/record0.bin
+```
+- **In another folder too:** several archives can then use the same folder on a network drive without mixing their files, and replacing concerns only this archive's folder, never the one the user chose.
+- **What the archive stores:** `../mydb_lobs/` for the folder next to it, which siard-api resolves against the archive's folder, so both can be moved together. For another folder it is the absolute `file:` URI. Both are encoded, so spaces and upper and lower case are kept. The desktop's way lowercases the path and fails for spaces.
+- **Subfolders:** each top-level large-object column (the desktop's types: BLOB, CLOB, NCLOB, BINARY, VARBINARY) gets `<schema>/<table>/<column>/`. The names are made valid and unique with the export's `ExportNames`, which becomes public.
+- **No large objects:** without such a column no folder is created and nothing is asked. siard-api keeps small values in the table's file, so a folder can also stay empty; it is then deleted at the end, and the result names none.
+
+**Replacing an existing folder.** siard-api names the files `record0.bin`, `record1.bin` and so on for every archive and overwrites existing ones, so the run never writes into an existing folder.
+
+1. `POST` answers 409 `lob-folder-exists` with the path, if the preview's structure has a large-object column (with "Archive views as tables" also in a view) and the folder exists.
+2. The metadata page asks:
+```
++------------------------------------------------------+
+| Replace the folder for large objects?                |
+|                                                      |
+| /data/mydb_lobs already exists. When the archiving   |
+| is done, this folder and everything in it will be    |
+| deleted and replaced.                                |
+|                                                      |
+|                              [Cancel]  [Replace]     |
++------------------------------------------------------+
+```
+3. After Replace, the run starts. The old folder stays as it is until the new archive is complete.
+
+**Writing and replacing.** As with the archive file (D4), the run writes to a part folder:
+```
+During the run:   mydb.siard         mydb_lobs/         old, untouched
+                  mydb.siard.part    mydb_lobs.part/    new, incomplete
+
+At the very end:  mydb_lobs/       -> mydb_lobs.old/    or the next free name
+                  mydb_lobs.part/  -> mydb_lobs/
+                  mydb.siard.part  -> mydb.siard
+                  delete mydb_lobs.old/                 without following links
+```
+- siard-api writes to the folder the archive names. So this is the part folder until the last record is written; the final path is set before the archive is closed. The file on disk only ever contains the final path, because siard-api writes this information when it closes the archive.
+- After a cancel or a failure, only the part file and the part folder are deleted. Those left by a crash are replaced by the next run.
+- If a rename fails, the free name of D4 is used. The same happens if `mydb_lobs` exists at the end without the user having been asked, because it appeared or the structure changed after the start: nothing is replaced without consent.
+- If something that is not a folder has the name, the start is refused with `lob-folder-not-writable`; it is never replaced.
+
+"Save metadata only" ignores the folder and the views option, asks nothing and writes no folder into the file, as the page says.
+
+Alternatives: refusing an existing folder would stop everyone who archives the same database again. A numbered folder (`mydb_lobs_2`) would leave unused folders behind. Deleting the old folder before the run would lose it after a cancel. Renaming it before the run would leave the old archive without its large objects during the run and after a crash.
 
 ### D8 One run at a time in the frontend
 ```
@@ -151,6 +199,20 @@ When the run ends, the pages return to normal by the event.
  Storage location
  /data/mydb.siard
  [Show in file browser]
+ Folder for large objects
+ /data/mydb_lobs
+ (i) If you move the archive, move
+     this folder with it. Do not
+     rename the folder.
+
+ done, but the old archive was in use
+ (ok) Archive successful
+ 12 345 records archived
+ (i) mydb.siard or its folder for large objects could not be
+     replaced, for example because another program is using it.
+     The new archive was saved under a different name.
+ Storage location
+ /data/mydb_2.siard
 
           [Open archive]  [[Home]]   [Back to metadata] [Open archive] [[Home]]
 
@@ -159,6 +221,8 @@ When the run ends, the pages return to normal by the event.
 - The actions of an ended run are grouped on the right, with the main action last, as in the other steps. So Home and "Back to metadata" change places after a failure.
 - As in the desktop, Home is the main action of the result. After a failure it is "Back to metadata". The desktop offers only Home there.
 - "Open archive" opens the written file like Open on the start page and goes to `/archives/{id}`. The desktop calls it "View archive"; the web app's word for this is "Open".
+- The folder for large objects is shown only if the run stored any there. Its hint is the metadata page's: for a folder next to the archive file that both have to be moved together, for another folder that the archive stores its exact path.
+- The page shows the note about the different name if `path` differs from `requestedPath` (D1), and takes the name of the old file, `mydb.siard`, from `requestedPath`.
 - The list of tables scrolls inside a limited height, so the path and the buttons stay in view.
 - Cancel asks with the wizard's dialog and texts. Confirming sends `DELETE`; until the run has ended, the page says "Cancelling…" and Cancel is disabled. Then it goes to the metadata page. If the run ends while the dialog is open, the dialog closes and the result is shown.
 - **Refilling the draft:** when the page returns to the metadata page, it sets the wizard's draft from the run's `metadata` and options. The draft in React does not survive leaving the wizard, so without this the form would be empty. After a successful full run the draft is cleared.
@@ -204,7 +268,7 @@ Driver messages can repeat connection properties, so neither the API nor the log
 | `access-denied` | SQLState 42501 or the vendors' codes for a missing permission |
 | `disk-full` | an I/O error, and the target's or the temporary folder's disk is nearly full |
 | `target-not-writable` | the part file cannot be created, written or renamed |
-| `lob-folder-exists` | D7 |
+| `lob-folder-not-writable` | the folder for large objects cannot be created or written |
 | `other` | anything else |
 
 The page names the reason and the table. For `other` it refers to the log file, which has the exception's class, SQLState and table.
@@ -214,22 +278,26 @@ The page names the reason and the table. For `other` it refers to the log file, 
 | Existing assertion | Replacement |
 |---|---|
 | `ArchiveMetadataView.test.tsx` "%s asks for the target file": after choosing, the form stays and only `GET` requests were sent | the same test up to the chooser's suggested name; then "Archive database starts a run" and "Save metadata only starts a run": one `POST` with the draft, and the route is the run page. That the form keeps its values is asserted in "The agent refuses the start" |
+| `ArchiveMetadataView.test.tsx` `expectFolder()`, used by "Chosen folder is shown with its path" and others: the hint for another folder, word by word | the same check with the new hint, which adds that a folder for this archive is created there |
 | `archiveSteps.test.ts` "declares implemented steps in workflow order": four steps | the same test with "Archiving" as the fifth step |
 | `ArchiveWizardLayout.test.tsx` step titles in each language and without a session: four titles | the same tests with the fifth title |
 
 `archiveSteps.test.ts` "resolves %s to step %i", `EventStreamTest` and the 360 px tests in `e2e/archive-wizard.spec.ts` are extended and keep their cases. "Entered values are not sent" stays valid: it does not activate an action.
 
 ### Deviations from the desktop
-To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names the table; cancel and failure leave no file; existing large-object folders are not overwritten, and folder names keep their case; leaving does not cancel, with the header indicator; "Save metadata only" shows a result; failure offers "Back to metadata"; "Open archive" instead of "View archive"; one run at a time; the connection is closed after success.
+To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names the table; cancel and failure leave no file; large objects go into a folder named after the archive file, and an existing one is replaced only after a confirmation (the desktop writes directly into the folder the user typed and overwrites existing files without asking); folder names keep their case; leaving does not cancel, with the header indicator; "Save metadata only" shows a result; failure offers "Back to metadata"; "Open archive" instead of "View archive"; one run at a time; the connection is closed after success.
 
 ## Risks / Trade-offs
 
 - [A long transaction on a busy database] → same as in the desktop; it ends with the run.
 - [The connection breaks during a run of hours] → the run fails with a clear reason and starts from the beginning on the next try. Continuing is out of scope.
 - [The disk needs room for the old and the new file while an archive is replaced] → accepted; the old file stays safe until the new one is complete.
-- [The agent is killed or the computer crashes] → the part file and the large-object folders stay. The name `.part` shows that it is incomplete. The next run replaces the part file. If it uses the same folder for large objects, its start is refused once, without a question per file; the user chooses another folder or deletes the leftovers.
+- [The agent is killed or the computer crashes] → the part file and the part folder stay. The name `.part` shows that they are incomplete. An archive that was to be replaced and its folder are unchanged. The next run with the same target replaces the leftovers. Only a crash during the renames at the end, which take a moment, can leave the old folder as `mydb_lobs.old`.
 - [A driver does not end a running query when its connection is closed] → the preview already cancels this way; tested here with PostgreSQL only. With another driver the cancel would take until the query ends.
 - [The browser crashes or closes the only window without asking] → the run is cancelled after the grace period. Accepted: closing the desktop also ends archiving.
-- [Another program writes into a new column folder during the run] → its files are deleted with a cancelled run. The folder did not exist before, so this is unlikely.
+- [Another program writes into the new folder during the run] → its files are deleted with a cancelled run. The run has just created the folder, so this is unlikely.
+- [A replaced folder contains files that are not large objects] → they are deleted with it. The question names the folder and says that everything in it is deleted.
+- [The old folder was renamed but cannot be deleted, because another program has just opened a file in it] → it stays as `mydb_lobs.old`, and the log names the path. The run's result does not change.
+- [siard-api takes the place to write to from the path stored in the archive] → the path is changed before closing, and again for a free name. The code allows this; task 2.5a confirms it with a test first.
 - [Changes in `siard-cmd` and `siard-api` reach the desktop and the CLI] → they only close and delete more on failure; the database integration tests cover the normal path.
 - [Every window asks before closing while a run is running] → accepted; the text comes from the browser and cannot explain more.

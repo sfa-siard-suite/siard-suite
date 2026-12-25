@@ -163,7 +163,7 @@ const field = (label: string) =>
   screen.getByRole("textbox", { name: new RegExp(`^${label}`) });
 
 const lobFolder = () =>
-  screen.getByRole("checkbox", { name: texts.lobsInFolder });
+  screen.getByRole("checkbox", { name: texts.storeLobsExternally });
 
 /** Without a folder the box is unchecked and the help text says where large objects go. */
 function expectNoFolder() {
@@ -184,7 +184,7 @@ function expectNoFolder() {
 function expectNextToArchive() {
   expect(lobFolder()).toBeChecked();
   expect(lobFolder()).toHaveAccessibleDescription(
-    "The folder will be created next to the archive file. If you move the archive, move this folder with it.",
+    "The folder will be created next to the archive file. If you move the archive, move this folder with it. Do not rename the folder.",
   );
   expect(button(texts.chooseOtherFolder)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: texts.changeFolder })).toBeNull();
@@ -428,12 +428,12 @@ describe("Archiving options", () => {
     }
     expect(
       within(options).getByRole("checkbox", {
-        name: archiveMetadata.lobsInFolder,
+        name: archiveMetadata.storeLobsExternally,
       }),
     ).toHaveAccessibleDescription(archiveMetadata.lobFolderHint);
     fireEvent.click(
       within(options).getByRole("checkbox", {
-        name: archiveMetadata.lobsInFolder,
+        name: archiveMetadata.storeLobsExternally,
       }),
     );
     expect(options).toHaveTextContent(archiveMetadata.lobFolderNextToArchive);

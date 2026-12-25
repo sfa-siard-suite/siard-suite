@@ -81,7 +81,7 @@ A run of kind `metadata` SHALL write the preview's structure with the entered me
 
 ### Requirement: The target file is complete or untouched
 
-The target path SHALL only ever hold a complete archive or what was there before the run. After a run that failed or was cancelled, no file or folder the run created SHALL be left, neither next to the target, in the folder for large objects, nor in the temporary folder.
+The target path SHALL only ever hold a complete archive or what was there before the run. After a run that failed or was cancelled, no file or folder the run created SHALL be left, neither next to the target, in another folder chosen for large objects, nor in the temporary folder.
 
 #### Scenario: Existing file is replaced at the end
 - **GIVEN** an existing file `old.siard` as the target of a full run
@@ -104,51 +104,104 @@ The target path SHALL only ever hold a complete archive or what was there before
 - **WHEN** a run is posted without a valid session, with an existing file as the target
 - **THEN** the answer is 401, that file's bytes are unchanged and no `.part` file exists
 
-### Requirement: Large objects in the chosen folder
+### Requirement: A complete archive is kept when the old one cannot be replaced
 
-With a folder for large objects, a full run SHALL write the large objects of each column that holds them to `<schema>/<table>/<column>/` below that folder, with names valid on Windows, macOS and Linux, and SHALL name the folder in the archive as a `file:` URI. The folder's path SHALL be used exactly as chosen, including spaces and upper and lower case.
+If the existing target or its folder for large objects cannot be replaced once the new archive is complete, the run SHALL leave both unchanged and save the new archive, with its folder, under the next free name: the target's name followed by `_2`, `_3` and so on. Its state SHALL be `done`, and it SHALL name the path it wrote and the one that was chosen.
 
-#### Scenario: Large objects are written to the folder
-- **GIVEN** the empty folder `Large Objects` and a table `customer` whose column `photo` holds one object of 10,000 bytes
-- **WHEN** a full run with that folder is done
-- **THEN** `Large Objects/public/customer/photo/` holds one file with the same 10,000 bytes
-- **AND** the archive names the folder as a `file:` URI that resolves to it
+#### Scenario: Old archive is in use
+- **GIVEN** a full run that replaces `/data/mydb.siard` and `/data/mydb_lobs`, and a file system that refuses to replace `mydb.siard`
+- **WHEN** the run ends
+- **THEN** its state is `done` with the path `/data/mydb_2.siard`, and a large object can be read from that archive through `/data/mydb_2_lobs`
+- **AND** `/data/mydb.siard` and `/data/mydb_lobs` have unchanged bytes, and no `.part` or `.old` is left
+
+#### Scenario: Old folder is in use
+- **GIVEN** the same run, and a file system that refuses to rename `mydb_lobs`
+- **WHEN** the run ends
+- **THEN** the new archive is `/data/mydb_2.siard` with `/data/mydb_2_lobs`, and the old file and folder are unchanged
+
+#### Scenario: Free name is taken
+- **GIVEN** the same run, and an existing folder `/data/mydb_2_lobs`
+- **WHEN** the run ends
+- **THEN** the new archive is `/data/mydb_3.siard` with `/data/mydb_3_lobs`, and `mydb_2_lobs` is unchanged
+
+#### Scenario: Different name is not disclosed without a session
+- **GIVEN** a run that was saved as `/data/mydb_2.siard`
+- **WHEN** it is requested without a valid session
+- **THEN** the answer is 401 and contains no path
+
+### Requirement: Large objects in a folder of their own
+
+With a separate folder for large objects, a full run SHALL create a folder named after the target file, with `_lobs` instead of `.siard`, next to the target or in another chosen folder, and write each column's large objects to `<schema>/<table>/<column>/` below it, with names valid on Windows, macOS and Linux. The archive SHALL name a folder next to it by a relative path, another one by its `file:` URI. Without large objects no folder SHALL be left.
+
+#### Scenario: Folder next to the archive file
+- **GIVEN** a table `customer` whose column `photo` holds one object of 10,000 bytes
+- **WHEN** a full run with a separate folder and the target `/data/My Archive.siard` is done
+- **THEN** `/data/My Archive_lobs/public/customer/photo/` holds one file with the same 10,000 bytes, and the archive names the folder `../My%20Archive_lobs/`
+- **WHEN** both are moved to another folder and the archive is opened there
+- **THEN** the large object can be read from it
+
+#### Scenario: Another folder
+- **GIVEN** the chosen folder `Large Objects` that holds `notes.txt`, and the same table
+- **WHEN** a full run with the target `/data/mydb.siard` is done
+- **THEN** `Large Objects/mydb_lobs/public/customer/photo/` holds the object, the archive names `Large Objects/mydb_lobs/` as a `file:` URI that resolves to it, and `notes.txt` is unchanged
+
+#### Scenario: No large objects
+- **GIVEN** a database without a large-object column
+- **WHEN** a full run with a separate folder is done
+- **THEN** no folder with `_lobs` in its name exists and the run names none
 
 #### Scenario: Names not allowed in file names
 - **GIVEN** a table named `a/b:c` with a large-object column
-- **WHEN** a full run with a folder for large objects is done
-- **THEN** the table's subfolder is `a_b_c`, and nothing is written outside the chosen folder
+- **WHEN** a full run with a separate folder is done
+- **THEN** the table's subfolder is `a_b_c`, and nothing is written outside the folder named after the target
 
-#### Scenario: Folder missing or read-only
-- **WHEN** a full run is posted with a folder for large objects that does not exist or may not be written
+#### Scenario: Chosen folder missing or read-only
+- **WHEN** a full run is posted with another folder that does not exist or may not be written
 - **THEN** the answer is 422 with the type `urn:siard-suite:lob-folder-not-writable` and no file is written
 
 #### Scenario: Large objects without a session
-- **WHEN** a full run with a folder for large objects is posted without a valid session
+- **WHEN** a full run with another folder is posted without a valid session
 - **THEN** the answer is 401 and the folder is unchanged
 
-### Requirement: Existing large objects are never overwritten
+### Requirement: An existing folder for large objects is replaced only when confirmed
 
-If a subfolder the run would write to exists already in the folder for large objects, no record SHALL be archived and nothing in the folder SHALL change. The start SHALL be refused with 409 and the type `urn:siard-suite:lob-folder-exists`, naming the subfolder. If only the run itself finds it, the run SHALL fail with the problem `lob-folder-exists`.
+If the folder for the run's large objects exists already, the start SHALL be refused with 409 and the type `urn:siard-suite:lob-folder-exists`, naming the folder, unless the request allows replacing it. The folder SHALL stay unchanged until the new archive is complete, and after a cancel or a failure. Nothing outside it SHALL change. A folder that appears after the start SHALL NOT be replaced; the new archive SHALL then get a free name.
 
-#### Scenario: Subfolder exists
-- **GIVEN** a folder that holds `public/customer/photo/record0.bin`
-- **WHEN** a full run with that folder is posted
-- **THEN** the answer is 409 with the type `urn:siard-suite:lob-folder-exists` naming `public/customer/photo`, and the file is unchanged
+#### Scenario: Folder exists
+- **GIVEN** `/data/mydb_lobs/public/customer/photo/record0.bin`
+- **WHEN** a full run with a separate folder and the target `/data/mydb.siard` is posted
+- **THEN** the answer is 409 with the type `urn:siard-suite:lob-folder-exists` naming `/data/mydb_lobs`, and the file is unchanged
 
-#### Scenario: Subfolder of a view
-- **GIVEN** a folder that holds `public/customer_view/photo/`, and "Archive views as tables" checked
-- **WHEN** a full run with that folder is started
-- **THEN** its state becomes `failed` with the problem `lob-folder-exists` before a record is read, and the folder is unchanged
+#### Scenario: Folder is replaced
+- **GIVEN** `/data/mydb_lobs` with the file `old.bin`
+- **WHEN** the same run is posted with the permission to replace the folder, and ends as `done`
+- **THEN** while the run is running, `old.bin` is unchanged in `/data/mydb_lobs`
+- **AND** once it is done, `/data/mydb_lobs` holds only the new archive's large objects, the archive names the folder `../mydb_lobs/`, and `/data` holds no other folder of the run
 
-#### Scenario: Other content in the folder
-- **GIVEN** a folder that holds `notes.txt` and `public/orders/scan/`
-- **WHEN** a full run whose only large-object column is `public.customer.photo` is cancelled
-- **THEN** the folder holds only `notes.txt` and `public/orders/scan/`
+#### Scenario: Cancelled replacement
+- **GIVEN** `/data/mydb_lobs` with the file `old.bin`, and a running run that replaces the folder
+- **WHEN** the run is cancelled, or fails, and has ended
+- **THEN** `/data/mydb_lobs` holds only `old.bin` with unchanged bytes
+
+#### Scenario: Folder appears after the start
+- **GIVEN** a running full run that was started while `/data/mydb_lobs` did not exist
+- **WHEN** another program creates `/data/mydb_lobs` with the file `other.bin`
+- **THEN** the run ends as `done` with the path `/data/mydb_2.siard`, and `other.bin` is unchanged
+
+#### Scenario: Other content in the chosen folder
+- **GIVEN** the chosen folder with `notes.txt` and `other_lobs/`
+- **WHEN** a full run into it is cancelled
+- **THEN** the folder holds only `notes.txt` and `other_lobs/`, both unchanged
+
+#### Scenario: A file has the folder's name
+- **GIVEN** a file `/data/mydb_lobs`
+- **WHEN** the run is posted with the permission to replace the folder
+- **THEN** the answer is 422 with the type `urn:siard-suite:lob-folder-not-writable` and the file is unchanged
 
 #### Scenario: Existing folder without a session
-- **WHEN** a full run with a folder that holds `public/customer/photo/` is posted without a valid session
-- **THEN** the answer is 401 and does not name the subfolder
+- **GIVEN** `/data/mydb_lobs`
+- **WHEN** the run is posted without a valid session
+- **THEN** the answer is 401 and does not name the folder
 
 ### Requirement: Run state for every window
 
@@ -271,7 +324,7 @@ While a run is running, the agent SHALL refuse another run with 409 and the type
 
 ### Requirement: Failures name their cause
 
-A failed run SHALL carry one problem: `connection-lost`, `access-denied` when the database refuses to read, `disk-full`, `target-not-writable`, `lob-folder-exists` or `other`, and the table that was being read, if any. No event, answer or log entry SHALL contain the password or the text of a database driver's message.
+A failed run SHALL carry one problem: `connection-lost`, `access-denied` when the database refuses to read, `disk-full`, `target-not-writable`, `lob-folder-not-writable` or `other`, and the table that was being read, if any. No event, answer or log entry SHALL contain the password or the text of a database driver's message.
 
 #### Scenario: Connection lost
 - **GIVEN** a full run that reads table `orders`
@@ -366,12 +419,28 @@ Cancel SHALL open a confirmation dialog. Confirming SHALL send `DELETE` for the 
 
 ### Requirement: Result of a run
 
-Once a run is done, its page SHALL show the file's absolute path with "Show in file browser", and the actions "Open archive" and, as the main one, "Home". A full run SHALL also show the number of records in total and for each table, formatted in the interface language. A run of kind `metadata` SHALL say that the metadata was saved, show no counts and also offer "Back to metadata".
+Once a run is done, its page SHALL show the file's absolute path with "Show in file browser", and the actions "Open archive" and, as the main one, "Home". A full run SHALL also show the number of records in total and for each table, formatted in the interface language, and the folder with the large objects, if there is one. A run of kind `metadata` SHALL say that the metadata was saved, show no counts and also offer "Back to metadata".
 
 #### Scenario: Result of a full run
 - **GIVEN** a done run of `customer` with 1,200 and `orders` with 11,145 records into `/data/mydb.siard`
 - **WHEN** its page is shown in German
 - **THEN** it shows the total 12345 and both counts with the thousands separator of that language, and `/data/mydb.siard`
+
+#### Scenario: Folder for large objects in the result
+- **GIVEN** a done full run into `/data/mydb.siard` that stored large objects in `/data/mydb_lobs`
+- **WHEN** its page is shown in English
+- **THEN** it shows `/data/mydb_lobs` and "If you move the archive, move this folder with it. Do not rename the folder."
+- **AND** for a run that stored them in `/mnt/share/lobs/mydb_lobs`, it shows that path and says that the archive no longer finds the large objects if the folder is moved or renamed
+
+#### Scenario: Saved under a different name
+- **GIVEN** a done run for `/data/mydb.siard` that was saved as `/data/mydb_2.siard`
+- **WHEN** its page is shown in each of de, fr, it and en
+- **THEN** it shows `/data/mydb_2.siard` and says that `mydb.siard` or its folder for large objects could not be replaced and that the new archive was saved under a different name
+
+#### Scenario: Result without large objects
+- **GIVEN** a done full run with a separate folder for large objects, of a database without a large-object column
+- **WHEN** its page is shown
+- **THEN** it names no folder for large objects
 
 #### Scenario: Show in file browser
 - **GIVEN** the result page
