@@ -503,6 +503,15 @@ for (const [locale, messages] of Object.entries({ de, fr, it, en })) {
     await onMetadataPage(browser, { width: WIDTH, locale }, async (page) => {
       const stepper = page.getByTestId("archive-stepper");
       await expect(stepper).toContainText(messages.archiveWizard.metadata);
+      // with the texts and the button of a separate folder for large objects
+      await page
+        .getByRole("checkbox", { name: messages.archiveMetadata.lobsInFolder })
+        .check();
+      const otherFolder = page.getByRole("button", {
+        name: messages.archiveMetadata.chooseOtherFolder,
+      });
+      await otherFolder.scrollIntoViewIfNeeded();
+      await expect(otherFolder).toBeInViewport({ ratio: 1 });
 
       // one column: the frames share a left edge, each below the one before
       const boxes = await page
@@ -574,6 +583,19 @@ test("metadata page columns and field backgrounds at 1600px", async ({
     ]) {
       await expect(frame(label), label).toHaveCSS("background-color", white);
     }
+
+    // the button is on the line of the text it belongs to
+    await page.getByRole("checkbox", { name: texts.lobsInFolder }).check();
+    const place = (await page
+      .getByText(texts.lobFolderNextToArchive)
+      .boundingBox())!;
+    const choose = (await page
+      .getByRole("button", { name: texts.chooseOtherFolder })
+      .boundingBox())!;
+    expect(choose.x).toBeGreaterThan(place.x + place.width);
+    expect(
+      Math.abs(choose.y + choose.height / 2 - (place.y + place.height / 2)),
+    ).toBeLessThanOrEqual(1);
 
     const dataOwner = page.getByRole("textbox", { name: texts.dataOwner });
     await dataOwner.focus();

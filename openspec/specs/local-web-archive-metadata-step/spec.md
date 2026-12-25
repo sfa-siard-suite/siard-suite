@@ -91,7 +91,7 @@ The group "Archiving options" SHALL always show a line right below its title, in
 #### Scenario: Line shown
 - **GIVEN** a ready preview
 - **WHEN** its metadata page is shown, with "Archive views as tables" checked and not checked
-- **THEN** the group shows, right below its title, the line "Only apply to Archive database, not to Save metadata only."
+- **THEN** the group shows, right below its title, the line "These options only apply to Archive database, not to Save metadata only."
 
 #### Scenario: Line follows the interface language
 - **GIVEN** the metadata page in each of de, fr, it and en
@@ -105,36 +105,49 @@ The group "Archiving options" SHALL always show a line right below its title, in
 
 ### Requirement: Folder for large objects
 
-"Archiving options" SHALL have the checkbox "Store large objects in a separate folder", checked only while a folder is chosen. Checking it SHALL open the file chooser; the page SHALL then show the folder's absolute path exactly as chosen, with a button Change that opens the chooser again. Unchecking it SHALL forget the folder. While it is unchecked, a help text SHALL say that large objects are stored in the archive file. Choosing SHALL NOT change anything in the folder.
+"Archiving options" SHALL have the checkbox "Store large objects in a separate folder". Unchecked, a help text SHALL say that they are stored in the archive file. Checking it SHALL choose a folder next to the archive file without opening the file chooser. "Choose another folder" SHALL open it; the page SHALL then show the absolute path exactly as chosen, with Change and "Next to the archive file". Unchecking SHALL forget the folder. Nothing in a folder SHALL change.
 
 #### Scenario: Help text says where large objects go
 - **GIVEN** the metadata page in each of de, fr, it and en
-- **WHEN** no folder is chosen
+- **WHEN** the checkbox is unchecked
 - **THEN** the help text is shown below the checkbox, in English "Otherwise they are stored in the archive file.", and no raw translation key is displayed
 
-#### Scenario: Choose a folder
-- **GIVEN** the metadata page and an existing folder `/data/Large Objects`
-- **WHEN** the user checks "Store large objects in a separate folder", opens that folder in the file chooser and confirms
-- **THEN** the checkbox is checked and the page shows `/data/Large Objects` with Change next to it
+#### Scenario: Folder next to the archive file
+- **GIVEN** the metadata page with the checkbox unchecked
+- **WHEN** the user checks "Store large objects in a separate folder"
+- **THEN** the checkbox is checked, no file chooser opens and no request is sent
+- **AND** the page shows "The folder will be created next to the archive file." with "Choose another folder", and the hint "If you move the archive, move this folder with it."
+
+#### Scenario: Chosen folder is shown with its path
+- **GIVEN** the checked checkbox and an existing folder `/data/Large Objects`
+- **WHEN** the user activates "Choose another folder", opens that folder in the file chooser and confirms
+- **THEN** the page shows `/data/Large Objects` with Change and "Next to the archive file", and the hint that the archive stores this exact path and no longer finds the large objects if the folder is moved or renamed
 - **AND** the folder's contents are unchanged
 
+#### Scenario: Back to the folder next to the archive file
+- **GIVEN** `/data/Large Objects` is chosen
+- **WHEN** the user activates "Next to the archive file"
+- **THEN** the checkbox stays checked and the page shows "The folder will be created next to the archive file." and no longer the path
+
 #### Scenario: Cancelled folder choice
-- **GIVEN** the metadata page without a chosen folder
-- **WHEN** the user checks the checkbox and cancels the file chooser
-- **THEN** the checkbox stays unchecked
+- **GIVEN** the checked checkbox without a chosen folder
+- **WHEN** the user activates "Choose another folder" and cancels the file chooser
+- **THEN** the checkbox stays checked and the page still says that the folder will be created next to the archive file
 - **GIVEN** `/data/Large Objects` is chosen
 - **WHEN** the user activates Change and cancels the file chooser
 - **THEN** the page still shows `/data/Large Objects`
 
-#### Scenario: Clear the folder
+#### Scenario: Unchecking forgets the chosen folder
 - **GIVEN** the metadata page with a chosen folder
 - **WHEN** the user unchecks the checkbox
-- **THEN** the page shows neither the path nor Change, but the help text
+- **THEN** the page shows neither the path nor a button for the folder, but the help text
 - **AND** whether "Archive database" and "Save metadata only" are enabled has not changed
+- **WHEN** the user checks the checkbox again
+- **THEN** the page says that the folder will be created next to the archive file
 
 #### Scenario: Folder chooser without a session
 - **GIVEN** the metadata page and an agent that answers the file requests with 401
-- **WHEN** the user checks "Store large objects in a separate folder"
+- **WHEN** the user checks the checkbox and activates "Choose another folder"
 - **THEN** the file chooser shows the localized missing-session message and lists no folder
 
 ### Requirement: Choose the target file
@@ -201,6 +214,11 @@ When the preview or its archive is answered 404 on the metadata page, the page S
 - **WHEN** the first window regains focus and its archive request is answered 404
 - **THEN** the page says that the connection to the database was closed and lists the data owner with `City archive` and the folder with `/data/Large Objects`, and no field left unchanged
 - **AND** "Archive database" and "Save metadata only" are not shown and no further archive request follows
+
+#### Scenario: Folder next to the archive file is listed
+- **GIVEN** the metadata page on which the user has only checked "Store large objects in a separate folder"
+- **WHEN** its archive request is answered 404
+- **THEN** the page lists the folder for large objects with "Next to the archive file"
 
 #### Scenario: Nothing entered
 - **GIVEN** the metadata page on which the user has changed nothing

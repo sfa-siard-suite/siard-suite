@@ -7,7 +7,8 @@ export type MetadataValues = {
   dataOriginTimespan: string;
   archiver: string;
   archiverContact: string;
-  lobFolder: string;
+  /** Where large objects go: a chosen folder, or null for one next to the archive file. */
+  lobFolder: string | null;
   viewsAsTables: boolean;
 };
 

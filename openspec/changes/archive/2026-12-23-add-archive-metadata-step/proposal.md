@@ -11,7 +11,7 @@ The local web app's archive wizard ends at the preview: the user can look at the
   - **About the database**: database name (read-only), description, data owner (mandatory), time of origin (mandatory)
   - **Contact for questions**: name, contact details
   - **Archiving options**: folder for large objects, "Archive views as tables"
-- The folder for large objects is chosen with the app's file chooser. In the desktop it is a text field under "Who has archived?".
+- Large objects can go into a separate folder. By default it is created next to the archive file; another one is chosen with the app's file chooser. In the desktop it is a text field under "Who has archived?".
 - The step has two actions, as in the desktop: **Archive database** (primary; desktop: "Next") and **Save metadata only** (outlined). While a mandatory field is empty both are disabled with the tooltip "Fill in all mandatory fields.", as in metadata editing.
 - A line under "Archiving options" says that they only apply to Archive database.
 - Both actions ask for the target file, suggesting the database name. **For now the step ends there**: nothing is written, nothing is started and no message is shown.

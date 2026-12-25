@@ -22,7 +22,14 @@ export default function LostMetadataDraft({ draft }: { draft: MetadataDraft }) {
     const value = draft[key];
     return value === undefined
       ? []
-      : [{ key: key as string, label: t(`archiveMetadata.${key}`), value }];
+      : [
+          {
+            key: key as string,
+            label: t(`archiveMetadata.${key}`),
+            // only the folder can be null: next to the archive file
+            value: value ?? t("archiveMetadata.nextToArchive"),
+          },
+        ];
   });
   if (draft.viewsAsTables) {
     values.push({

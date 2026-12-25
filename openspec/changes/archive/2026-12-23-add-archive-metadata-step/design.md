@@ -74,10 +74,10 @@ A step can register an optional secondary action, shown as an outlined button to
  Time of origin *
 
  Archiving options
- Only apply to Archive database, not to Save metadata only.
+ These options only apply to Archive database, not to Save metadata only.
  [ ] Store large objects in a separate folder
      Otherwise they are stored in the archive file.
-     (checked: /data/lobs [Change])
+     (checked: see D7)
  [ ] Archive views as tables
 
  [Back]  [Cancel]   [Save metadata only]  [Archive database]
@@ -95,11 +95,31 @@ Archive database is the contained button because it is the step's main action. "
 The action bar is as wide as the step's content, and all its buttons have the archive page's style: Back and Cancel outlined, all in the desktop's button size. On the forms it lines up with the fields. On a ready preview, the structure and the action bar are one white card with a grey line between them, as on the archive page; the card fits the window and scrolls inside, so the buttons stay in view. Rejected: the form width on every step, because the buttons then stood below the wide card without lining up with anything.
 
 ### D7 Folder for large objects
-A checkbox, like "Archive views as tables" below it. Checking it opens the file chooser in folder mode, whose path field also accepts a pasted path; it is checked only once a folder is chosen, so cancelling leaves it unchecked. The path then appears below with Change. Unchecking forgets the folder, so it has to be chosen again. The list of entered values (D10) keeps the name "Folder for large objects".
+A checkbox, like "Archive views as tables" below it. It has three states:
+```
+[ ] Store large objects in a separate folder
+    Otherwise they are stored in the archive file.
 
-Tried and rejected by the user: a read-only text field, because one can click into it but not type; and a label, button and path on one line, which looked cluttered. Letting the user type the path was rejected too: it needs checks and error messages that the chooser already has.
+[x] Store large objects in a separate folder
+    The folder will be created next to the archive file.  [Choose another folder]
+    (i) If you move the archive, move this folder with it.
 
-The page keeps the absolute path exactly as the agent returned it.
+[x] Store large objects in a separate folder
+    /mnt/share/lobs  [Change]  [Next to the archive file]
+    (i) The archive stores this exact path. If you move or rename the folder,
+        the archive no longer finds the large objects.
+```
+- **Next to the archive file is the default** (review feedback): choosing one folder for the large objects and then another for the archive is confusing and usually not wanted. Another folder is for an external or a network drive. Its chooser is the file chooser in folder mode, whose path field also accepts a pasted path; cancelling it changes nothing.
+- **Hints:** the archive can refer to a folder next to it relatively (`../<name>/`), so both can be moved, but only together. Another folder is stored with its absolute path, which the web app cannot change later. Both hints are text with an info icon, not a tooltip, because this cannot be corrected after archiving. They appear only in the state they apply to, so the unchecked state stays short.
+- Unchecking forgets another folder, so it has to be chosen again. The list of entered values (D10) keeps the name "Folder for large objects" and shows "Next to the archive file" or the path.
+- The draft holds the folder's path, or `null` for next to the archive file; without an entry the large objects go into the archive file.
+- The page cannot show the folder's name yet, because the target file is chosen afterwards. The follow-up defines the name and creates the folder.
+
+Rejected: one new folder for the archive and its large objects, because the archive would then not be at the path the user chose, and the chooser's question about replacing a file would be about another path.
+
+Tried before and rejected by the user: a read-only text field, because one can click into it but not type; and a label, button and path on one line, which looked cluttered. Letting the user type the path was rejected too: it needs checks and error messages that the chooser already has.
+
+The page keeps the absolute path of another folder exactly as the agent returned it.
 
 The help text "Otherwise they are stored in the archive file.", shown while the box is unchecked, says what happens without a folder: `siard-api` then writes each large object as a file in its table's folder inside the archive. The desktop does not say this.
 

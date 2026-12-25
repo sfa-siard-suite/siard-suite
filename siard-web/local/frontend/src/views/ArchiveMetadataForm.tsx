@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useId, useState } from "react";
+import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
@@ -169,9 +170,9 @@ export default function ArchiveMetadataForm({
         wide
       >
         <LobFolder
-          path={draft.lobFolder}
+          folder={draft.lobFolder}
           onChoose={() => void chooseLobFolder()}
-          onClear={() => change("lobFolder", undefined)}
+          onChange={(folder) => change("lobFolder", folder)}
         />
         <FormControlLabel
           control={
@@ -192,57 +193,104 @@ export default function ArchiveMetadataForm({
 }
 
 /**
- * Large objects in a folder of their own, checked only while a folder is chosen: checking asks for
- * it, and unchecking forgets it (design D7).
+ * Large objects in a folder of their own: next to the archive file, unless the user chooses another
+ * one. Unchecking forgets a chosen folder (design D7).
  */
 function LobFolder({
-  path,
+  folder,
   onChoose,
-  onClear,
+  onChange,
 }: {
-  path: string | undefined;
+  /** Undefined: in the archive file; null: next to it. */
+  folder: string | null | undefined;
   onChoose: () => void;
-  onClear: () => void;
+  onChange: (folder: null | undefined) => void;
 }) {
   const { t } = useTranslation();
-  const id = useId();
+  const placeId = useId();
+  const hintId = useId();
+  const chooseButton = useRef<HTMLButtonElement>(null);
   return (
     <div>
       <FormControlLabel
         control={
           <Checkbox
-            checked={path !== undefined}
+            checked={folder !== undefined}
             onChange={(event) =>
-              event.target.checked ? onChoose() : onClear()
+              onChange(event.target.checked ? null : undefined)
             }
-            slotProps={{ input: { "aria-describedby": id } }}
+            slotProps={{
+              input: {
+                "aria-describedby":
+                  folder === undefined ? placeId : `${placeId} ${hintId}`,
+              },
+            }}
           />
         }
         label={t("archiveMetadata.lobsInFolder")}
       />
       {/* starts below the checkbox's label */}
-      <Box
-        sx={{
-          pl: "31px",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          columnGap: 2,
-          rowGap: 1,
-        }}
-      >
-        {path === undefined ? (
-          <Typography id={id} variant="caption" color="textSecondary">
+      <Box sx={{ pl: "31px" }}>
+        {folder === undefined ? (
+          <Typography id={placeId} variant="caption" color="textSecondary">
             {t("archiveMetadata.lobFolderHint")}
           </Typography>
         ) : (
           <>
-            <Typography id={id} sx={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              {path}
-            </Typography>
-            <Button variant="outlined" size="small" onClick={onChoose}>
-              {t("archiveMetadata.changeFolder")}
-            </Button>
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                columnGap: 2,
+                rowGap: 1,
+              }}
+            >
+              <Typography
+                id={placeId}
+                sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+              >
+                {folder ?? t("archiveMetadata.lobFolderNextToArchive")}
+              </Typography>
+              <Button
+                ref={chooseButton}
+                variant="outlined"
+                size="small"
+                onClick={onChoose}
+              >
+                {folder === null
+                  ? t("archiveMetadata.chooseOtherFolder")
+                  : t("archiveMetadata.changeFolder")}
+              </Button>
+              {folder !== null && (
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => {
+                    // this button disappears, so the focus goes to the one that stays
+                    chooseButton.current?.focus();
+                    onChange(null);
+                  }}
+                >
+                  {t("archiveMetadata.nextToArchive")}
+                </Button>
+              )}
+            </Box>
+            <Box
+              sx={{
+                display: "flex",
+                gap: 1,
+                mt: 1,
+                color: "text.secondary",
+              }}
+            >
+              <InfoOutlinedIcon fontSize="small" />
+              <Typography id={hintId} variant="body2">
+                {folder === null
+                  ? t("archiveMetadata.lobFolderMoveHint")
+                  : t("archiveMetadata.lobFolderPathHint")}
+              </Typography>
+            </Box>
           </>
         )}
       </Box>

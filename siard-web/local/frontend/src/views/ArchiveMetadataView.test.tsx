@@ -171,13 +171,35 @@ function expectNoFolder() {
   expect(lobFolder()).toHaveAccessibleDescription(
     "Otherwise they are stored in the archive file.",
   );
-  expect(screen.queryByRole("button", { name: texts.changeFolder })).toBeNull();
+  for (const name of [
+    texts.chooseOtherFolder,
+    texts.changeFolder,
+    texts.nextToArchive,
+  ]) {
+    expect(screen.queryByRole("button", { name })).toBeNull();
+  }
   expect(screen.queryByText(LOB_FOLDER)).toBeNull();
+}
+
+function expectNextToArchive() {
+  expect(lobFolder()).toBeChecked();
+  expect(lobFolder()).toHaveAccessibleDescription(
+    "The folder will be created next to the archive file. If you move the archive, move this folder with it.",
+  );
+  expect(button(texts.chooseOtherFolder)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: texts.changeFolder })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: texts.nextToArchive }),
+  ).toBeNull();
 }
 
 function expectFolder() {
   expect(lobFolder()).toBeChecked();
-  expect(lobFolder()).toHaveAccessibleDescription(LOB_FOLDER);
+  expect(lobFolder()).toHaveAccessibleDescription(
+    `${LOB_FOLDER} The archive stores this exact path. If you move or rename the folder, the archive no longer finds the large objects.`,
+  );
+  expect(button(texts.changeFolder)).toBeInTheDocument();
+  expect(button(texts.nextToArchive)).toBeInTheDocument();
 }
 
 function enter(label: string, value: string) {
@@ -201,8 +223,9 @@ function focusWindow() {
 const archiveRequests = (requests: { url: URL }[]) =>
   requests.filter(({ url }) => url.pathname === "/api/archives/a1");
 
+/** Chooses LOB_FOLDER; the box must be checked. */
 async function chooseFolder() {
-  fireEvent.click(lobFolder());
+  click(texts.chooseOtherFolder);
   const confirm = await screen.findByRole("button", {
     name: en.fileChooser.chooseFolder,
   });
@@ -273,7 +296,7 @@ describe("Fields", () => {
     expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
-    expect(screen.queryByText(/^Only apply to/)).toBeNull();
+    expect(screen.queryByText(/^These options only apply to/)).toBeNull();
     expect(router.state.location.search).toBe("");
     expect(requests.some(({ url }) => url.search.includes("token"))).toBe(
       false,
@@ -366,7 +389,8 @@ describe("Mandatory fields", () => {
 describe("Archiving options", () => {
   test("Line shown", async () => {
     await openPage();
-    const line = "Only apply to Archive database, not to Save metadata only.";
+    const line =
+      "These options only apply to Archive database, not to Save metadata only.";
     const options = within(screen.getByRole("region", { name: texts.options }));
     expect(options.getByText(line).previousElementSibling).toHaveTextContent(
       texts.options,
@@ -407,24 +431,58 @@ describe("Archiving options", () => {
         name: archiveMetadata.lobsInFolder,
       }),
     ).toHaveAccessibleDescription(archiveMetadata.lobFolderHint);
+    fireEvent.click(
+      within(options).getByRole("checkbox", {
+        name: archiveMetadata.lobsInFolder,
+      }),
+    );
+    expect(options).toHaveTextContent(archiveMetadata.lobFolderNextToArchive);
+    expect(options).toHaveTextContent(archiveMetadata.lobFolderMoveHint);
     expect(document.body).not.toHaveTextContent(/archiveMetadata\.|\{\{/);
   });
 
-  // also "Clear the folder"
-  test("Choose a folder", async () => {
+  test("Folder next to the archive file", async () => {
     const { requests } = await openPage();
     expectNoFolder();
+    const before = requests.length;
+    fireEvent.click(lobFolder());
+    expectNextToArchive();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(requests).toHaveLength(before);
+  });
+
+  test("Back to the folder next to the archive file", async () => {
+    await openPage();
+    fireEvent.click(lobFolder());
+    await chooseFolder();
+    click(texts.nextToArchive);
+    expectNextToArchive();
+    expect(button(texts.chooseOtherFolder)).toHaveFocus();
+  });
+
+  test("Chosen folder is shown with its path", async () => {
+    const { requests } = await openPage();
+    fireEvent.click(lobFolder());
     await chooseFolder();
     expect(requests.every(({ method }) => method === "GET")).toBe(true);
+  });
 
+  test("Unchecking forgets the chosen folder", async () => {
+    await openPage();
+    fireEvent.click(lobFolder());
+    await chooseFolder();
     fireEvent.click(lobFolder());
     expectNoFolder();
     expect(screen.queryByRole("dialog")).toBeNull();
+    // the chosen folder is forgotten
+    fireEvent.click(lobFolder());
+    expectNextToArchive();
   });
 
-  test("clearing the folder keeps the actions enabled", async () => {
+  test("Unchecking the folder keeps the actions enabled", async () => {
     await openPage();
     fillMandatory();
+    fireEvent.click(lobFolder());
     await chooseFolder();
     fireEvent.click(lobFolder());
     expectNoFolder();
@@ -436,8 +494,9 @@ describe("Archiving options", () => {
   test("Cancelled folder choice", async () => {
     await openPage();
     fireEvent.click(lobFolder());
+    click(texts.chooseOtherFolder);
     await cancelChooser();
-    expectNoFolder();
+    expectNextToArchive();
 
     await chooseFolder();
     click(texts.changeFolder);
@@ -490,7 +549,7 @@ describe("Target file", () => {
   });
 
   // "Folder chooser without a session" and "Target chooser without a session"
-  test.each([texts.lobsInFolder, texts.archiveDatabase])(
+  test.each([texts.chooseOtherFolder, texts.archiveDatabase])(
     "%s without a session",
     async (name) => {
       await openPage({
@@ -498,9 +557,10 @@ describe("Target file", () => {
         "GET /api/files": [401, { status: 401 }],
       });
       fillMandatory();
-      fireEvent.click(
-        name === texts.archiveDatabase ? button(name) : lobFolder(),
-      );
+      if (name === texts.chooseOtherFolder) {
+        fireEvent.click(lobFolder());
+      }
+      click(name);
       const dialog = within(await screen.findByRole("dialog"));
       expect(await dialog.findByText(en.session.missing)).toBeInTheDocument();
       expect(dialog.queryByText("Large Objects")).toBeNull();
@@ -527,6 +587,7 @@ describe("Entered values", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: texts.viewsAsTables }),
     );
+    fireEvent.click(lobFolder());
     await chooseFolder();
 
     click(en.archiveWizard.back);
@@ -592,6 +653,7 @@ describe("Entered values", () => {
     enter(texts.description, "Customers");
     enter(texts.archiver, "A. Archivist");
     enter(texts.archiverContact, "archive@example.org");
+    fireEvent.click(lobFolder());
     await chooseFolder();
     const stored = [localStorage, sessionStorage]
       .flatMap((storage) =>
@@ -679,6 +741,7 @@ describe("Closed preview", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: texts.viewsAsTables }),
     );
+    fireEvent.click(lobFolder());
     await chooseFolder();
     answer([404, { status: 404 }]);
     focusWindow();
@@ -709,6 +772,16 @@ describe("Closed preview", () => {
     expect(screen.getByLabelText(/^User/)).toHaveValue(values.user);
     expect(screen.getByLabelText(/^Password/)).toHaveValue("");
     expect(router.state.location.pathname).toBe("/archive/connection");
+  });
+
+  test("Folder next to the archive file is listed", async () => {
+    const { answer } = await openPage();
+    fireEvent.click(lobFolder());
+    answer([404, { status: 404 }]);
+    focusWindow();
+    const list = await screen.findByLabelText(texts.enteredValues);
+    expect(within(list).getByRole("term")).toHaveTextContent(texts.lobFolder);
+    expect(list).toHaveTextContent("Next to the archive file");
   });
 
   test("Nothing entered", async () => {
