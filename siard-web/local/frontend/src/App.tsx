@@ -17,6 +17,7 @@ import { theme } from "@siard-web/shared";
 import AppMenu from "./AppMenu";
 import LanguageMenu from "./LanguageMenu";
 import AboutView from "./views/AboutView";
+import ArchiveMetadataView from "./views/ArchiveMetadataView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
@@ -99,6 +100,7 @@ export const routes = createRoutesFromElements(
         <Route index element={<ArchiveView />} />
         <Route path="connection" element={<ConnectionDetailsView />} />
         <Route path="preview/:previewId/*" element={<DatabasePreviewView />} />
+        <Route path="metadata/:previewId" element={<ArchiveMetadataView />} />
       </Route>
     </Route>
     {/* no session here, so no event stream and no navigation into the app */}

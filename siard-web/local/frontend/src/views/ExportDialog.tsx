@@ -231,7 +231,7 @@ export default function ExportDialog({
           </DialogContent>
           <DialogActions>
             <Button variant="contained" onClick={() => void navigate("/")}>
-              {t("export.ok")}
+              {t("button.ok")}
             </Button>
           </DialogActions>
         </>
@@ -317,7 +317,7 @@ export default function ExportDialog({
           </DialogContent>
           <DialogActions>
             <Button variant="outlined" disabled={starting} onClick={onClose}>
-              {t("export.cancel")}
+              {t("button.cancel")}
             </Button>
             <Button
               variant="contained"
@@ -349,7 +349,7 @@ export default function ExportDialog({
                 {t("fileChooser.reveal")}
               </Button>
               <Button variant="contained" onClick={onClose}>
-                {t("export.close")}
+                {t("button.close")}
               </Button>
             </DialogActions>
           </>
@@ -364,7 +364,7 @@ export default function ExportDialog({
             </DialogContent>
             <DialogActions>
               <Button variant="contained" onClick={onClose}>
-                {t("export.ok")}
+                {t("button.ok")}
               </Button>
             </DialogActions>
           </>
@@ -393,7 +393,7 @@ export default function ExportDialog({
             </DialogContent>
             <DialogActions>
               <Button variant="outlined" onClick={cancel}>
-                {t("export.cancel")}
+                {t("button.cancel")}
               </Button>
             </DialogActions>
           </>

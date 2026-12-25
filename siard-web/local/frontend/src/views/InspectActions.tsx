@@ -16,6 +16,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import { useTranslation } from "react-i18next";
 import { type BlockerFunction, useBlocker } from "react-router";
 import {
+  ACTION_BUTTON_SIZE,
   type DraftControls,
   ReasonedButton,
   type SaveOptions,
@@ -118,17 +119,13 @@ export default function InspectActions({
         borderTop: `2px solid ${theme.palette.border.pane}`,
       })}
     >
-      <Button
-        variant="outlined"
-        onClick={onClose}
-        sx={{ minWidth: 148, minHeight: 42 }}
-      >
-        {t("inspect.close")}
+      <Button variant="outlined" onClick={onClose} sx={ACTION_BUTTON_SIZE}>
+        {t("button.close")}
       </Button>
       <ReasonedButton
         reason={controls.changedCount > 0 ? t("export.unsavedChanges") : null}
         onClick={onExport}
-        sx={{ minWidth: 148, minHeight: 42 }}
+        sx={ACTION_BUTTON_SIZE}
       >
         {t("export.button")}
       </ReasonedButton>
@@ -146,7 +143,7 @@ export default function InspectActions({
         </DialogContent>
         <DialogActions>
           <Button variant="outlined" onClick={() => blocker.reset?.()}>
-            {t("inspect.leave.stay")}
+            {t("button.stay")}
           </Button>
           <Button
             variant="outlined"
@@ -170,7 +167,7 @@ export default function InspectActions({
             onClick={() => void saveAndLeave(controls.save)}
             variant="contained"
           >
-            {t("archive.edit.save")}
+            {t("button.save")}
           </ReasonedButton>
         </DialogActions>
       </Dialog>
@@ -191,7 +188,7 @@ export default function InspectActions({
             {t("export.leave.leave")}
           </Button>
           <Button variant="contained" onClick={() => blocker.reset?.()}>
-            {t("inspect.leave.stay")}
+            {t("button.stay")}
           </Button>
         </DialogActions>
       </Dialog>

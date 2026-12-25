@@ -311,7 +311,7 @@ test("the home link on /export sends no open request; a reload of the archive pa
   );
   const dialog = await screen.findByRole("dialog", { name: en.export.title });
   fireEvent.click(
-    within(dialog).getByRole("button", { name: en.export.cancel }),
+    within(dialog).getByRole("button", { name: en.button.cancel }),
   );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   const { pathname, state } = first.router.state.location;

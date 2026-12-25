@@ -65,6 +65,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - Archive metadata text is what siard-api returns (it turns raw line breaks into spaces): check scenario values through siard-api, not in the raw XML.
 - Archive values are shown as stored, never translated (a boolean is `true`/`false`, not Yes/No in the interface language), as in the desktop; only the app's own labels are translated.
 - A page's secondary action (one that opens a dialog or a side task) is an outlined button, like the archive page's Close; a contained button is for a step's primary action.
+- A style value used in more than one file is defined once in `frontend-shared`, next to the theme (for example `ACTION_BUTTON_SIZE`). Search for it before adding a constant.
 - A MUI Data Grid column whose values are objects (such as `CellDto`) has a `valueFormatter` that returns the text the cell shows, and its cell renderer shows that `formattedValue`: the grid's Ctrl+C copies the formatted value, so without it the copy is `[object Object]`.
 - A status line that appears and goes above a grid or list keeps its height while empty, so the content below does not move; an e2e test checks that it stays in place.
 - If a page would leave out a field the desktop shows although its data is available (in the API response or the archive's metadata), ask the user whether that is on purpose before implementing it, and record the answer as a deviation.

@@ -311,11 +311,7 @@ test("the details action bar shows Back, Cancel and Connect and no Next", async 
     within(actions)
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([
-    en.archiveWizard.back,
-    en.archiveWizard.cancel,
-    en.connections.connect,
-  ]);
+  ).toEqual([en.archiveWizard.back, en.button.cancel, en.connections.connect]);
   expect(
     screen.queryByRole("button", { name: /next/i }),
   ).not.toBeInTheDocument();
@@ -605,12 +601,8 @@ test("dismissing Cancel leaves real form values intact", async () => {
   await screen.findByLabelText(/^Host/);
   fill(/^Host/, "edited.example.org");
   fill(/^Connection name/, "Unsaved name");
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancel }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancelStay }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.stay }));
   expect(screen.getByLabelText(/^Host/)).toHaveValue("edited.example.org");
   expect(screen.getByLabelText(/^Connection name/)).toHaveValue("Unsaved name");
 });

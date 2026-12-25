@@ -1,58 +1,29 @@
-import {
-  type ComponentProps,
-  type ReactNode,
-  useCallback,
-  useState,
-} from "react";
-import Alert from "@mui/material/Alert";
-import Box from "@mui/material/Box";
-import LinearProgress from "@mui/material/LinearProgress";
-import Typography from "@mui/material/Typography";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { ArchiveBrowser } from "@siard-web/shared";
-import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
-import { useStateStream } from "../api/stateStream";
-import type { components } from "../api/schema";
 import { useWideContent } from "../wideContent";
-import { FORM_MAX_WIDTH } from "../wizard/archiveSteps";
-import { useStepExit } from "../wizard/WizardActionsContext";
+import { usePrimaryAction, useStepExit } from "../wizard/WizardActionsContext";
 import { asConnectionFormState, connectionPath } from "./connectionFormState";
-
-type PreviewState = components["schemas"]["PreviewState"];
-
-/** What the page shows: the stream's last state, or why there is no stream. */
-type Shown = PreviewState | { state: "session" } | { state: "gone" };
+import PreviewMessage from "./PreviewMessage";
+import { useDatabasePreview } from "./useDatabasePreview";
 
 /**
  * The preview step at `/archive/preview/:previewId` (design D8): follows the preview's event
  * stream, shows its progress or failure, and once ready the structure of its archive. Back and a
  * confirmed Cancel close the preview; Back returns to the details form with the values from
- * before, without the password.
+ * before, without the password. Next opens the metadata step and keeps the preview open.
  */
 export default function DatabasePreviewView() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const { previewId = "" } = useParams();
-  const formState = asConnectionFormState(useLocation().state);
-  const [shown, setShown] = useState<Shown>({ state: "loading", percent: 0 });
+  const { state } = useLocation();
+  // taken once: the archive browser's links replace the location's state
+  const [formState] = useState(() => asConnectionFormState(state));
+  const { shown, close } = useDatabasePreview(previewId);
+  const [sessionLost, setSessionLost] = useState(false);
+  const onUnauthorized = useCallback(() => setSessionLost(true), []);
 
-  useStateStream<PreviewState>(
-    `/api/database-previews/${encodeURIComponent(previewId)}/events`,
-    (state) => state.state !== "loading",
-    setShown,
-    (reason) => setShown({ state: reason }),
-  );
-
-  const close = useCallback(() => {
-    fetchClient
-      .DELETE("/api/database-previews/{previewId}", {
-        params: { path: { previewId } },
-      })
-      .catch(() => {
-        // already closed or the session is gone: leaving is still what the user asked for
-      });
-  }, [previewId]);
   const back = useCallback(() => {
     close();
     void navigate(formState ? connectionPath(formState) : "/archive", {
@@ -60,85 +31,45 @@ export default function DatabasePreviewView() {
     });
   }, [close, navigate, formState]);
   useStepExit({ onBack: back, onCancel: close });
+  const next = useCallback(() => {
+    void navigate(`/archive/metadata/${encodeURIComponent(previewId)}`, {
+      state: formState,
+    });
+  }, [navigate, previewId, formState]);
 
-  if (shown.state === "ready") {
-    // only the archive browser uses the step's whole width
-    return <PreviewBrowser archiveId={shown.archiveId} />;
+  if (sessionLost) {
+    return <PreviewMessage preview={{ state: "session" }} />;
   }
-  return <FormWidth>{message(shown)}</FormWidth>;
-
-  function message(state: Exclude<Shown, { state: "ready" }>) {
-    switch (state.state) {
-      case "loading":
-        return (
-          <Box sx={{ display: "grid", gap: 1 }}>
-            <Typography>{t("databasePreview.loading")}</Typography>
-            <LinearProgress
-              variant="determinate"
-              value={state.percent}
-              aria-label={t("databasePreview.progress")}
-            />
-          </Box>
-        );
-      case "failed":
-        return (
-          <Alert severity="error">
-            {t(`databasePreview.problem.${state.problem}`)}
-          </Alert>
-        );
-      case "session":
-        return <Alert severity="warning">{t("session.missing")}</Alert>;
-      default:
-        // cancelled elsewhere, closed or unknown
-        return <Alert severity="warning">{t("databasePreview.gone")}</Alert>;
-    }
+  if (shown.state !== "ready") {
+    return <PreviewMessage preview={shown} />;
   }
-}
-
-/** The connection form's centered width, for everything on this step but the browser. */
-function FormWidth({ children }: { children: ReactNode }) {
   return (
-    <Box sx={{ width: "100%", maxWidth: FORM_MAX_WIDTH, mx: "auto" }}>
-      {children}
-    </Box>
+    <>
+      {shown.archive && <NextAction onClick={next} />}
+      <WideArchiveBrowser
+        archiveId={shown.archiveId}
+        onUnauthorized={onUnauthorized}
+      />
+    </>
   );
 }
 
-function PreviewBrowser({ archiveId }: { archiveId: string }) {
+/** Next in the action bar while mounted, so only once there is a structure to go on with. */
+function NextAction({ onClick }: { onClick: () => void }) {
   const { t } = useTranslation();
-  const [sessionLost, setSessionLost] = useState(false);
-  const onUnauthorized = useCallback(() => setSessionLost(true), []);
-  // same query key as the browser's own archive query, so this sends no extra request
-  const archive = $api.useQuery("get", "/api/archives/{archiveId}", {
-    params: { path: { archiveId } },
+  usePrimaryAction({
+    label: t("button.next"),
+    onClick,
+    disabled: false,
   });
-  // a thrown ApiError, which the generated error type does not know
-  const error: unknown = archive.error;
-  if (sessionLost || isUnauthorized(error)) {
-    return (
-      <FormWidth>
-        <Alert severity="warning">{t("session.missing")}</Alert>
-      </FormWidth>
-    );
-  }
-  if (error instanceof ApiError && error.status === 404) {
-    return (
-      <FormWidth>
-        <Alert severity="warning">{t("databasePreview.gone")}</Alert>
-      </FormWidth>
-    );
-  }
-  return (
-    <WideArchiveBrowser
-      archiveId={archiveId}
-      onUnauthorized={onUnauthorized}
-      structureOnly
-    />
-  );
+  return null;
 }
 
 /** Only the browser itself widens the page; its messages keep the form width. */
-function WideArchiveBrowser(props: ComponentProps<typeof ArchiveBrowser>) {
+function WideArchiveBrowser(props: {
+  archiveId: string;
+  onUnauthorized: () => void;
+}) {
   useWideContent();
-  return <ArchiveBrowser {...props} />;
+  return <ArchiveBrowser {...props} structureOnly />;
 }

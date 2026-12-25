@@ -258,7 +258,7 @@ describe("editable metadata fields", () => {
     change(DB_NAME, "  ");
 
     expect(screen.getByText(edit.mandatory)).toBeInTheDocument();
-    for (const name of [edit.save, edit.saveAs]) {
+    for (const name of [en.button.save, edit.saveAs]) {
       const button = within(row()).getByRole("button", { name });
       expect(button).toHaveAttribute("aria-disabled", "true");
       fireEvent.click(button);
@@ -289,7 +289,7 @@ describe("editable metadata fields", () => {
     change(DB_NAME, "Filled again");
 
     expect(screen.queryByText(edit.mandatory)).not.toBeInTheDocument();
-    for (const name of [edit.save, edit.saveAs]) {
+    for (const name of [en.button.save, edit.saveAs]) {
       expect(within(row()).getByRole("button", { name })).not.toHaveAttribute(
         "aria-disabled",
       );
@@ -393,10 +393,10 @@ describe("action bar", () => {
       within(row())
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual([edit.discard, edit.saveAs, edit.save]);
-    expect(within(row()).getByRole("button", { name: edit.save })).toHaveClass(
-      "MuiButton-contained",
-    );
+    ).toEqual([edit.discard, edit.saveAs, en.button.save]);
+    expect(
+      within(row()).getByRole("button", { name: en.button.save }),
+    ).toHaveClass("MuiButton-contained");
 
     fireEvent.click(within(row()).getByRole("button", { name: edit.discard }));
 
@@ -419,7 +419,7 @@ describe("action bar", () => {
       within(row())
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual([edit.discard, edit.save]);
+    ).toEqual([edit.discard, en.button.save]);
   });
 });
 
@@ -431,7 +431,9 @@ describe("Save", () => {
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
 
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     const dialog = screen.getByRole("dialog", {
       name: "Overwrite sample.siard?",
     });
@@ -464,7 +466,9 @@ describe("Save", () => {
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
 
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -502,7 +506,9 @@ describe("Save", () => {
     });
     await waitFor(() => expect(loads()).toBeGreaterThan(before));
 
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -519,11 +525,15 @@ describe("Save", () => {
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
 
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     const dialog = screen.getByRole("dialog");
     expect(dialog).toHaveTextContent("SIARD 2.2");
     expect(dialog).toHaveTextContent("Save as");
-    fireEvent.click(within(dialog).getByRole("button", { name: edit.cancel }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: en.button.cancel }),
+    );
 
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -540,7 +550,7 @@ describe("Save", () => {
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
 
-    const save = within(row()).getByRole("button", { name: edit.save });
+    const save = within(row()).getByRole("button", { name: en.button.save });
     expect(save).toHaveAttribute("aria-disabled", "true");
     expect(
       within(row()).getByRole("button", { name: edit.saveAs }),
@@ -575,7 +585,9 @@ describe("Save", () => {
     renderEditing();
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -591,7 +603,7 @@ describe("Save", () => {
       name: edit.error.title,
     });
     expect(error).toHaveTextContent("An error occurred: disk error 5");
-    fireEvent.click(within(error).getByRole("button", { name: edit.ok }));
+    fireEvent.click(within(error).getByRole("button", { name: en.button.ok }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
@@ -615,7 +627,9 @@ describe("Save", () => {
       renderEditing();
       await screen.findByRole("textbox", { name: DB_DESCRIPTION });
       change(DB_DESCRIPTION, "new");
-      fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+      fireEvent.click(
+        within(row()).getByRole("button", { name: en.button.save }),
+      );
       fireEvent.click(
         screen.getByRole("button", { name: edit.overwrite.confirm }),
       );
@@ -624,7 +638,9 @@ describe("Save", () => {
         name: edit.error.title,
       });
       expect(error).toHaveTextContent(message);
-      fireEvent.click(within(error).getByRole("button", { name: edit.ok }));
+      fireEvent.click(
+        within(error).getByRole("button", { name: en.button.ok }),
+      );
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(screen.getByRole("textbox", { name: DB_DESCRIPTION })).toHaveValue(
         "new",
@@ -643,7 +659,9 @@ describe("Save", () => {
     renderEditing("", { saveAs: saveAsTarget(async () => "a2") });
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "mine");
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -656,7 +674,7 @@ describe("Save", () => {
       within(dialog)
         .getAllByRole("button")
         .map((button) => button.textContent),
-    ).toEqual([edit.cancel, edit.discardAndReload, edit.saveAs]);
+    ).toEqual([en.button.cancel, edit.discardAndReload, edit.saveAs]);
     // the dialog hides the page from the accessibility tree
     expect(
       screen.getByRole("textbox", { name: DB_DESCRIPTION, hidden: true }),
@@ -684,7 +702,9 @@ describe("Save", () => {
     const { onUnauthorized } = renderEditing();
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -711,7 +731,9 @@ describe("lost archive", () => {
     fireEvent.click(screen.getByRole("link", { name: /^Sample Database/ }));
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "db text");
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -721,7 +743,7 @@ describe("lost archive", () => {
     });
     expect(error).toHaveTextContent(edit.error.damaged);
     expect(error).toHaveTextContent(edit.error.cause["disk-full"]);
-    fireEvent.click(within(error).getByRole("button", { name: edit.ok }));
+    fireEvent.click(within(error).getByRole("button", { name: en.button.ok }));
 
     expect(await screen.findByText(edit.lost.damaged)).toBeInTheDocument();
     const list = screen.getByLabelText(edit.lost.changes);
@@ -787,7 +809,9 @@ describe("lost archive", () => {
     renderEditing();
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "db text");
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -796,7 +820,7 @@ describe("lost archive", () => {
       name: edit.error.title,
     });
     expect(error).toHaveTextContent(edit.error.notOpen);
-    fireEvent.click(within(error).getByRole("button", { name: edit.ok }));
+    fireEvent.click(within(error).getByRole("button", { name: en.button.ok }));
 
     expect(await screen.findByText(edit.lost.notOpen)).toBeInTheDocument();
     expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent(
@@ -828,7 +852,7 @@ describe("Save as", () => {
     // the modal dialog hides the fields and the button row from use
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: edit.save }),
+      screen.queryByRole("button", { name: en.button.save }),
     ).not.toBeInTheDocument();
 
     act(() => answer("a2"));
@@ -898,7 +922,9 @@ describe("Save as", () => {
     renderEditing("", { saveAs });
     await screen.findByRole("textbox", { name: DB_DESCRIPTION });
     change(DB_DESCRIPTION, "new");
-    fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+    fireEvent.click(
+      within(row()).getByRole("button", { name: en.button.save }),
+    );
     fireEvent.click(
       screen.getByRole("button", { name: edit.overwrite.confirm }),
     );
@@ -967,7 +993,7 @@ describe("Save as", () => {
     act(() => {
       saved = controls.current?.save();
     });
-    fireEvent.click(screen.getByRole("button", { name: edit.cancel }));
+    fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
     await expect(saved).resolves.toBe(false);
   });
 
@@ -1045,7 +1071,7 @@ describe("Save as", () => {
     expect(error).toHaveTextContent(
       "b.siard is open in SIARD Suite. Choose another name.",
     );
-    fireEvent.click(within(error).getByRole("button", { name: edit.ok }));
+    fireEvent.click(within(error).getByRole("button", { name: en.button.ok }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByRole("textbox", { name: DB_DESCRIPTION })).toHaveValue(
       "new",
@@ -1061,7 +1087,7 @@ describe("Save as", () => {
     const error = await screen.findByRole("dialog", {
       name: edit.error.title,
     });
-    fireEvent.click(within(error).getByRole("button", { name: edit.ok }));
+    fireEvent.click(within(error).getByRole("button", { name: en.button.ok }));
 
     expect(await screen.findByText(edit.lost.notOpen)).toBeInTheDocument();
   });

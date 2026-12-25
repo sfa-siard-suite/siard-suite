@@ -208,7 +208,7 @@ test("cancelling the chooser stays on /open and returns focus to Choose file", a
   });
   await within(dialog).findByRole("list", { name: HOME });
   fireEvent.click(
-    within(dialog).getByRole("button", { name: en.fileChooser.cancel }),
+    within(dialog).getByRole("button", { name: en.button.cancel }),
   );
 
   await waitFor(() =>

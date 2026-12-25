@@ -34,7 +34,7 @@ test(`recent files on /open at ${WIDTH}px`, async ({ browser }) => {
     const origin = `http://127.0.0.1:${agent.port}`;
     const recent = page.getByRole("list", { name: en.open.recent });
     const row = page.getByRole("button", { name: /^sample\.siard/ });
-    const close = page.getByRole("button", { name: en.inspect.close });
+    const close = page.getByRole("button", { name: en.button.close });
 
     await page.getByRole("button", { name: en.startPage.open }).click();
     await expect(page.getByText(en.open.empty)).toBeVisible();

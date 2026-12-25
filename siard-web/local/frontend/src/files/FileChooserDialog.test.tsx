@@ -523,7 +523,7 @@ describe("Chooser modes", () => {
         target: { value: "db" },
       },
     );
-    fireEvent.click(confirmButton(en.fileChooser.save));
+    fireEvent.click(confirmButton(en.button.save));
 
     const dialog = await screen.findByRole("dialog", {
       name: en.fileChooser.replaceTitle,
@@ -551,7 +551,7 @@ describe("Chooser modes", () => {
     });
     await listing(HOME);
 
-    fireEvent.click(confirmButton(en.fileChooser.save));
+    fireEvent.click(confirmButton(en.button.save));
 
     await waitFor(() =>
       expect(onClose).toHaveBeenCalledWith(`${HOME}/archive.siard`),
@@ -573,7 +573,7 @@ describe("Chooser modes", () => {
     const name = screen.getByRole("textbox", { name: en.fileChooser.name });
 
     fireEvent.change(name, { target: { value: "Reports" } });
-    fireEvent.click(confirmButton(en.fileChooser.save));
+    fireEvent.click(confirmButton(en.button.save));
 
     expect(
       within(await listing(`${HOME}/Reports`)).getByText("old.siard"),
@@ -603,7 +603,7 @@ describe("Chooser modes", () => {
     const name = screen.getByRole("textbox", { name: en.fileChooser.name });
 
     fireEvent.change(name, { target: { value: "Archives" } });
-    fireEvent.click(confirmButton(en.fileChooser.save));
+    fireEvent.click(confirmButton(en.button.save));
 
     expect(
       await screen.findByText(
@@ -631,7 +631,7 @@ describe("Chooser modes", () => {
         screen.getByRole("textbox", { name: en.fileChooser.name }),
         { target: { value: typed } },
       );
-      fireEvent.click(confirmButton(en.fileChooser.save));
+      fireEvent.click(confirmButton(en.button.save));
 
       expect(
         await screen.findByText(en.fileChooser.error.separatorInName),
@@ -650,7 +650,7 @@ describe("Chooser modes", () => {
     });
     await listing(HOME);
 
-    fireEvent.click(confirmButton(en.fileChooser.save));
+    fireEvent.click(confirmButton(en.button.save));
 
     expect(
       await screen.findByText(en.fileChooser.error.notWritable),
@@ -684,9 +684,7 @@ describe("Chooser modes", () => {
     await listing(HOME);
     const before = requests.length;
 
-    fireEvent.click(
-      screen.getByRole("button", { name: en.fileChooser.cancel }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
 
     expect(onClose).toHaveBeenCalledWith(null);
     expect(requests.length).toBe(before);
@@ -792,9 +790,7 @@ test("useFileChooser resolves with the chosen path, or null when cancelled", asy
   fireEvent.click(screen.getByText("start"));
   await listing(HOME);
   await act(async () => {
-    fireEvent.click(
-      screen.getByRole("button", { name: en.fileChooser.cancel }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
   });
   await waitFor(() => expect(results).toEqual([`${HOME}/a.siard`, null]));
 });

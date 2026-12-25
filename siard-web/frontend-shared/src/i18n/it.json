@@ -57,7 +57,6 @@
     "deleteTitle": "Eliminare la connessione?",
     "deleteText": "La connessione \"{{name}}\" verrà eliminata.",
     "deleteConfirm": "Elimina",
-    "deleteCancel": "Annulla",
     "deleteError": "Impossibile eliminare la connessione.",
     "lob": {
       "download": "Scarica",
@@ -314,11 +313,8 @@
       "changedCount": "Campi modificati: {{count}}",
       "discard": "Scarta",
       "saveAs": "Salva con nome",
-      "save": "Salva",
       "fillMandatory": "Compilare tutti i campi obbligatori.",
       "notWritable": "Il file non può essere scritto. Usare «Salva con nome».",
-      "cancel": "Annulla",
-      "ok": "OK",
       "saving": "Salvataggio…",
       "savingCopy": "Il salvataggio in un nuovo file copia l'intero archivio e può richiedere diversi minuti. Lasciare aperta questa finestra.",
       "discardAndReload": "Scarta e ricarica",
@@ -363,7 +359,6 @@
       "text": "Cosa stai cercando?",
       "term": "Termine di ricerca",
       "search": "Cerca",
-      "close": "Chiudi",
       "foundOne": "Trovato in 1 pagina",
       "foundOther": "Trovato in {{total}} pagine",
       "nodata": "Nessun risultato di ricerca",
@@ -375,12 +370,11 @@
     "selectConnection": "Seleziona connessione",
     "connectionDetails": "Dettagli della connessione",
     "preview": "Anteprima",
+    "metadata": "Metadati",
     "back": "Indietro",
-    "cancel": "Annulla",
     "cancelTitle": "Annulla archiviazione",
     "cancelText": "Sei sicuro di voler uscire dal processo di archiviazione?",
-    "cancelConfirm": "Esci dall'archiviazione",
-    "cancelStay": "Resta"
+    "cancelConfirm": "Esci dall'archiviazione"
   },
   "connections": {
     "newTitle": "Nuova connessione",
@@ -398,7 +392,6 @@
       "options": "Opzioni",
       "jdbcUrl": "URL JDBC"
     },
-    "save": "Salva",
     "connect": "Connetti",
     "previewStartError": "Non è stato possibile avviare l'anteprima del database. Riprovare.",
     "required": "Campo obbligatorio.",
@@ -452,9 +445,7 @@
     "folder": "Cartella",
     "empty": "Questa cartella è vuota.",
     "open": "Apri",
-    "save": "Salva",
     "chooseFolder": "Scegli questa cartella",
-    "cancel": "Annulla",
     "selected": "Selezionato: {{name}}",
     "truncated": "Vengono mostrate solo le prime {{count}} voci. Per i file non elencati, inserirne il percorso esatto nel campo del percorso.",
     "replaceTitle": "Sostituire il file?",
@@ -477,20 +468,23 @@
   "inspect": {
     "title": "Dati",
     "text": "È possibile accedere al contenuto del file di archivio tramite la struttura ad albero a sinistra.",
-    "close": "Chiudi",
     "cannotOpen": "Il file non può essere aperto come archivio SIARD.",
     "tooMany": "Ci sono troppi archivi aperti. Chiuderne uno e riprovare.",
     "openFailed": "Non è stato possibile aprire l'archivio.",
     "backToStart": "Torna alla pagina iniziale",
     "leave": {
       "title": "Metadati modificati",
-      "text": "L'archivio contiene modifiche non salvate. Salvarle prima di uscire?",
-      "stay": "Rimanere"
+      "text": "L'archivio contiene modifiche non salvate. Salvarle prima di uscire?"
     }
   },
   "button": {
     "next": "Continua",
-    "previous": "Precedente"
+    "previous": "Precedente",
+    "cancel": "Annulla",
+    "save": "Salva",
+    "close": "Chiudi",
+    "ok": "OK",
+    "stay": "Resta"
   },
   "open": {
     "title": "Apri",
@@ -508,13 +502,42 @@
   "databasePreview": {
     "loading": "Caricamento della struttura del database…",
     "progress": "Avanzamento del caricamento",
-    "gone": "Questa anteprima non è più disponibile. Tornare indietro per riconnettersi.",
+    "gone": "La connessione al database è stata chiusa. Tornare indietro per riconnettersi.",
     "problem": {
       "wrong-credentials": "Il database ha rifiutato il nome utente o la password.",
       "unknown-host": "Il nome host non è stato trovato.",
       "unreachable": "Nessun database risponde a questo host e porta.",
       "other": "Non è stato possibile caricare la struttura del database."
     }
+  },
+  "archiveMetadata": {
+    "database": "Informazioni sul database",
+    "dbName": "Nome del database",
+    "description": "Descrizione",
+    "dataOwner": "Proprietario dei dati",
+    "dataOriginTimespan": "Periodo di origine",
+    "contact": "Contatto per domande",
+    "archiver": "Il tuo nome",
+    "archiverContact": "Dati di contatto",
+    "contactHint": "I futuri utenti con domande sull'archivio possono contattarti in questo modo, ad es. per e-mail o telefono.",
+    "options": "Opzioni di archiviazione",
+    "lobFolder": "Cartella per oggetti di grandi dimensioni",
+    "lobsInFolder": "Salva gli oggetti di grandi dimensioni in una cartella separata",
+    "changeFolder": "Modifica",
+    "lobFolderHint": "Altrimenti vengono salvati nel file d'archivio.",
+    "lobFolderNextToArchive": "La cartella verrà creata accanto al file d'archivio.",
+    "lobFolderMoveHint": "Se si sposta l'archivio, spostare anche questa cartella.",
+    "chooseOtherFolder": "Scegli un'altra cartella",
+    "nextToArchive": "Accanto al file d'archivio",
+    "lobFolderPathHint": "L'archivio salva esattamente questo percorso. Se si sposta o si rinomina la cartella, l'archivio non trova più gli oggetti di grandi dimensioni.",
+    "viewsAsTables": "Archivia viste come tabelle",
+    "optionsScope": "Queste opzioni valgono solo per «{{archive}}», non per «{{save}}».",
+    "optional": "{{label}} (opzionale)",
+    "archiveDatabase": "Archivia database",
+    "saveMetadataOnly": "Salva solo i metadati",
+    "previewClosed": "La connessione al database è stata chiusa. Copiare i valori seguenti, quindi tornare indietro per riconnettersi.",
+    "enteredValues": "Valori inseriti",
+    "selected": "Selezionato"
   },
   "export": {
     "button": "Esporta",
@@ -524,9 +547,6 @@
     "chooseFolder": "Scegli cartella…",
     "noFolder": "Nessuna cartella scelta",
     "start": "Avvia",
-    "cancel": "Annulla",
-    "close": "Chiudi",
-    "ok": "OK",
     "table": "Esportazione di {{table}}",
     "progress": "Avanzamento dell'esportazione",
     "tablesDone": "{{done}} di {{total}} tabelle",

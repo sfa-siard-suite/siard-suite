@@ -12,6 +12,7 @@ export default function LoadErrorAlert({
     | "archive.loadError"
     | "connections.loadError"
     | "connections.previewStartError"
+    | "databasePreview.problem.other"
     | "open.loadError";
 }) {
   const { t } = useTranslation();

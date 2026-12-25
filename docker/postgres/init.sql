@@ -21,7 +21,8 @@ CREATE TABLE library.book (
     title     VARCHAR(200) NOT NULL,
     published SMALLINT,
     isbn      VARCHAR(17) UNIQUE,
-    pages     INTEGER CHECK (pages > 0)
+    pages     INTEGER CHECK (pages > 0),
+    cover     BYTEA
 );
 
 INSERT INTO library.author (first_name, last_name, born, country) VALUES
@@ -53,3 +54,7 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA library TO reader;
 GRANT SELECT ON library.book_overview TO auditor;
 
 RESET ROLE;
+
+-- Covers for testing large objects; the other books have none. Only a superuser can read files.
+UPDATE library.book SET cover = pg_read_binary_file('/docker-entrypoint-initdb.d/claude.png')
+WHERE title IN ('Homo faber', 'Stiller');
