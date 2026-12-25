@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.URI;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -136,6 +137,12 @@ public class SiardFromDb {
                     archive.close();
                 } catch (Throwable closeFailure) {
                     t.addSuppressed(closeFailure);
+                }
+                // it was created above and would open like a complete archive, but with missing records
+                try {
+                    Files.deleteIfExists(fileArchive.toPath());
+                } catch (IOException deleteFailure) {
+                    t.addSuppressed(deleteFailure);
                 }
                 throw t;
             }

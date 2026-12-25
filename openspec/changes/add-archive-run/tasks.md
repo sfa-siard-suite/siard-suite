@@ -4,10 +4,11 @@ Scenario names refer to the delta specs. Every new text exists in de, fr, it and
 
 ## 1. siard-cmd and siard-api
 
-- [ ] 1.1 Add an optional table listener to `PrimaryDataFromDb` (table, position, number of tables), leaving `Progress` as it is (D6). Verify: a new unit test receives each table once, in order; without a listener the output is as before (`SiardCliOutputTest` passes).
-- [ ] 1.2 Close the result set, the statement and the table's writer when a table fails, and delete the temporary large-object folder also when copying from it fails (D4). Verify: a new test in which reading a table with large objects fails can delete the archive file afterwards and finds no `siard*` folder in its temporary directory. It also runs on Windows in CI.
-- [ ] 1.3 Make `ExportNames` usable outside its package (D7). Verify: `:siard-api:test` passes unchanged.
-- [ ] 1.4 Run the PostgreSQL integration tests of `siard-cmd` as their own command. Verify: they pass. If the sandbox blocks Docker or the Gradle cache, ask the user to run them.
+- [x] 1.1 Add an optional table listener to `PrimaryDataFromDb` (table, position, number of tables), leaving `Progress` as it is (D6). Verify: a new unit test receives each table once, in order; without a listener the output is as before (`SiardCliOutputTest` passes).
+- [x] 1.2 Close the result set, the statement and the table's writer when a table fails, and delete the temporary large-object folder also when copying from it fails (D4). Verify: a new test in which reading a table with large objects fails can delete the archive file afterwards and finds no `siard*` folder in its temporary directory. It also runs on Windows in CI.
+- [x] 1.2a Delete the incomplete archive file when archiving with the CLI fails, because it can now be closed and would open like a complete one. Verify: `SiardFromDbTest`; an existing file is still refused and kept.
+- [x] 1.3 Make `ExportNames` usable outside its package (D7). Verify: `:siard-api:test` passes unchanged.
+- [x] 1.4 Run the PostgreSQL integration tests of `siard-cmd` as their own command. Verify: they pass. If the sandbox blocks Docker or the Gradle cache, ask the user to run them.
 
 ## 2. Agent: the run
 

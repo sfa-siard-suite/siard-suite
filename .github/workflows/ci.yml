@@ -88,6 +88,10 @@ jobs:
       - name: Table export tests (siard-api)
         if: runner.os != 'Linux'
         run: ./gradlew :siard-api:test --tests "ch.admin.bar.siard2.api.export.*"
+      # a failed download must not keep files open, which Windows could then not delete; Linux runs it in the siard-cmd job
+      - name: Failed download tests (siard-cmd)
+        if: runner.os == 'Windows'
+        run: ./gradlew :siard-cmd:test --tests "ch.admin.bar.siard2.cmd.PrimaryDataFromDbTest"
       - name: Run Playwright browser tests (local app)
         run: ./gradlew :siard-web:local:e2eTest
       - name: Run Playwright browser tests (remote app)

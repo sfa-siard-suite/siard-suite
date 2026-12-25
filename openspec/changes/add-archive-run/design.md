@@ -299,5 +299,5 @@ To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names th
 - [A replaced folder contains files that are not large objects] → they are deleted with it. The question names the folder and says that everything in it is deleted.
 - [The old folder was renamed but cannot be deleted, because another program has just opened a file in it] → it stays as `mydb_lobs.old`, and the log names the path. The run's result does not change.
 - [siard-api takes the place to write to from the path stored in the archive] → the path is changed before closing, and again for a free name. The code allows this; task 2.5a confirms it with a test first.
-- [Changes in `siard-cmd` and `siard-api` reach the desktop and the CLI] → they only close and delete more on failure; the database integration tests cover the normal path.
+- [Changes in `siard-cmd` and `siard-api` reach the desktop and the CLI] → they only close and delete more on failure; the database integration tests cover the normal path. Because a failed archive can now be closed, the file the CLI left behind would open like a complete one. So the CLI now deletes it.
 - [Every window asks before closing while a run is running] → accepted; the text comes from the browser and cannot explain more.

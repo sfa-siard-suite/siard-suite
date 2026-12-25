@@ -117,8 +117,15 @@ public class PrimaryDataTransfer {
             iType = ResultSet.TYPE_FORWARD_ONLY;
         _conn.setHoldability(iHoldability);
         Statement stmt = _conn.createStatement(iType, iConcurrency, iHoldability);
-        stmt.setQueryTimeout(_iQueryTimeoutSeconds);
-        ResultSet rs = stmt.executeQuery(sbSql.toString());
+        ResultSet rs;
+        try {
+            stmt.setQueryTimeout(_iQueryTimeoutSeconds);
+            rs = stmt.executeQuery(sbSql.toString());
+        } catch (SQLException | RuntimeException e) {
+            try (stmt) {
+                throw e;
+            }
+        }
 
         LOG.debug("Data from table '{}.{}' successfully loaded", qiTable.getSchema(), qiTable.getName());
 

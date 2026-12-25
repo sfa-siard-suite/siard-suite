@@ -18,6 +18,7 @@ import org.apache.tika.Tika;
 import javax.xml.datatype.Duration;
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.math.BigDecimal;
@@ -40,12 +41,19 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
     private long recordsPercent = -1;
     private final Tika tika = new Tika();
     private PrintWriter out = new PrintWriter(System.out, true);
+    private TableListener tableListener = (table, position, tables) -> { };
+    private int tablesStarted = 0;
+    private int tablesTotal = 0;
 
     /** Sets the writer for user-facing progress output. Defaults to {@code System.out}. */
     public void setOut(PrintWriter out) {
         this.out = out;
     }
 
+    /** Sets the listener that is told each table before its records are read. Defaults to none. */
+    public void setTableListener(TableListener tableListener) {
+        this.tableListener = tableListener;
+    }
 
     private PrimaryDataFromDb(Connection connection, Archive archive) {
         super(connection, archive, null, true, true, true);
@@ -80,8 +88,11 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         this.progress = progress;
         /* determine total number of records in the database */
         recordsTotal = 0;
+        tablesStarted = 0;
+        tablesTotal = 0;
         for (int iSchema = 0; iSchema < _archive.getSchemas().size(); iSchema++) {
             Schema schema = _archive.getSchemas().get(iSchema);
+            tablesTotal = tablesTotal + schema.getTables().size();
             for (int iTable = 0; iTable < schema.getTables().size(); iTable++) {
                 recordsTotal = recordsTotal + schema.getTables().get(iTable)
                                                     .getMetaTable()
@@ -237,10 +248,24 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                                               table.getMetaTable()
                                                    .getName());
         out.println("  Table: " + qiTable.format());
-        long lRecord = 0;
         TableRecordRetainer rr = table.createTableRecords();
-        ResultSet rs = openTable(table, null);
-        Statement stmt = rs.getStatement();
+        // closed also when the table fails, so that the archive file and the temporary files can be deleted
+        try (Closeable writer = rr::close) {
+            ResultSet rs = openTable(table, null);
+            Statement stmt = rs.getStatement();
+            try (stmt; rs) {
+                getTableRecords(table, rs, rr);
+            }
+        }
+
+        LOG.debug("All data of table '{}.{}' successfully downloaded",
+                  qiTable.getSchema(),
+                  qiTable.getName());
+    }
+
+    /** Copies the records of the result set to the table's writer. */
+    private void getTableRecords(Table table, ResultSet rs, TableRecordRetainer rr) throws IOException, SQLException {
+        long lRecord = 0;
         StopWatch sw = StopWatch.getInstance();
         sw.start();
         long lBytesStart = rr.getByteCount();
@@ -260,15 +285,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         out.println("    Record " + lRecord + " (" + sw.formatRate(rr.getByteCount() - lBytesStart,
                                                                           sw.stop()) + " kB/s)");
         out.println("    Total: " + StopWatch.formatLong(lRecord) + " records (" + StopWatch.formatLong(rr.getByteCount()) + " bytes in " + sw.formatMs() + " ms)");
-        if (!rs.isClosed())
-            rs.close();
-        if (!stmt.isClosed())
-            stmt.close();
-        rr.close();
-
-        LOG.debug("All data of table '{}.{}' successfully downloaded",
-                  qiTable.getSchema(),
-                  qiTable.getName());
     }
 
     private long logTableRecordProgress(long lRecord, StopWatch sw, TableRecordRetainer rr, long lBytesStart) {
@@ -293,6 +309,7 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
 
         for (int iTable = 0; (iTable < schema.getTables().size()) && (!cancelRequested()); iTable++) {
             Table table = schema.getTables().get(iTable);
+            tableListener.tableStarted(table, ++tablesStarted, tablesTotal);
             getTable(table);
         }
 

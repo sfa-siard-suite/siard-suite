@@ -1010,14 +1010,15 @@ public abstract class ValueImpl
 
             OutputStream outputStream = new FileOutputStream(lobFile);
             getValueElement().setAttribute(ArchiveImpl._sATTR_FILE, lobFilename);
-            Writer writer = new ValidatingWriter(getValueElement(), outputStream);
-            writer.write(bufferPrefix, 0, iOffset);
-            if (iRead != -1) {
-                char[] bufferTransfer = new char[ArchiveImpl._iBUFFER_SIZE];
-                for (iRead = reader.read(bufferTransfer); iRead != -1; iRead = reader.read(bufferTransfer))
-                    writer.write(bufferTransfer, 0, iRead);
+            // close sets LENGTH and DIGEST; the file is closed also when reading fails, so that it can be deleted
+            try (Writer writer = new ValidatingWriter(getValueElement(), outputStream)) {
+                writer.write(bufferPrefix, 0, iOffset);
+                if (iRead != -1) {
+                    char[] bufferTransfer = new char[ArchiveImpl._iBUFFER_SIZE];
+                    for (iRead = reader.read(bufferTransfer); iRead != -1; iRead = reader.read(bufferTransfer))
+                        writer.write(bufferTransfer, 0, iRead);
+                }
             }
-            writer.close(); // sets LENGTH and DIGEST
             reader.close();
         } else if (iPreType != Types.NULL)
             throw new IllegalArgumentException("Cell of type " + SqlTypes.getTypeName(iPreType) + " cannot be set using a reader!");
@@ -1124,16 +1125,17 @@ public abstract class ValueImpl
 
             OutputStream outputStream = Files.newOutputStream(lobFile.toPath());
             getValueElement().setAttribute(ArchiveImpl._sATTR_FILE, lobFilename);
-            outputStream = new ValidatingOutputStream(getValueElement(), outputStream);
-            outputStream.write(bufferPrefix, 0, iOffset);
+            // the file is closed also when reading fails, so that it can be deleted
+            try (OutputStream validating = new ValidatingOutputStream(getValueElement(), outputStream)) {
+                validating.write(bufferPrefix, 0, iOffset);
 
-            if (iRead != -1) {
-                byte[] bufferTransfer = new byte[ArchiveImpl._iBUFFER_SIZE];
-                for (iRead = inputStream.read(bufferTransfer); iRead != -1; iRead = inputStream.read(bufferTransfer))
-                    outputStream.write(bufferTransfer, 0, iRead);
+                if (iRead != -1) {
+                    byte[] bufferTransfer = new byte[ArchiveImpl._iBUFFER_SIZE];
+                    for (iRead = inputStream.read(bufferTransfer); iRead != -1; iRead = inputStream.read(bufferTransfer))
+                        validating.write(bufferTransfer, 0, iRead);
+                }
             }
 
-            outputStream.close();
             inputStream.close();
 
         } else if (getPreType() != Types.NULL) {
