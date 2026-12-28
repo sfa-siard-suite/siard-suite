@@ -2,6 +2,9 @@ package ch.admin.bar.siard2.cmd;
 
 
 import ch.admin.bar.siard2.api.MetaColumn;
+import ch.admin.bar.siard2.api.MetaType;
+import ch.admin.bar.siard2.api.generated.CategoryType;
+
 import org.junit.jupiter.api.DisplayNameGeneration;
 import org.junit.jupiter.api.DisplayNameGenerator;
 import org.junit.jupiter.api.Nested;
@@ -395,5 +398,16 @@ public class ObjectValueReaderTest {
             assertNull(objectValueReader.read());
             verify(resultSet).getInt(0);
         }
+
+        @Test
+        void user_defined_type_takes_precedence_over_cardinality() throws IOException {
+            MetaType metaType = mock(MetaType.class);
+            doReturn(metaType).when(metaColumn).getMetaType();
+            doReturn(CategoryType.UDT).when(metaType).getCategoryType();
+            doReturn(3).when(metaColumn).getCardinality();
+
+            assertEquals(Types.STRUCT, objectValueReader.getDataType(metaColumn));
+        }
+
     }
 }

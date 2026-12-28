@@ -61,16 +61,14 @@ class ObjectValueReader {
     }
 
 
-    // TODO: this method should be moved to MetaColumn in SiardAPI
-    int getDataType(MetaColumn mc) throws IOException {
-        int iDataType = mc.getPreType();
-        if (mc.getCardinality() >= 0) iDataType = Types.ARRAY;
-        MetaType mt = mc.getMetaType();
-        if (mt != null) {
-            CategoryType cat = mt.getCategoryType();
-            if (cat == CategoryType.DISTINCT) iDataType = mt.getBasePreType();
-            else iDataType = Types.STRUCT;
+    // TODO: this method could be moved to MetaColumn in SiardAPI
+    int getDataType(MetaColumn metaColumn) throws IOException {
+        MetaType metaType = metaColumn.getMetaType();
+        if (metaType != null) {
+            return (metaType.getCategoryType() == CategoryType.DISTINCT) ? metaType.getBasePreType() : Types.STRUCT;
         }
-        return iDataType;
+        if (metaColumn.getCardinality() >= 0)
+            return Types.ARRAY;
+        return metaColumn.getPreType();
     }
 }
