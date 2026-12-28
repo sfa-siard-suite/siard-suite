@@ -1,6 +1,5 @@
 package ch.admin.bar.siard2.cmd;
 
-
 import ch.admin.bar.siard2.api.MetaColumn;
 import ch.admin.bar.siard2.api.MetaType;
 import ch.admin.bar.siard2.api.generated.CategoryType;
@@ -408,6 +407,5 @@ public class ObjectValueReaderTest {
 
             assertEquals(Types.STRUCT, objectValueReader.getDataType(metaColumn));
         }
-
     }
 }
