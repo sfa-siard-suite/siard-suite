@@ -381,5 +381,19 @@ public class ObjectValueReaderTest {
                          .getDataType(metaColumn);
             assertThrows(SQLException.class, objectValueReader::read);
         }
+
+        @Test
+        void reads_the_column_before_checking_wasNull()
+            throws IOException, SQLException
+        {
+            doReturn("SMALLINT").when(metaColumn).getTypeOriginal();
+            doReturn(Types.SMALLINT)
+                .when(objectValueReader)
+                .getDataType(metaColumn);
+            doReturn(true).when(resultSet).wasNull();
+
+            assertNull(objectValueReader.read());
+            verify(resultSet).getInt(0);
+        }
     }
 }

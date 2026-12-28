@@ -25,87 +25,39 @@ class ObjectValueReader {
     }
 
     public Object read() throws SQLException, IOException {
+        if (metaColumn.getTypeOriginal().equals("ROWID")) return null;
 
-        if (metaColumn.getTypeOriginal()
-                      .equals("ROWID")) return null;
-
-        // TODO: when migrating to Java 17+, use switch expression
         int dataType = getDataType(metaColumn);
-        Object oValue = null;
-        switch (dataType) {
-            case Types.CHAR:
-            case Types.VARCHAR:
-                oValue = resultSet.getString(position);
-                break;
-            case Types.CLOB:
-                oValue = resultSet.getClob(position);
-                break;
-            case Types.SQLXML:
-                oValue = resultSet.getSQLXML(position);
-                break;
-            case Types.NCHAR:
-            case Types.NVARCHAR:
-                oValue = resultSet.getNString(position);
-                break;
-            case Types.NCLOB:
-                oValue = resultSet.getNClob(position);
-                break;
-            case Types.BINARY:
-            case Types.VARBINARY:
-                oValue = resultSet.getBytes(position);
-                break;
-            case Types.BLOB:
-                oValue = resultSet.getBlob(position);
-                break;
-            case Types.DATALINK:
-                oValue = resultSet.getURL(position);
-                break;
-            case Types.BOOLEAN:
-                oValue = resultSet.getBoolean(position);
-                break;
-            case Types.SMALLINT:
-                oValue = resultSet.getInt(position);
-                break;
-            case Types.INTEGER:
-                oValue = resultSet.getLong(position);
-                break;
-            case Types.BIGINT:
-                BigDecimal bdInt = resultSet.getBigDecimal(position);
-                if (bdInt != null) oValue = bdInt.toBigIntegerExact();
-                break;
-            case Types.DECIMAL:
-            case Types.NUMERIC:
-                oValue = resultSet.getBigDecimal(position);
-                break;
-            case Types.REAL:
-                oValue = resultSet.getFloat(position);
-                break;
-            case Types.FLOAT:
-            case Types.DOUBLE:
-                oValue = resultSet.getDouble(position);
-                break;
-            case Types.DATE:
-                oValue = resultSet.getDate(position);
-                break;
-            case Types.TIME:
-                oValue = resultSet.getTime(position);
-                break;
-            case Types.TIMESTAMP:
-                oValue = resultSet.getTimestamp(position);
-                break;
-            case Types.OTHER:
-            case Types.STRUCT:
-                oValue = resultSet.getObject(position);
-                break;
-            case Types.ARRAY:
-                oValue = resultSet.getArray(position);
-                break;
-            default:
-                throw new SQLException("Invalid data type " + dataType + " (" + SqlTypes.getTypeName(dataType) + ") encountered!");
-        }
-        if (resultSet.wasNull()) return null;
+        Object value = switch (dataType) {
+            case Types.CHAR, Types.VARCHAR -> resultSet.getString(position);
+            case Types.CLOB -> resultSet.getClob(position);
+            case Types.SQLXML -> resultSet.getSQLXML(position);
+            case Types.NCHAR, Types.NVARCHAR -> resultSet.getNString(position);
+            case Types.NCLOB -> resultSet.getNClob(position);
+            case Types.BINARY, Types.VARBINARY -> resultSet.getBytes(position);
+            case Types.BLOB -> resultSet.getBlob(position);
+            case Types.DATALINK -> resultSet.getURL(position);
+            case Types.BOOLEAN -> resultSet.getBoolean(position);
+            case Types.SMALLINT -> resultSet.getInt(position);
+            case Types.INTEGER -> resultSet.getLong(position);
+            case Types.BIGINT -> {
+                BigDecimal bd = resultSet.getBigDecimal(position);
+                yield bd == null ? null : bd.toBigIntegerExact();
+            }
+            case Types.DECIMAL, Types.NUMERIC -> resultSet.getBigDecimal(position);
+            case Types.REAL -> resultSet.getFloat(position);
+            case Types.FLOAT, Types.DOUBLE -> resultSet.getDouble(position);
+            case Types.DATE -> resultSet.getDate(position);
+            case Types.TIME -> resultSet.getTime(position);
+            case Types.TIMESTAMP -> resultSet.getTimestamp(position);
+            case Types.OTHER, Types.STRUCT -> resultSet.getObject(position);
+            case Types.ARRAY -> resultSet.getArray(position);
+            default -> throw new SQLException(
+                    "Invalid data type " + dataType + " (" + SqlTypes.getTypeName(dataType) + ") encountered!"
+            );
+        };
 
-        return oValue;
+        return resultSet.wasNull() ? null : value;
     }
 
 
