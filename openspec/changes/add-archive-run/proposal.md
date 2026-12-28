@@ -42,7 +42,7 @@ Out of scope:
 - `siard-web/local/frontend`: run page, header indicator, metadata page, wizard frame, start page.
 - `siard-web/frontend-shared`: texts in de, fr, it and en.
 - `siard-cmd`: `PrimaryDataFromDb` reports the current table and closes what it opened when it fails. A successful run of the desktop and the CLI is as before; after a failure, the CLI deletes the incomplete archive file.
-- `siard-api`: safe folder names become usable outside the export; the temporary large-object folder is deleted also after a failure.
+- `siard-api`: safe folder names become usable outside the export; the temporary large-object folder is deleted also after a failure; a relative folder for large objects can contain spaces and other encoded characters.
 - `docs/sad/web-app-differences-from-desktop.md`: new deviations.
 - `.github/workflows/ci.yml`: the Windows job also runs the `siard-cmd` test for failed downloads, because only Windows refuses to delete open files.
 - No new dependency. Windows, macOS and Linux.

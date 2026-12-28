@@ -1,5 +1,6 @@
 package ch.admin.bar.siardsuite.localwebapp.archiving;
 
+import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunDto.TableRecords;
 import ch.admin.bar.siardsuite.localwebapp.preview.DatabasePreviews;
 import ch.admin.bar.siardsuite.localwebapp.preview.PreviewProblem;
@@ -16,6 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
@@ -34,6 +36,8 @@ import java.util.concurrent.Executors;
 public class ArchiveRuns {
 
     static final String TARGET_NOT_WRITABLE = "urn:siard-suite:target-not-writable";
+    static final String LOB_FOLDER_NOT_WRITABLE = "urn:siard-suite:lob-folder-not-writable";
+    static final String LOB_FOLDER_EXISTS = "urn:siard-suite:lob-folder-exists";
 
     private static final Logger LOG = LoggerFactory.getLogger(ArchiveRuns.class);
     private static final int CONNECTION_CHECK_SECONDS = 5;
@@ -52,34 +56,39 @@ public class ArchiveRuns {
     @Inject
     ArchiveRunWriter writer;
 
+    @Inject
+    FileMoves moves;
+
     private ArchiveRun current;
 
     /**
      * Checks the request and starts the run.
      *
      * @throws ProblemException 400 for a malformed request, 404 for a preview that is unknown or not ready, 409 with
-     *                          the type {@link DatabasePreviews#RUN_RUNNING} or {@link ArchiveRegistry#TARGET_OPEN},
-     *                          422 with the type {@link #TARGET_NOT_WRITABLE}, 503 if the preview's archive is busy
+     *                          the type {@link DatabasePreviews#RUN_RUNNING}, {@link ArchiveRegistry#TARGET_OPEN} or
+     *                          {@link #LOB_FOLDER_EXISTS}, 422 with the type {@link #TARGET_NOT_WRITABLE} or
+     *                          {@link #LOB_FOLDER_NOT_WRITABLE}, 503 if the preview's archive is busy
      */
     public synchronized ArchiveRun start(ArchiveRunRequest request) {
         if (request == null) {
             throw new ProblemException(400, "body is required");
         }
-        Path target = request.checkedTarget();
+        Path targetSiardFile = request.checkedTargetSiardFile();
         DatabasePreviews.Claim claim = previews.claim(request.previewId())
                 .orElseThrow(() -> new ProblemException(404, "Unknown database preview, or it is not ready"));
         ArchiveLease lease = null;
         try {
             lease = registry.acquire(scopes.scope(), claim.archiveId());
-            checkTarget(target);
-            if (ArchiveRunRequest.FULL.equals(request.kind()) && request.storeLobsExternally()) {
-                // replaced by task 2.5; until then a run must not put them into the archive file without saying so
-                throw new ProblemException(501, "A folder for large objects is not supported yet");
+            checkTarget(targetSiardFile);
+            if (request.usesLobFolder()) {
+                checkLobFolder(request, targetSiardFile, lease.archive());
             }
+            ArchiveFiles files = new ArchiveFiles(targetSiardFile, request.usesLobFolder(),
+                    request.lobParentFolderPath(), request.replaceLobFolder(), moves);
             ArchiveRun run = new ArchiveRun(ArchiveId.random().value(), lease.archive().getMetaData().getDbName(),
-                    request, target);
+                    request, targetSiardFile);
             ArchiveLease held = lease;
-            jobs.submit(() -> run(run, claim.connection(), held));
+            jobs.submit(() -> run(run, claim.connection(), held, files));
             current = run;
             return run;
         } catch (RuntimeException e) {
@@ -100,20 +109,50 @@ public class ArchiveRuns {
         jobs.shutdownNow();
     }
 
-    private void checkTarget(Path target) {
-        Path folder = target.getParent();
+    private void checkTarget(Path targetSiardFile) {
+        Path folder = targetSiardFile.getParent();
         if (!Files.isDirectory(folder) || !Files.isWritable(folder)) {
             throw new ProblemException(422, TARGET_NOT_WRITABLE,
                     "The target's folder does not exist or may not be written", null);
         }
-        registry.checkNotOpen(target);
+        registry.checkNotOpen(targetSiardFile);
     }
 
-    private void run(ArchiveRun run, Connection connection, ArchiveLease lease) {
-        List<TableRecords> tables = null;
+    private static void checkLobFolder(ArchiveRunRequest request, Path targetSiardFile, Archive preview) {
+        Path parentFolder = request.lobParentFolderPath();
+        if (parentFolder != null && (!Files.isDirectory(parentFolder) || !Files.isWritable(parentFolder))) {
+            throw new ProblemException(422, LOB_FOLDER_NOT_WRITABLE,
+                    "The folder for large objects does not exist or may not be written", null);
+        }
+        Path folder = LobFolder.of(targetSiardFile, parentFolder).path();
+        if (!ArchiveFiles.exists(folder) || !needsLobFolder(preview, request.viewsAsTables())) {
+            return;
+        }
+        if (!ArchiveFiles.isFolder(folder)) {
+            throw new ProblemException(422, LOB_FOLDER_NOT_WRITABLE,
+                    "A file or link has the name of the folder for large objects", null);
+        }
+        if (!request.replaceLobFolder()) {
+            throw new ProblemException(409, LOB_FOLDER_EXISTS, folder.toString(), null);
+        }
+    }
+
+    private static boolean needsLobFolder(Archive preview, boolean viewsAsTables) {
+        try {
+            return LobFolder.isNeeded(preview, viewsAsTables);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private record Written(List<TableRecords> tables, ArchiveFiles.Saved saved) {
+    }
+
+    private void run(ArchiveRun run, Connection connection, ArchiveLease lease, ArchiveFiles files) {
+        Written written = null;
         Throwable failure = null;
         try {
-            tables = write(run, connection, lease.file());
+            written = write(run, connection, lease.file(), files);
         } catch (Exception | Error e) {
             failure = e;
         }
@@ -126,35 +165,28 @@ public class ArchiveRuns {
                 previews.giveBackClosed();
             }
         } finally {
-            end(run, tables, failure);
+            end(run, written, failure);
         }
     }
 
-    /** Writes the part file and renames it to the target; on any failure the part file is deleted. */
-    private List<TableRecords> write(ArchiveRun run, Connection connection, Path previewFile)
+    /** Writes the part files and gives them their final names; on any failure they are deleted. */
+    private Written write(ArchiveRun run, Connection connection, Path previewFile, ArchiveFiles files)
             throws IOException, SQLException {
-        Path part = PartFile.of(run.target());
         try {
-            // one left by a crash
-            Files.deleteIfExists(part);
+            files.deleteLeftovers();
             List<TableRecords> tables = null;
             if (run.isFull()) {
-                tables = writer.writeFull(run, connection, part);
+                tables = writer.writeFull(run, connection, files);
             } else {
-                writer.writeMetadata(run, previewFile, part);
+                writer.writeMetadata(run, previewFile, files.incompleteSiardFile());
             }
-            PartFile.checkOpens(part);
+            PartFile.checkOpens(files.incompleteSiardFile());
             if (run.cancelRequested()) {
                 throw new IOException("cancelled");
             }
-            PartFile.rename(part, run.target());
-            return tables;
+            return new Written(tables, files.complete());
         } catch (IOException | SQLException | RuntimeException | Error e) {
-            try {
-                Files.deleteIfExists(part);
-            } catch (IOException deleteFailure) {
-                LOG.warn("The incomplete archive could not be deleted", deleteFailure);
-            }
+            files.discard();
             throw e;
         }
     }
@@ -176,9 +208,9 @@ public class ArchiveRuns {
         }
     }
 
-    private static void end(ArchiveRun run, List<TableRecords> tables, Throwable failure) {
+    private static void end(ArchiveRun run, Written written, Throwable failure) {
         if (failure == null) {
-            run.done(tables);
+            run.done(written.tables(), written.saved());
         } else if (run.cancelRequested()) {
             run.cancelled();
         } else {

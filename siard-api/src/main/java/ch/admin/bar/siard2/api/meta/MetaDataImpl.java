@@ -424,10 +424,9 @@ public class MetaDataImpl
         if (!uriLobFolder.isAbsolute()) {
             if (uriLobFolder.getPath()
                             .startsWith("..")) {
-                String sPathRelativeToSiard = uriLobFolder.getPath()
-                                                          .substring(3);
-                if (sPathRelativeToSiard.length() == 0)
-                    sPathRelativeToSiard = "./";
+                // still encoded, because it is parsed as a URI again
+                String sPathRelativeToSiard = "./" + uriLobFolder.getRawPath()
+                                                                 .substring(3);
                 try {
                     uriLobFolder = new URI(sPathRelativeToSiard);
                     URI uriResolver = getArchive().getFile()

@@ -44,11 +44,14 @@ public class ArchiveRunsResource {
                     content = @Content(mediaType = ProblemDetail.MEDIA_TYPE,
                             schema = @Schema(implementation = ProblemDetail.class))),
             @APIResponse(responseCode = "409", description = "Type urn:siard-suite:archive-run-running: a database is "
-                    + "being archived; type urn:siard-suite:target-open: the target is open in SIARD Suite",
+                    + "being archived; type urn:siard-suite:target-open: the target is open in SIARD Suite; type "
+                    + "urn:siard-suite:lob-folder-exists: the folder for large objects exists",
                     content = @Content(mediaType = ProblemDetail.MEDIA_TYPE,
                             schema = @Schema(implementation = ProblemDetail.class))),
             @APIResponse(responseCode = "422", description = "Type urn:siard-suite:target-not-writable: the target's "
-                    + "folder is missing or not writable",
+                    + "folder is missing or not writable; type urn:siard-suite:lob-folder-not-writable: the "
+                    + "chosen parent folder for large objects is missing or not writable, or this archive's folder, for "
+                    + "example mydb_lobs, cannot be created because a file with the same name exists",
                     content = @Content(mediaType = ProblemDetail.MEDIA_TYPE,
                             schema = @Schema(implementation = ProblemDetail.class))),
             @APIResponse(responseCode = "503", description = "The preview's archive is busy",

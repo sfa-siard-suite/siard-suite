@@ -29,6 +29,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -40,6 +41,7 @@ import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.s
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -146,6 +148,37 @@ class PostgresArchiveRunTest {
             assertEquals("done", awaitEnd(start(request), Duration.ofMinutes(3)).path("state.state"));
         } finally {
             execute("DROP VIEW public.slow");
+        }
+    }
+
+    @Test
+    void largeObjectsInAFolder() throws Exception {
+        execute("CREATE TABLE public.photos (id INTEGER, photo BYTEA)",
+                "INSERT INTO public.photos VALUES (1, decode(repeat('07', 10000), 'hex')), (2, NULL)");
+        try {
+            Path target = dir.resolve("My Photos.siard");
+            Map<String, Object> request = request(readyPreview(), "full", target);
+            request.put("storeLobsExternally", true);
+
+            Response run = awaitEnd(start(request), WAIT);
+
+            assertEquals("done", run.path("state.state"));
+            assertEquals(dir.resolve("My Photos_lobs").toString(), run.path("writtenLobFolder"));
+            assertEquals(List.of("My Photos.siard", "My Photos_lobs"), names());
+            byte[] photo = new byte[10_000];
+            Arrays.fill(photo, (byte) 7);
+            assertArrayEquals(photo, Files.readAllBytes(
+                    dir.resolve("My Photos_lobs/public/photos/photo/record0.bin")));
+            Archive archive = open(target);
+            try {
+                TableRecordDispenser records = archive.getSchema("public").getTable("photos").openTableRecords();
+                assertArrayEquals(photo, records.get().getCell(1).getBytes());
+                records.close();
+            } finally {
+                archive.close();
+            }
+        } finally {
+            execute("DROP TABLE public.photos");
         }
     }
 

@@ -14,17 +14,20 @@ public final class ArchiveRun implements Progress, TableListener {
     private final String id;
     private final String dbName;
     private final ArchiveRunRequest request;
-    private final Path target; // where the siard file should be created
+    private final Path targetSiardFile; // where the siard file should be created
+    private Path writtenSiardFile; // where it is created; differs if the target could not be replaced
+    private Path writtenLobFolder;
     private ArchiveRunState state;
     private List<TableRecords> tables = List.of();
     private boolean cancelRequested;
     private boolean seen;
 
-    ArchiveRun(String id, String dbName, ArchiveRunRequest request, Path target) {
+    ArchiveRun(String id, String dbName, ArchiveRunRequest request, Path targetSiardFile) {
         this.id = id;
         this.dbName = dbName;
         this.request = request;
-        this.target = target;
+        this.targetSiardFile = targetSiardFile;
+        this.writtenSiardFile = targetSiardFile;
         this.state = phase(isFull() ? ArchiveRunState.STRUCTURE : ArchiveRunState.SAVING);
     }
 
@@ -40,10 +43,6 @@ public final class ArchiveRun implements Progress, TableListener {
         return request;
     }
 
-    Path target() {
-        return target;
-    }
-
     boolean isFull() {
         return ArchiveRunRequest.FULL.equals(request.kind());
     }
@@ -53,9 +52,10 @@ public final class ArchiveRun implements Progress, TableListener {
     }
 
     synchronized ArchiveRunDto toDto() {
-        return new ArchiveRunDto(id, request.previewId(), dbName, request.kind(), target.toString(),
-                target.toString(), request.metadata(), request.storeLobsExternally(), request.lobFolder(),
-                request.viewsAsTables(), seen, state, tables);
+        return new ArchiveRunDto(id, request.previewId(), dbName, request.kind(), targetSiardFile.toString(),
+                writtenSiardFile.toString(), request.metadata(), request.storeLobsExternally(),
+                request.lobParentFolder(), request.viewsAsTables(), seen, state, tables,
+                writtenLobFolder == null ? null : writtenLobFolder.toString());
     }
 
     synchronized void readingRecords() {
@@ -98,7 +98,9 @@ public final class ArchiveRun implements Progress, TableListener {
     }
 
     /** @param tables the records per table of a full run, null for a metadata run */
-    synchronized void done(List<TableRecords> tables) {
+    synchronized void done(List<TableRecords> tables, ArchiveFiles.Saved saved) {
+        writtenSiardFile = saved.siardFile();
+        writtenLobFolder = saved.lobFolder();
         if (tables == null) {
             state = new ArchiveRunState.Done(null);
         } else {

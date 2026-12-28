@@ -29,8 +29,8 @@ All under `/api/archive-runs`, in the package `localwebapp.archiving`:
 
 | Request | Answer |
 |---|---|
-| `POST` `{previewId, kind: "full" \| "metadata", path, metadata, storeLobsExternally, lobFolder?, replaceLobFolder?, viewsAsTables}` | 202 `{runId}` |
-| `GET /{runId}` | the run: `previewId`, `dbName`, `kind`, `requestedPath`, `path`, `metadata`, options, `seen`, state, and once done the records per table and the path of the folder with the large objects, if there is one. |
+| `POST` `{previewId, kind: "full" \| "metadata", path, metadata, storeLobsExternally, lobParentFolder?, replaceLobFolder?, viewsAsTables}` | 202 `{runId}` |
+| `GET /{runId}` | the run: `previewId`, `dbName`, `kind`, `requestedPath`, `path`, `metadata`, options, `seen`, state, and once done the records per table and `writtenLobFolder`, the path of the folder with the large objects, if there is one. |
 | `DELETE /{runId}` | 204; cancels a running run, changes nothing once it has ended |
 | `PUT /{runId}/seen` | 204; the result was seen or dismissed |
 
@@ -45,7 +45,7 @@ The browser needs the agent's copy because leaving the wizard deletes the draft.
 
 `requestedPath` is the file the user chose, the `path` of the `POST`. In the answer, `path` is the file that is written; it differs only if the chosen one could not be replaced (D4).
 
-`storeLobsExternally` is the checkbox. `lobFolder` is another folder the user chose; without it the large objects go next to the archive file. `lobFolder` without `storeLobsExternally` is malformed.
+`storeLobsExternally` is the checkbox. `lobParentFolder` is another folder the user chose; without it the large objects go next to the archive file. `lobParentFolder` without `storeLobsExternally` is malformed.
 
 Refusals of `POST`: 400 malformed; 404 unknown preview or one that is not ready; 409 with type `archive-run-running`, `lob-folder-exists` (detail: the path) or `target-open`; 422 with type `target-not-writable` or `lob-folder-not-writable`. The metadata page shows them, and its form stays as it is. For `lob-folder-exists` it asks whether to replace the folder and sends the same request again with `replaceLobFolder: true` (D7).
 
@@ -124,7 +124,7 @@ Next to the archive file: /data/mydb_lobs/library/book/cover/record0.bin
 Another folder chosen:    /mnt/share/lobs/mydb_lobs/library/book/cover/record0.bin
 ```
 - **In another folder too:** several archives can then use the same folder on a network drive without mixing their files, and replacing concerns only this archive's folder, never the one the user chose.
-- **What the archive stores:** `../mydb_lobs/` for the folder next to it, which siard-api resolves against the archive's folder, so both can be moved together. For another folder it is the absolute `file:` URI. Both are encoded, so spaces and upper and lower case are kept. The desktop's way lowercases the path and fails for spaces.
+- **What the archive stores:** `../mydb_lobs/` for the folder next to it, which siard-api resolves against the archive's folder, so both can be moved together. For another folder it is the absolute `file:` URI. Both are encoded, so spaces and upper and lower case are kept. The desktop's way lowercases the path and fails for spaces. siard-api could not resolve a relative folder with encoded characters; this is fixed there, so that `../My%20Archive_lobs/` can be written and read.
 - **Subfolders:** each top-level large-object column (the desktop's types: BLOB, CLOB, NCLOB, BINARY, VARBINARY) gets `<schema>/<table>/<column>/`. The names are made valid and unique with the export's `ExportNames`, which becomes public.
 - **No large objects:** without such a column no folder is created and nothing is asked. siard-api keeps small values in the table's file, so a folder can also stay empty; it is then deleted at the end, and the result names none.
 
@@ -156,9 +156,11 @@ At the very end:  mydb_lobs/       -> mydb_lobs.old/    or the next free name
                   delete mydb_lobs.old/                 without following links
 ```
 - siard-api writes to the folder the archive names. So this is the part folder until the last record is written; the final path is set before the archive is closed. The file on disk only ever contains the final path, because siard-api writes this information when it closes the archive.
+- `ArchiveFiles` holds the names and the order of these steps, `LobFolder` the folder's name and what the archive stores. The renames are a bean of their own, `FileMoves`, so that a test can refuse one on every system.
+- If the user agreed to replace the old folder but the new archive has stored no large object, the old folder is still deleted, because the archive it belonged to is replaced.
 - After a cancel or a failure, only the part file and the part folder are deleted. Those left by a crash are replaced by the next run.
 - If a rename fails, the free name of D4 is used. The same happens if `mydb_lobs` exists at the end without the user having been asked, because it appeared or the structure changed after the start: nothing is replaced without consent.
-- If something that is not a folder has the name, the start is refused with `lob-folder-not-writable`; it is never replaced.
+- If something that is not a folder has the name, the start is refused with `lob-folder-not-writable`; it is never replaced. A link to a folder counts as such too.
 
 "Save metadata only" ignores the folder and the views option, asks nothing and writes no folder into the file, as the page says.
 
@@ -299,6 +301,7 @@ To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names th
 - [Another program writes into the new folder during the run] → its files are deleted with a cancelled run. The run has just created the folder, so this is unlikely.
 - [A replaced folder contains files that are not large objects] → they are deleted with it. The question names the folder and says that everything in it is deleted.
 - [The old folder was renamed but cannot be deleted, because another program has just opened a file in it] → it stays as `mydb_lobs.old`, and the log names the path. The run's result does not change.
-- [siard-api takes the place to write to from the path stored in the archive] → the path is changed before closing, and again for a free name. The code allows this; task 2.5a confirms it with a test first.
+- [siard-api takes the place to write to from the path stored in the archive] → the path is changed before closing, and again for a free name. `ExternalLobFolderTest` in siard-api confirms that both work.
+- [Fixing how siard-api reads relative folders reaches the desktop and the CLI] → only relative folders with encoded characters change. With a space (`%20`), writing and reading failed before and now work. If the folder's name itself contains `#`, `?` or text like `%20`, the CLI stored the large objects in a wrong place and read them from there; now it uses the folder the archive names. Accepted: in an existing archive of this kind, the large objects are not found until they are moved into the named folder. siard-api does not look in the old place too, because it would then read from a folder the archive does not name.
 - [Changes in `siard-cmd` and `siard-api` reach the desktop and the CLI] → they only close and delete more on failure; the database integration tests cover the normal path. Because a failed archive can now be closed, the file the CLI left behind would open like a complete one. So the CLI now deletes it.
 - [Every window asks before closing while a run is running] → accepted; the text comes from the browser and cannot explain more.

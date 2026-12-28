@@ -15,12 +15,18 @@ public record ArchiveRunDto(
         @Schema(required = true, description = "The file that is written") String path,
         @Schema(required = true) EnteredMetadata metadata,
         @Schema(required = true) boolean storeLobsExternally,
-        String lobFolder,
+        @Schema(description = "As requested: the chosen parent folder for large objects, for example /mnt/share; "
+                + "absent if none was chosen")
+        String lobParentFolder,
         @Schema(required = true) boolean viewsAsTables,
         @Schema(required = true, description = "Whether the result was seen or dismissed") boolean seen,
         @Schema(required = true) ArchiveRunState state,
         @Schema(required = true, description = "The records per table once a full run is done, otherwise empty")
-        List<TableRecords> tables) {
+        List<TableRecords> tables,
+        @Schema(description = "The result: the path of the folder in which this archive's large objects were stored, "
+                + "for example /mnt/share/mydb_lobs. Absent until the run is done, and if no large objects were "
+                + "stored in a folder")
+        String writtenLobFolder) {
 
     /** The number of records archived of a table. */
     @Schema(name = "ArchiveRunTable")

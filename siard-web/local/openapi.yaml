@@ -101,8 +101,10 @@ components:
           $ref: "#/components/schemas/EnteredMetadata"
         storeLobsExternally:
           type: boolean
-        lobFolder:
+        lobParentFolder:
           type: string
+          description: "As requested: the chosen parent folder for large objects,\
+            \ for example /mnt/share; absent if none was chosen"
         viewsAsTables:
           type: boolean
         seen:
@@ -115,6 +117,11 @@ components:
           items:
             $ref: "#/components/schemas/ArchiveRunTable"
           description: "The records per table once a full run is done, otherwise empty"
+        writtenLobFolder:
+          type: string
+          description: "The result: the path of the folder in which this archive's\
+            \ large objects were stored, for example /mnt/share/mydb_lobs. Absent\
+            \ until the run is done, and if no large objects were stored in a folder"
     ArchiveRunCancelled:
       type: object
     ArchiveRunDone:
@@ -164,10 +171,14 @@ components:
         storeLobsExternally:
           type: boolean
           description: Store large objects in a folder of their own; full only
-        lobFolder:
+        lobParentFolder:
           type: string
-          description: "Absolute path of the folder in which that folder is created;\
-            \ absent: next to the archive file"
+          description: "Absolute path of where the folder for large objects should\
+            \ be created. Absent: mydb_lobs is created next to the archive file"
+        replaceLobFolder:
+          type: boolean
+          description: "Replace an existing folder for this archive's large objects,\
+            \ with everything in it; without it such a folder is answered 409"
         viewsAsTables:
           type: boolean
           description: Archive views as tables; full only
@@ -1484,14 +1495,18 @@ paths:
         "409":
           description: "Type urn:siard-suite:archive-run-running: a database is being\
             \ archived; type urn:siard-suite:target-open: the target is open in SIARD\
-            \ Suite"
+            \ Suite; type urn:siard-suite:lob-folder-exists: the folder for large\
+            \ objects exists"
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/ProblemDetail"
         "422":
           description: "Type urn:siard-suite:target-not-writable: the target's folder\
-            \ is missing or not writable"
+            \ is missing or not writable; type urn:siard-suite:lob-folder-not-writable:\
+            \ the chosen parent folder for large objects is missing or not writable,\
+            \ or this archive's folder, for example mydb_lobs, cannot be created because\
+            \ a file with the same name exists"
           content:
             application/problem+json:
               schema:

@@ -21,7 +21,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Writes the archive file of a run. A bean of its own, so that tests can hold a run or make it fail. */
+/**
+ * Writes the archive file of a run. A bean of its own, so that tests can replace what is read from the database, hold
+ * a run or make it fail.
+ */
 @ApplicationScoped
 public class ArchiveRunWriter {
 
@@ -29,35 +32,46 @@ public class ArchiveRunWriter {
     private static final int NO_QUERY_TIMEOUT = 0;
 
     /**
-     * Writes the database to the new file {@code file}: reads the structure again, because the views option changes
-     * it, then the records.
+     * Writes the database to the run's part file, and its large objects to the part folder if the run has one: reads
+     * the structure again, because the views option changes it, then the records.
      *
      * @return the number of records written per table
      */
-    public List<TableRecords> writeFull(ArchiveRun run, Connection connection, Path file)
+    List<TableRecords> writeFull(ArchiveRun run, Connection connection, ArchiveFiles files)
             throws IOException, SQLException {
         Archive archive = ArchiveImpl.newInstance();
-        archive.create(file.toFile());
+        archive.create(files.incompleteSiardFile().toFile());
         return closing(archive, () -> {
-            MetaDataFromDb structure = MetaDataFromDb.newInstance(connection.getMetaData(), archive.getMetaData());
-            structure.setQueryTimeout(NO_QUERY_TIMEOUT);
-            structure.download(run.request().viewsAsTables(), false, run);
+            readStructure(run, connection, archive);
             archive.getMetaData().setDbName(run.dbName());
             run.request().metadata().applyTo(archive.getMetaData());
 
+            files.useIncompleteLobFolder(archive);
+
             run.readingRecords();
-            PrimaryDataFromDb records = PrimaryDataFromDb.newInstance(connection, archive);
-            records.setQueryTimeout(NO_QUERY_TIMEOUT);
-            // its texts are for the command line
-            records.setOut(new PrintWriter(Writer.nullWriter()));
-            records.setTableListener(run);
-            records.download(run);
+            readRecords(run, connection, archive);
+            files.useTargetLobFolder(archive);
             return recordsPerTable(archive);
         });
     }
 
+    void readStructure(ArchiveRun run, Connection connection, Archive archive) throws IOException, SQLException {
+        MetaDataFromDb structure = MetaDataFromDb.newInstance(connection.getMetaData(), archive.getMetaData());
+        structure.setQueryTimeout(NO_QUERY_TIMEOUT);
+        structure.download(run.request().viewsAsTables(), false, run);
+    }
+
+    void readRecords(ArchiveRun run, Connection connection, Archive archive) throws IOException, SQLException {
+        PrimaryDataFromDb records = PrimaryDataFromDb.newInstance(connection, archive);
+        records.setQueryTimeout(NO_QUERY_TIMEOUT);
+        // its texts are for the command line
+        records.setOut(new PrintWriter(Writer.nullWriter()));
+        records.setTableListener(run);
+        records.download(run);
+    }
+
     /** Copies the preview's archive to {@code file} and sets the entered metadata in the copy. */
-    public void writeMetadata(ArchiveRun run, Path previewFile, Path file) throws IOException, SQLException {
+    void writeMetadata(ArchiveRun run, Path previewFile, Path file) throws IOException, SQLException {
         Files.copy(previewFile, file, StandardCopyOption.REPLACE_EXISTING);
         Archive archive = ArchiveImpl.newInstance();
         archive.open(file.toFile());

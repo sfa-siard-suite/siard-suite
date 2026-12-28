@@ -17,8 +17,10 @@ public record ArchiveRunRequest(
         @Schema(required = true) EnteredMetadata metadata,
         @Schema(required = true, description = "Store large objects in a folder of their own; full only")
         boolean storeLobsExternally,
-        @Schema(description = "Absolute path of the folder in which that folder is created; absent: next to the "
-                + "archive file") String lobFolder,
+        @Schema(description = "Absolute path of where the folder for large objects should be created. Absent: "
+                + "mydb_lobs is created next to the archive file") String lobParentFolder,
+        @Schema(description = "Replace an existing folder for this archive's large objects, with everything in it; "
+                + "without it such a folder is answered 409") boolean replaceLobFolder,
         @Schema(required = true, description = "Archive views as tables; full only") boolean viewsAsTables) {
 
     static final String FULL = "full";
@@ -29,7 +31,7 @@ public record ArchiveRunRequest(
      *
      * @throws ProblemException 400 for a malformed one
      */
-    Path checkedTarget() {
+    Path checkedTargetSiardFile() {
         if (previewId == null) {
             throw new ProblemException(400, "previewId is required");
         }
@@ -39,17 +41,27 @@ public record ArchiveRunRequest(
         if (metadata == null || isBlank(metadata.dataOwner()) || isBlank(metadata.dataOriginTimespan())) {
             throw new ProblemException(400, "metadata with dataOwner and dataOriginTimespan is required");
         }
-        if (lobFolder != null) {
+        if (lobParentFolder != null) {
             if (!storeLobsExternally) {
-                throw new ProblemException(400, "lobFolder requires storeLobsExternally");
+                throw new ProblemException(400, "lobParentFolder requires storeLobsExternally");
             }
-            FilePaths.parse(lobFolder);
+            FilePaths.parse(lobParentFolder);
         }
-        Path target = FilePaths.parse(path);
-        if (target.getFileName() == null || Files.isDirectory(target)) {
+        Path targetSiardFile = FilePaths.parse(path);
+        if (targetSiardFile.getFileName() == null || Files.isDirectory(targetSiardFile)) {
             throw new ProblemException(400, "The path is not a file");
         }
-        return target;
+        return targetSiardFile;
+    }
+
+    /** Whether this run stores large objects in a folder of their own; a metadata run (not a full run) has none. */
+    boolean usesLobFolder() {
+        return FULL.equals(kind) && storeLobsExternally;
+    }
+
+    /** The folder in which the folder for large objects is created, or null for next to the archive file. */
+    Path lobParentFolderPath() {
+        return usesLobFolder() && lobParentFolder != null ? FilePaths.parse(lobParentFolder) : null;
     }
 
     private static boolean isBlank(String value) {

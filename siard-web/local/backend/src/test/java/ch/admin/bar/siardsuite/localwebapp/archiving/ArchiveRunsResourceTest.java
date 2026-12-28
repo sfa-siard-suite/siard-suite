@@ -2,40 +2,24 @@ package ch.admin.bar.siardsuite.localwebapp.archiving;
 
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
-import ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunDto.TableRecords;
-import ch.admin.bar.siardsuite.localwebapp.database.DbmsConnectionData;
-import ch.admin.bar.siardsuite.localwebapp.preview.DatabasePreviews;
-import ch.admin.bar.siardsuite.localwebapp.preview.JdbcPreviewLoader;
 import ch.admin.bar.siardsuite.localwebapp.preview.PreviewFixtures;
-import ch.admin.bar.siardsuite.localwebapp.preview.PreviewState;
 import ch.admin.bar.siardsuite.localwebapp.support.Sessions;
 import ch.admin.bar.siardsuite.webcore.archive.ArchiveRegistry;
-import ch.enterag.utils.background.Progress;
-import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
-import jakarta.inject.Inject;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.RUNS;
@@ -43,7 +27,6 @@ import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.a
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.get;
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.post;
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.request;
-import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.start;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -57,98 +40,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 /**
- * Specs local-web-archive-run and "A running archive run keeps its preview" through the REST API. The preview has a
- * fake loader; a full run has a fake writer that waits until released, a metadata run the real one. Full runs
- * against a database are in {@link PostgresArchiveRunTest}.
+ * Specs local-web-archive-run and "A running archive run keeps its preview" through the REST API; the fakes are in
+ * {@link ArchiveRunTestBase}. Folders for large objects are in {@link ArchiveRunLobFolderTest}, full runs against a
+ * database in {@link PostgresArchiveRunTest}.
  */
 @QuarkusTest
-class ArchiveRunsResourceTest {
+class ArchiveRunsResourceTest extends ArchiveRunTestBase {
 
     private static final String RUN_RUNNING = "urn:siard-suite:archive-run-running";
-    private static final Map<String, String> PREVIEW = Map.of("dbmsId", "postgresql", "host", "localhost",
-            "port", "5432", "dbName", "shop", "user", "admin", "password", "s3cret-Pa55");
-
-    @Inject
-    DatabasePreviews previews;
-
-    @Inject
-    ArchiveRegistry registry;
-
-    @TempDir
-    Path dir;
-
-    private final List<Path> previewFiles = new ArrayList<>();
-    private final List<AtomicBoolean> closed = new ArrayList<>();
-    private final List<String> startedPreviews = new ArrayList<>();
-    private final List<String> startedRuns = new ArrayList<>();
-    private final CountDownLatch loading = new CountDownLatch(1);
-    private final CountDownLatch writing = new CountDownLatch(1);
-    private volatile boolean failing;
-    private Path folder;
-
-    @BeforeEach
-    void fakes() throws IOException {
-        folder = Files.createDirectory(dir.resolve("target"));
-        loading.countDown();
-        installLoader(loading);
-        QuarkusMock.installMockForType(new ArchiveRunWriter() {
-            @Override
-            public List<TableRecords> writeFull(ArchiveRun run, Connection connection, Path file)
-                    throws IOException, SQLException {
-                PreviewFixtures.writeStructure(file);
-                run.readingRecords();
-                run.notifyProgress(40);
-                try {
-                    while (!writing.await(10, TimeUnit.MILLISECONDS)) {
-                        if (run.cancelRequested()) {
-                            throw new IOException("cancelled");
-                        }
-                    }
-                } catch (InterruptedException e) {
-                    throw new IOException(e);
-                }
-                if (failing) {
-                    throw new SQLException("failed");
-                }
-                return List.of(new TableRecords("public", "customer", 3), new TableRecords("public", "orders", 5));
-            }
-        }, ArchiveRunWriter.class);
-    }
-
-    private void installLoader(CountDownLatch released) {
-        QuarkusMock.installMockForType(new JdbcPreviewLoader() {
-            @Override
-            public Loaded load(DbmsConnectionData database, Progress progress, Consumer<Connection> connected)
-                    throws Exception {
-                AtomicBoolean isClosed = new AtomicBoolean();
-                Path file = dir.resolve("preview-" + previewFiles.size() + ".siard");
-                previewFiles.add(file);
-                closed.add(isClosed);
-                Connection connection = PreviewFixtures.connection(isClosed);
-                connected.accept(connection);
-                while (!released.await(10, TimeUnit.MILLISECONDS)) {
-                    if (progress.cancelRequested()) {
-                        throw new SQLException("connection closed");
-                    }
-                }
-                PreviewFixtures.writeStructure(file);
-                return new Loaded(file, connection);
-            }
-        }, JdbcPreviewLoader.class);
-    }
-
-    @AfterEach
-    void endAll() throws Exception {
-        writing.countDown();
-        for (String run : startedRuns) {
-            if (get(run).statusCode() == 200) {
-                ArchiveRunFixtures.awaitEnd(run, java.time.Duration.ofSeconds(20));
-            }
-        }
-        startedPreviews.forEach(previews::delete);
-        registry.closeAll();
-    }
-
     // --- Start an archive run
 
     @Test
@@ -161,7 +60,7 @@ class ArchiveRunsResourceTest {
         assertRefused(with(request(preview, "full", target), "metadata", Map.of("dataOwner", "City archive")), 400);
         assertRefused(with(request(preview, "full", target), "metadata",
                 Map.of("dataOwner", " ", "dataOriginTimespan", "2020")), 400);
-        assertRefused(with(request(preview, "full", target), "lobFolder", folder.toString()), 400);
+        assertRefused(with(request(preview, "full", target), "lobParentFolder", folder.toString()), 400);
         assertRefused(with(request(preview, "full", target), "previewId", null), 400);
         assertReady(preview);
     }
@@ -429,7 +328,7 @@ class ArchiveRunsResourceTest {
         Path target = folder.resolve("a.siard");
         Map<String, Object> request = with(request(readyPreview(), "metadata", target), "viewsAsTables", true);
         request.put("storeLobsExternally", true);
-        request.put("lobFolder", lobs.toString());
+        request.put("lobParentFolder", lobs.toString());
 
         awaitState(startRun(request), "done");
 
@@ -474,62 +373,5 @@ class ArchiveRunsResourceTest {
         Archive archive = ArchiveImpl.newInstance();
         archive.openReadOnly(target.toFile());
         archive.close();
-    }
-
-    private String startRun(Map<String, Object> request) {
-        String run = start(request);
-        startedRuns.add(run);
-        return run;
-    }
-
-    private String startPreview() {
-        String id = Sessions.authenticated().contentType(ContentType.JSON).body(PREVIEW)
-                .post("/api/database-previews").then().statusCode(202).extract().path("previewId");
-        startedPreviews.add(id);
-        return id;
-    }
-
-    private String readyPreview() throws Exception {
-        String id = startPreview();
-        PreviewFixtures.awaitFinal(previews.find(id).orElseThrow());
-        assertReady(id);
-        return id;
-    }
-
-    private void assertReady(String preview) {
-        PreviewState.Ready ready = (PreviewState.Ready) previews.find(preview).orElseThrow().state();
-        Sessions.authenticated().get("/api/archives/" + ready.archiveId()).then().statusCode(200);
-    }
-
-    private void assertRefused(Map<String, Object> request, int status) throws IOException {
-        post(request).then().statusCode(status).contentType("application/problem+json");
-        assertEquals(List.of(), names(folder));
-    }
-
-    private static void awaitPercent(String run, int percent) throws InterruptedException {
-        for (int i = 0; i < 200; i++) {
-            Integer actual = get(run).path("state.percent");
-            if (actual != null && actual == percent) {
-                return;
-            }
-            Thread.sleep(50);
-        }
-        throw new AssertionError("the run did not reach " + percent + " %");
-    }
-
-    /** One request without a session cookie and one with a wrong one. */
-    private static List<RequestSpecification> withoutSession() {
-        return List.of(given(), given().cookie(Sessions.cookieName(), "not-the-secret"));
-    }
-
-    private static Map<String, Object> with(Map<String, Object> request, String key, Object value) {
-        request.put(key, value);
-        return request;
-    }
-
-    private static List<String> names(Path folder) throws IOException {
-        try (Stream<Path> files = Files.list(folder)) {
-            return files.map(file -> file.getFileName().toString()).sorted().toList();
-        }
     }
 }

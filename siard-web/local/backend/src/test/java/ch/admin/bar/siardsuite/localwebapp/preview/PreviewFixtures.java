@@ -2,6 +2,7 @@ package ch.admin.bar.siardsuite.localwebapp.preview;
 
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.MetaData;
+import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 
@@ -19,20 +20,37 @@ public final class PreviewFixtures {
     private PreviewFixtures() {
     }
 
-    /** Writes schema {@code public} with table {@code customer(id, name)}, a view and no table data. */
-    public static void writeStructure(Path file) throws IOException {
+    /**
+     * Writes schema {@code public} with table {@code customer(id, name)}, a view and no table data.
+     *
+     * @param photoTables see {@link #createStructure}
+     */
+    public static void writeStructure(Path file, String... photoTables) throws IOException {
         Archive archive = ArchiveImpl.newInstance();
         archive.create(file.toFile());
+        createStructure(archive, photoTables);
+        archive.close();
+    }
+
+    /**
+     * Creates what {@link #writeStructure} writes.
+     *
+     * @param photoTables tables that have a large-object column {@code photo}; created if it is not {@code customer}
+     */
+    public static void createStructure(Archive archive, String... photoTables) throws IOException {
         archive.getMetaData().setDbName("shop");
         // MetaDataFromDb sets these placeholders too; the metadata XML is invalid without them
         archive.getMetaData().setDataOwner(MetaData.sPLACE_HOLDER);
         archive.getMetaData().setDataOriginTimespan(MetaData.sPLACE_HOLDER);
-        Table table = archive.createSchema("public").createTable("customer");
-        table.getMetaTable().createMetaColumn("id").setType("INTEGER");
-        table.getMetaTable().createMetaColumn("name").setType("VARCHAR(100)");
-        table.getParentSchema().getMetaSchema().createMetaView("active_customer")
-                .createMetaColumn("id").setType("INTEGER");
-        archive.close();
+        Schema schema = archive.createSchema("public");
+        Table customer = schema.createTable("customer");
+        customer.getMetaTable().createMetaColumn("id").setType("INTEGER");
+        customer.getMetaTable().createMetaColumn("name").setType("VARCHAR(100)");
+        for (String name : photoTables) {
+            Table table = name.equals("customer") ? customer : schema.createTable(name);
+            table.getMetaTable().createMetaColumn("photo").setType("BLOB");
+        }
+        schema.getMetaSchema().createMetaView("active_customer").createMetaColumn("id").setType("INTEGER");
     }
 
     /** Waits until the preview reaches a final state and returns it. */
