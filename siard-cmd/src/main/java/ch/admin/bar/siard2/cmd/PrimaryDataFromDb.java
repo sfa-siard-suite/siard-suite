@@ -107,6 +107,7 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         }
         if (cancelRequested())
             throw new IOException("\r\nDownload of primary data cancelled!");
+        tableListener.tablesFinished();
         out.println("\r\nDownload terminated successfully.");
         _conn.rollback();
 

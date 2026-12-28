@@ -9,21 +9,25 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Optional;
+import java.util.stream.Stream;
 
 /**
  * What one run writes (design D4, D7): the archive and, if wanted, its folder for large objects. Both are written
  * under a {@code .part} name and take their final names together once the archive is complete. Used by the run's
  * thread only.
  */
-final class ArchiveFiles {
+class ArchiveFiles {
 
     private static final Logger LOG = LoggerFactory.getLogger(ArchiveFiles.class);
     private static final String EXTENSION = ".siard";
+    private static final long NEARLY_FULL_BYTES = 10_000_000;
 
     private final Path targetSiardFile;
     private final Path incompleteSiardFile;
@@ -125,6 +129,63 @@ final class ArchiveFiles {
                     targetSiardFile, e);
             return moveToFreeName(storedLobs);
         }
+    }
+
+    /** Whether a disk that the run writes to has hardly any space left. */
+    boolean isDiskNearlyFull() {
+        Path temporaryFolder = Path.of(System.getProperty("java.io.tmpdir"));
+        return Stream.of(targetSiardFile.getParent(), targetLobFolder.path().getParent(), temporaryFolder)
+                .anyMatch(folder -> isNearlyFull(usableSpace(folder)));
+    }
+
+    static boolean isNearlyFull(long usableSpace) {
+        return usableSpace >= 0 && usableSpace < NEARLY_FULL_BYTES;
+    }
+
+    /** The usable space of the folder's disk, or -1 if it is unknown. */
+    private static long usableSpace(Path folder) {
+        try {
+            return Files.getFileStore(folder).getUsableSpace();
+        } catch (IOException | RuntimeException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Which of the two could not be written, the archive file or the folder for large objects: by the path the failure
+     * names, or else by the state of both, because siard-api's failures often name none. Empty if both can be written.
+     */
+    Optional<String> notWritable(Throwable failure) {
+        Path incompleteLobFolder = targetLobFolder.incompleteLobFolder().path();
+        if (storeLobsExternally && (mentionsPath(failure, incompleteLobFolder)
+                || mentionsPath(failure, targetLobFolder.path())
+                || !canWrite(incompleteLobFolder))) {
+            return Optional.of(ArchiveRunProblem.LOB_FOLDER_NOT_WRITABLE);
+        }
+        if (mentionsPath(failure, incompleteSiardFile) || mentionsPath(failure, targetSiardFile)
+                || !canWrite(incompleteSiardFile) || !exists(incompleteSiardFile)) {
+            return Optional.of(ArchiveRunProblem.TARGET_NOT_WRITABLE);
+        }
+        return Optional.empty();
+    }
+
+    private static boolean canWrite(Path path) {
+        return Files.isWritable(path.getParent()) && (!exists(path) || Files.isWritable(path));
+    }
+
+    /** Whether the failure mentions the path or something in it. */
+    private static boolean mentionsPath(Throwable failure, Path path) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
+            if (cause instanceof FileSystemException file
+                    && (isIn(file.getFile(), path) || isIn(file.getOtherFile(), path))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isIn(String file, Path path) {
+        return file != null && Path.of(file).startsWith(path);
     }
 
     /** Deletes what the run has written so far. */

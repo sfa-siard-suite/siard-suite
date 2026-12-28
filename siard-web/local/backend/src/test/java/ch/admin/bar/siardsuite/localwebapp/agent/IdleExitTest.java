@@ -23,9 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @QuarkusTest
 @TestProfile(IdleExitTest.ShortGrace.class)
-class IdleExitTest {
+public class IdleExitTest {
 
-    static final Duration GRACE = Duration.ofSeconds(1);
+    public static final Duration GRACE = Duration.ofSeconds(1);
 
     public static class ShortGrace implements QuarkusTestProfile {
         @Override

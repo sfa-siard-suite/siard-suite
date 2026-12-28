@@ -81,7 +81,7 @@ public class ArchiveRunsResource {
             @APIResponse(responseCode = "204", description = "No Content"),
             @APIResponse(responseCode = "404", description = "Not Found")})
     public Response cancel(@PathParam("runId") String runId) {
-        find(runId).cancel();
+        runs.cancel(find(runId));
         return Response.noContent().build();
     }
 

@@ -10,6 +10,7 @@ import ch.admin.bar.siardsuite.localwebapp.preview.Preview;
 import ch.admin.bar.siardsuite.localwebapp.preview.PreviewFixtures;
 import ch.admin.bar.siardsuite.localwebapp.preview.PreviewRequest;
 import ch.admin.bar.siardsuite.localwebapp.preview.PreviewState;
+import ch.admin.bar.siardsuite.localwebapp.support.Sessions;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.Response;
 import jakarta.inject.Inject;
@@ -26,9 +27,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -46,9 +49,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Spec requirement "Content of a full archive" against a real PostgreSQL. Needs Docker: run with
+ * Spec requirement "Content of a full archive", and cancelling and failing, against a real PostgreSQL. Needs Docker: run with
  * {@code ./gradlew :siard-web:local:backend:databaseTest}.
  */
 @Tag("database")
@@ -182,10 +186,30 @@ class PostgresArchiveRunTest {
         }
     }
 
+    /** Waits until a session of the database is in the state of the condition. */
+    private static void awaitQuery(String condition) throws Exception {
+        Instant end = Instant.now().plus(WAIT);
+        try (Connection connection = connect(); Statement statement = connection.createStatement()) {
+            while (Instant.now().isBefore(end)) {
+                try (ResultSet found = statement.executeQuery("SELECT 1 FROM pg_stat_activity WHERE " + condition)) {
+                    if (found.next()) {
+                        return;
+                    }
+                }
+                Thread.sleep(100);
+            }
+        }
+        throw new AssertionError("no session with " + condition);
+    }
+
     private String readyPreview() throws Exception {
+        return readyPreview(DATABASE.getUsername(), DATABASE.getPassword());
+    }
+
+    private String readyPreview(String user, String password) throws Exception {
         preview = previews.start(new PreviewRequest("postgresql", DATABASE.getHost(),
                 String.valueOf(DATABASE.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)),
-                DATABASE.getDatabaseName(), DATABASE.getUsername(), null, DATABASE.getPassword()));
+                DATABASE.getDatabaseName(), user, null, password));
         assertInstanceOf(PreviewState.Ready.class, PreviewFixtures.awaitFinal(preview));
         return preview.id();
     }
@@ -215,9 +239,12 @@ class PostgresArchiveRunTest {
         }
     }
 
+    private static Connection connect() throws SQLException {
+        return DriverManager.getConnection(DATABASE.getJdbcUrl(), DATABASE.getUsername(), DATABASE.getPassword());
+    }
+
     private static void execute(String... statements) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(DATABASE.getJdbcUrl(), DATABASE.getUsername(),
-                DATABASE.getPassword()); Statement statement = connection.createStatement()) {
+        try (Connection connection = connect(); Statement statement = connection.createStatement()) {
             for (String sql : statements) {
                 statement.execute(sql);
             }

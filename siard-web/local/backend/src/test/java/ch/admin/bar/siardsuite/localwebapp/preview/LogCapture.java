@@ -11,19 +11,19 @@ import java.util.logging.LogRecord;
 import java.util.logging.Logger;
 
 /** Collects every log entry of the agent, formatted and with its stack trace, between start and stop. */
-final class LogCapture extends Handler {
+public final class LogCapture extends Handler {
 
     private final List<String> entries = new CopyOnWriteArrayList<>();
 
-    void start() {
+    public void start() {
         Logger.getLogger("").addHandler(this);
     }
 
-    void stop() {
+    public void stop() {
         Logger.getLogger("").removeHandler(this);
     }
 
-    List<String> entries() {
+    public List<String> entries() {
         return entries;
     }
 

@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -70,13 +71,18 @@ public final class PreviewFixtures {
                 Connection.class.getClassLoader(),
                 new Class<?>[]{Connection.class},
                 (proxy, method, args) -> switch (method.getName()) {
-                    case "close" -> {
+                    case "close", "abort" -> {
                         closed.set(true);
                         yield null;
                     }
                     case "isClosed" -> closed.get();
                     case "isValid" -> !closed.get();
-                    case "rollback" -> null;
+                    case "rollback" -> {
+                        if (closed.get()) {
+                            throw new SQLException("connection closed", "08003");
+                        }
+                        yield null;
+                    }
                     case "hashCode" -> System.identityHashCode(proxy);
                     case "equals" -> proxy == args[0];
                     case "toString" -> "FakeConnection";

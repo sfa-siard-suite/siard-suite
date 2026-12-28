@@ -5,10 +5,12 @@ components:
     AgentEvent:
       oneOf:
       - $ref: "#/components/schemas/ConnectedEvent"
+      - $ref: "#/components/schemas/ArchiveRunEvent"
       discriminator:
         propertyName: type
         mapping:
           connected: "#/components/schemas/ConnectedEvent"
+          archiveRun: "#/components/schemas/ArchiveRunEvent"
       type: object
     ArchiveDto:
       type: object
@@ -130,6 +132,15 @@ components:
         records:
           type: integer
           format: int64
+    ArchiveRunEvent:
+      type: object
+      required:
+      - run
+      properties:
+        run:
+          anyOf:
+          - $ref: "#/components/schemas/ArchiveRunSummary"
+          - type: "null"
     ArchiveRunFailed:
       type: object
       required:
@@ -138,6 +149,11 @@ components:
         problem:
           type: string
           enum:
+          - connection-lost
+          - access-denied
+          - disk-full
+          - target-not-writable
+          - lob-folder-not-writable
           - other
         schema:
           type: string
@@ -235,6 +251,33 @@ components:
           done: "#/components/schemas/ArchiveRunDone"
           failed: "#/components/schemas/ArchiveRunFailed"
           cancelled: "#/components/schemas/ArchiveRunCancelled"
+    ArchiveRunSummary:
+      type: object
+      required:
+      - runId
+      - dbName
+      - kind
+      - path
+      - seen
+      - state
+      properties:
+        runId:
+          type: string
+        dbName:
+          type: string
+        kind:
+          type: string
+          enum:
+          - full
+          - metadata
+        path:
+          type: string
+          description: The file that is written
+        seen:
+          type: boolean
+          description: Whether the result was seen or dismissed
+        state:
+          $ref: "#/components/schemas/ArchiveRunState"
     ArchiveRunTable:
       type: object
       required:

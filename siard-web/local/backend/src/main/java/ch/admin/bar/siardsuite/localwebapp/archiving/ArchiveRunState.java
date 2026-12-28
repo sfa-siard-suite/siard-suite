@@ -33,9 +33,6 @@ public sealed interface ArchiveRunState {
     /** The preview's structure is written with the metadata; the only phase of a metadata run. */
     String SAVING = "saving";
 
-    /** Any failure; the reasons are told apart by design D13. */
-    String OTHER = "other";
-
     /** {@code percent} of the phase; {@code schema} and {@code table} name the table being read, if any. */
     @JsonTypeName("running")
     @Schema(name = "ArchiveRunRunning")
@@ -57,8 +54,11 @@ public sealed interface ArchiveRunState {
     /** The run failed; {@code schema} and {@code table} name the table that was being read, if any. */
     @JsonTypeName("failed")
     @Schema(name = "ArchiveRunFailed")
-    record Failed(@Schema(required = true, enumeration = {OTHER}) String problem, String schema, String table)
-            implements ArchiveRunState {
+    record Failed(@Schema(required = true, enumeration = {ArchiveRunProblem.CONNECTION_LOST,
+            ArchiveRunProblem.ACCESS_DENIED, ArchiveRunProblem.DISK_FULL, ArchiveRunProblem.TARGET_NOT_WRITABLE,
+            ArchiveRunProblem.LOB_FOLDER_NOT_WRITABLE, ArchiveRunProblem.OTHER}) String problem,
+                  String schema,
+                  String table) implements ArchiveRunState {
     }
 
     @JsonTypeName("cancelled")

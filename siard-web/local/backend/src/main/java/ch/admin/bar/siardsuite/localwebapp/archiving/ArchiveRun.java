@@ -4,12 +4,25 @@ import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siard2.cmd.TableListener;
 import ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunDto.TableRecords;
 import ch.enterag.utils.background.Progress;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
-/** One archive run: its request, its state and its cancel flag. All changes go through this object's lock. */
+/**
+ * One archive run: its request, its state, its cancel flag and, while it reads the database, the connection that a
+ * cancel may close. All changes go through this object's lock and are told to the listener in their order.
+ */
 public final class ArchiveRun implements Progress, TableListener {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ArchiveRun.class);
 
     private final String id;
     private final String dbName;
@@ -21,13 +34,22 @@ public final class ArchiveRun implements Progress, TableListener {
     private List<TableRecords> tables = List.of();
     private boolean cancelRequested;
     private boolean seen;
+    private Connection connection;
+    private boolean connectionClosed;
+    private final Consumer<ArchiveRunSummary> listener;
+    private final CountDownLatch ended = new CountDownLatch(1);
 
-    ArchiveRun(String id, String dbName, ArchiveRunRequest request, Path targetSiardFile) {
+    /** @param listener told the run after each change, under this object's lock */
+    ArchiveRun(String id, String dbName, ArchiveRunRequest request, Path targetSiardFile, Connection connection,
+               Consumer<ArchiveRunSummary> listener) {
         this.id = id;
         this.dbName = dbName;
         this.request = request;
         this.targetSiardFile = targetSiardFile;
         this.writtenSiardFile = targetSiardFile;
+        // a metadata run does not read the database
+        this.connection = isFull() ? connection : null;
+        this.listener = listener;
         this.state = phase(isFull() ? ArchiveRunState.STRUCTURE : ArchiveRunState.SAVING);
     }
 
@@ -51,6 +73,12 @@ public final class ArchiveRun implements Progress, TableListener {
         return state;
     }
 
+    /** The table that is being read, for the log; null if there is none. */
+    synchronized String currentTable() {
+        return state instanceof ArchiveRunState.Running running && running.table() != null
+                ? running.schema() + "." + running.table() : null;
+    }
+
     synchronized ArchiveRunDto toDto() {
         return new ArchiveRunDto(id, request.previewId(), dbName, request.kind(), targetSiardFile.toString(),
                 writtenSiardFile.toString(), request.metadata(), request.storeLobsExternally(),
@@ -58,24 +86,38 @@ public final class ArchiveRun implements Progress, TableListener {
                 writtenLobFolder == null ? null : writtenLobFolder.toString());
     }
 
+    /** Tells the listener the run as it is now. */
+    synchronized void publish() {
+        listener.accept(new ArchiveRunSummary(id, dbName, request.kind(), writtenSiardFile.toString(), seen, state));
+    }
+
     synchronized void readingRecords() {
-        state = phase(ArchiveRunState.RECORDS);
+        set(phase(ArchiveRunState.RECORDS));
+    }
+
+    /** A failure from here on belongs to none of the tables. */
+    @Override
+    public synchronized void tablesFinished() {
+        if (state instanceof ArchiveRunState.Running running) {
+            set(new ArchiveRunState.Running(running.phase(), 100, null, null, running.tablesTotal(),
+                    running.tablesTotal(), running.cancelling()));
+        }
     }
 
     @Override
     public synchronized void notifyProgress(int percent) {
         if (state instanceof ArchiveRunState.Running running && percent > running.percent()) {
-            state = new ArchiveRunState.Running(running.phase(), Math.min(percent, 100), running.schema(),
-                    running.table(), running.tablesDone(), running.tablesTotal(), running.cancelling());
+            set(new ArchiveRunState.Running(running.phase(), Math.min(percent, 100), running.schema(),
+                    running.table(), running.tablesDone(), running.tablesTotal(), running.cancelling()));
         }
     }
 
     @Override
     public synchronized void tableStarted(Table table, int position, int tablesTotal) {
         if (state instanceof ArchiveRunState.Running running) {
-            state = new ArchiveRunState.Running(running.phase(), running.percent(),
+            set(new ArchiveRunState.Running(running.phase(), running.percent(),
                     table.getMetaTable().getParentMetaSchema().getName(), table.getMetaTable().getName(),
-                    position - 1, tablesTotal, running.cancelling());
+                    position - 1, tablesTotal, running.cancelling()));
         }
     }
 
@@ -84,17 +126,61 @@ public final class ArchiveRun implements Progress, TableListener {
         return cancelRequested;
     }
 
-    /** Asks a running run to stop; it is {@link ArchiveRunState.Cancelled} once its files are deleted. */
-    synchronized void cancel() {
-        if (state instanceof ArchiveRunState.Running running) {
-            cancelRequested = true;
-            state = new ArchiveRunState.Running(running.phase(), running.percent(), running.schema(),
-                    running.table(), running.tablesDone(), running.tablesTotal(), true);
+    /**
+     * Asks a running run to stop; it is {@link ArchiveRunState.Cancelled} once its files are deleted.
+     *
+     * @return whether this is the first request to a running run
+     */
+    synchronized boolean cancel() {
+        if (cancelRequested || !(state instanceof ArchiveRunState.Running running)) {
+            return false;
         }
+        cancelRequested = true;
+        set(new ArchiveRunState.Running(running.phase(), running.percent(), running.schema(),
+                running.table(), running.tablesDone(), running.tablesTotal(), true));
+        return true;
+    }
+
+    /** Waits until the run has ended; false if it has not within {@code timeout}. */
+    boolean awaitEnd(Duration timeout) throws InterruptedException {
+        return ended.await(timeout.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    /** Closes the connection if the run still uses it, which ends a query that is running. */
+    synchronized void closeConnection() {
+        if (connection == null) {
+            return;
+        }
+        try {
+            // unlike close, abort does not wait for the query
+            connection.abort(Runnable::run);
+        } catch (SQLException | RuntimeException notSupported) {
+            try {
+                connection.close();
+            } catch (SQLException | RuntimeException e) {
+                // the class only: a driver message may echo connection properties
+                LOG.warn("The connection of a cancelled archive run could not be closed ({})", e.getClass().getName());
+            }
+        }
+        connection = null;
+        connectionClosed = true;
+    }
+
+    /**
+     * To be called when the run no longer uses the connection: from then on, a cancel cannot close it.
+     *
+     * @return false if it was closed before
+     */
+    synchronized boolean releaseConnection() {
+        connection = null;
+        return !connectionClosed;
     }
 
     synchronized void seen() {
-        seen = true;
+        if (!seen) {
+            seen = true;
+            publish();
+        }
     }
 
     /** @param tables the records per table of a full run, null for a metadata run */
@@ -102,21 +188,31 @@ public final class ArchiveRun implements Progress, TableListener {
         writtenSiardFile = saved.siardFile();
         writtenLobFolder = saved.lobFolder();
         if (tables == null) {
-            state = new ArchiveRunState.Done(null);
+            end(new ArchiveRunState.Done(null));
         } else {
             this.tables = List.copyOf(tables);
-            state = new ArchiveRunState.Done(tables.stream().mapToLong(TableRecords::records).sum());
+            end(new ArchiveRunState.Done(tables.stream().mapToLong(TableRecords::records).sum()));
         }
     }
 
     synchronized void failed(String problem) {
         if (state instanceof ArchiveRunState.Running running) {
-            state = new ArchiveRunState.Failed(problem, running.schema(), running.table());
+            end(new ArchiveRunState.Failed(problem, running.schema(), running.table()));
         }
     }
 
     synchronized void cancelled() {
-        state = new ArchiveRunState.Cancelled();
+        end(new ArchiveRunState.Cancelled());
+    }
+
+    private void end(ArchiveRunState last) {
+        set(last);
+        ended.countDown();
+    }
+
+    private void set(ArchiveRunState next) {
+        state = next;
+        publish();
     }
 
     private ArchiveRunState phase(String phase) {

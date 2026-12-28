@@ -22,6 +22,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.Closeable;
 import java.io.IOException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
@@ -30,6 +31,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -66,10 +68,22 @@ abstract class ArchiveRunTestBase {
     @TempDir
     Path dir;
 
+    /** Replaces the password of {@link #PREVIEW}. */
+    volatile String password = PREVIEW.get("password");
     final List<Path> previewFiles = new ArrayList<>();
     final List<AtomicBoolean> closed = new ArrayList<>();
     final CountDownLatch writing = new CountDownLatch(1);
     volatile boolean failing;
+    /** The run fails with this one instead of the general failure. */
+    volatile Exception failure = new SQLException("failed");
+    /** The table whose second record cannot be read, after its large object. */
+    volatile String unreadableTable;
+    /** The rows of table orders cannot be counted while the structure is read. */
+    volatile boolean uncountable;
+    /** The archive cannot be closed, because its metadata is invalid. */
+    volatile boolean closingFails;
+    /** The query ends only when its connection is closed, as with a database that is busy. */
+    volatile boolean queryHangs;
     /** The tables with a large-object column, see {@link PreviewFixtures#createStructure}. */
     volatile String[] photoTables = {};
     /** Whether the first record of each of these tables has a large object. */
@@ -93,24 +107,42 @@ abstract class ArchiveRunTestBase {
         installLoader(loading);
         QuarkusMock.installMockForType(new ArchiveRunWriter() {
             @Override
-            void readStructure(ArchiveRun run, Connection connection, Archive archive) throws IOException {
+            void readStructure(ArchiveRun run, Connection connection, Archive archive)
+                    throws IOException, SQLException {
                 PreviewFixtures.createStructure(archive, photoTables);
                 archive.getSchema("public").createTable("orders").getMetaTable()
                         .createMetaColumn("id").setType("INTEGER");
+                run.tableStarted(archive.getSchema("public").getTable("orders"), 1, 1);
+                if (uncountable) {
+                    throw (SQLException) failure;
+                }
+                run.tablesFinished();
             }
 
             @Override
             void readRecords(ArchiveRun run, Connection connection, Archive archive)
                     throws IOException, SQLException {
                 Schema schema = archive.getSchema("public");
+                int position = 0;
                 for (Table table : schema.getTables()) {
+                    run.tableStarted(table, ++position, schema.getTables().size());
                     writeRecords(table, table.getMetaTable().getName().equals("orders") ? 5 : 3);
                 }
                 run.notifyProgress(40);
-                awaitRelease(run);
-                if (failing) {
-                    throw new SQLException("failed");
+                if (queryHangs) {
+                    awaitClosed(connection);
                 }
+                awaitRelease(run);
+                if (closingFails) {
+                    archive.getMetaData().setDataOwner(null);
+                }
+                if (failing) {
+                    if (failure instanceof IOException io) {
+                        throw io;
+                    }
+                    throw (SQLException) failure;
+                }
+                run.tablesFinished();
             }
         }, ArchiveRunWriter.class);
         QuarkusMock.installMockForType(new FileMoves() {
@@ -139,9 +171,18 @@ abstract class ArchiveRunTestBase {
         void renamed(Path renamed) throws IOException;
     }
 
-    private void writeRecords(Table table, int count) throws IOException {
+    private void writeRecords(Table table, int count) throws IOException, SQLException {
         TableRecordRetainer records = table.createTableRecords();
+        try (Closeable writer = records::close) {
+            writeRecords(records, table.getMetaTable().getName(), count);
+        }
+    }
+
+    private void writeRecords(TableRecordRetainer records, String table, int count) throws IOException, SQLException {
         for (int r = 0; r < count; r++) {
+            if (r == 1 && table.equals(unreadableTable)) {
+                throw (SQLException) failure;
+            }
             TableRecord record = records.create();
             for (int c = 0; c < record.getCells(); c++) {
                 Cell cell = record.getCell(c);
@@ -157,7 +198,17 @@ abstract class ArchiveRunTestBase {
             }
             records.put(record);
         }
-        records.close();
+    }
+
+    private static void awaitClosed(Connection connection) throws SQLException, IOException {
+        try {
+            while (!connection.isClosed()) {
+                Thread.sleep(10);
+            }
+        } catch (InterruptedException e) {
+            throw new IOException(e);
+        }
+        throw new SQLException("connection closed", "08003");
     }
 
     private void awaitRelease(ArchiveRun run) throws IOException {
@@ -219,7 +270,8 @@ abstract class ArchiveRunTestBase {
     }
 
     String startPreview() {
-        String id = Sessions.authenticated().contentType(ContentType.JSON).body(PREVIEW)
+        Map<String, Object> request = with(new HashMap<>(PREVIEW), "password", password);
+        String id = Sessions.authenticated().contentType(ContentType.JSON).body(request)
                 .post("/api/database-previews").then().statusCode(202).extract().path("previewId");
         startedPreviews.add(id);
         return id;

@@ -84,13 +84,22 @@ class PrimaryDataFromDbTest {
         createTable("b", "third");
         List<String> started = new ArrayList<>();
         PrimaryDataFromDb download = download();
-        download.setTableListener((table, position, tables) ->
-                started.add(position + "/" + tables + " " + table.getMetaTable().getName()));
+        download.setTableListener(new TableListener() {
+            @Override
+            public void tableStarted(Table table, int position, int tables) {
+                started.add(position + "/" + tables + " " + table.getMetaTable().getName());
+            }
+
+            @Override
+            public void tablesFinished() {
+                started.add("finished");
+            }
+        });
 
         download.download(null);
 
         archive.close();
-        assertThat(started).containsExactly("1/3 first", "2/3 second", "3/3 third");
+        assertThat(started).containsExactly("1/3 first", "2/3 second", "3/3 third", "finished");
     }
 
     @Test

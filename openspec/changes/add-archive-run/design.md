@@ -82,12 +82,13 @@ The run page also sends `GET /{runId}`, because an `EventSource` cannot tell a 4
 - `failed`: `problem` and, if a table was being read, `table`.
 - The current table (shown during the run) and the records per table (shown in the result) are sent with `schema` and `table` as separate fields. A combined `schema.table` text couldn't be split reliably, because names can contain a dot themselves.
 - The run frees or closes everything (D5) before it publishes a final state, so "Back to metadata" never waits for a lease.
+- `table` is also sent in the phase `structure`, for a failure; the page does not show it there. Once all tables of a phase are read, `percent` is 100 and `table` is absent: a later failure belongs to no table.
 - A cancel is checked for the last time before the rename (D4). After that, the run ends as `done`.
 
 ### D4 The target file
 The archive is written to `<target>.part` next to the target. When it is closed, it is opened once read-only as a check and renamed to the target, atomically where the file system allows it. This is what "Save as" does; both use `PartFile` in `backend-core`, so the steps exist only once. The file chooser has already asked whether to replace an existing file. After a cancel or a failure the part file is deleted and an existing target has not been touched. The folder for large objects is written and replaced the same way (D7).
 
-**A complete archive is never thrown away because the old one is in use.** Windows cannot replace a file, or rename a folder, that another program has open, and after hours of archiving this is noticed only at the end. If the existing target or its folder cannot be replaced, the run undoes the renames it has made and saves the new archive under the next free name, `mydb_2.siard` with `mydb_2_lobs`, for which neither a file nor a folder exists. The path in the archive is changed to match. The run is `done`, and the result says why the name differs. This also holds for "Save metadata only". If the free name cannot be written either, the run fails with `target-not-writable`.
+**A complete archive is never thrown away because the old one is in use.** Windows cannot replace a file, or rename a folder, that another program has open, and after hours of archiving this is noticed only at the end. If the existing target or its folder cannot be replaced, the run undoes the renames it has made and saves the new archive under the next free name, `mydb_2.siard` with `mydb_2_lobs`, for which neither a file nor a folder exists. The path in the archive is changed to match. The run is `done`, and the result says why the name differs. This also holds for "Save metadata only". If the free name cannot be written either, the run fails with `target-not-writable`, or with `lob-folder-not-writable` if it is the folder that cannot be renamed.
 
 A part file left by a crash is replaced by the next run with the same target, as in "Save as".
 
@@ -97,7 +98,7 @@ Alternative to the part file: write directly to the target and delete it on fail
 
 A target that is open in SIARD Suite is refused with 409, because Windows cannot replace an open file. The registry's `checkNotOpen` does this, and its existing check for "Save as" uses it too.
 
-Closing in the right order matters on Windows, which cannot delete an open file. `PrimaryDataFromDb` closes the result set, the statement and the table's writer also when a table fails, and siard-api deletes the temporary large-object folder even if copying from it fails. If `Archive.close()` fails on a half-written archive, the run closes the archive's ZIP file directly.
+Closing in the right order matters on Windows, which cannot delete an open file. `PrimaryDataFromDb` closes the result set, the statement and the table's writer also when a table fails, and siard-api deletes the temporary large-object folder even if copying from it fails. `Archive.close()` closes the file also when writing the rest of the archive fails, so the incomplete file can be deleted. This is fixed in siard-api, so the CLI can delete it too; the caller gets the same error as before.
 
 ### D5 Connection and lease
 - **Claim:** `DatabasePreviews` hands out the ready preview's archive id and connection to at most one run. While claimed, starting or deleting a preview answers 409 `archive-run-running`. The claim is made under the lock of `DatabasePreviews`, so a new preview and a run cannot overtake each other.
@@ -111,7 +112,7 @@ Closing in the right order matters on Windows, which cannot delete an open file.
 As in the desktop, the run reads the structure again instead of reusing the preview's file: "Archive views as tables" changes it, and it then matches the data. Then it sets the metadata and the large-object folders, reads the records, and closes the archive.
 
 - The query timeout is 0 (none), as in the desktop. The default of 30 seconds would stop the query of a large table.
-- `PrimaryDataFromDb` gets an optional listener that is told each table it starts, with its position and the number of tables. `Progress` stays as it is, because the desktop and other modules use it. The run remembers the table that was started last, because a database error often does not say which table was being read, and names it if the run fails.
+- `MetaDataFromDb` and `PrimaryDataFromDb` get an optional listener that is told each table they start, with its position and the number of tables, and when all are read. Both need it: reading the structure counts the rows of every table, so a missing permission shows there first. `Progress` stays as it is, because the desktop and other modules use it. The run remembers the table that was started last, because a database error often does not say which table was being read, and names it if the run fails.
 - The records per table are read from the archive's metadata after the download, as in the desktop. siard-api sets them to the number it has written.
 - A `DATALINK` value is read through its URL by `siard-cmd`, as in the desktop and the CLI. This is content the user's own database refers to and part of what is archived. **Decision:** unchanged here; the rule not to open what an archive refers to concerns reading archives.
 
@@ -260,7 +261,7 @@ Alternative: let the agent finish the run without a window. Rejected: a process 
 ### D12 Cancel during a long query
 Cancel first asks the run to stop at the next point where it checks: after a record or a table. The connection then stays open, and the user can try again without the password.
 
-If the run has not ended 10 seconds later, for example because the database is still preparing a result, the agent closes the connection. The run ends as cancelled, and the user has to connect again; the metadata page lists the entered values. The files are deleted in both cases, and the database is only read, so nothing in it can be left half-done.
+If the run has not ended 10 seconds later, for example because the database is still preparing a result, the agent closes the connection. It uses `Connection.abort`, because with some drivers `close` waits for the running query; a driver without `abort` gets `close`. The run ends as cancelled, and the user has to connect again; the metadata page lists the entered values. The files are deleted in both cases, and the database is only read, so nothing in it can be left half-done.
 
 ### D13 Failure reasons
 Driver messages can repeat connection properties, so neither the API nor the log contains them, as with the preview. The run classifies the failure:
@@ -269,10 +270,12 @@ Driver messages can repeat connection properties, so neither the API nor the log
 |---|---|
 | `connection-lost` | SQLState class 08, or the connection is no longer valid |
 | `access-denied` | SQLState 42501 or the vendors' codes for a missing permission |
-| `disk-full` | an I/O error, and the target's or the temporary folder's disk is nearly full |
+| `disk-full` | an I/O error, and the disk of the target, of the folder for large objects or of the temporary folder has less than 10 MB left |
 | `target-not-writable` | the part file cannot be created, written or renamed |
 | `lob-folder-not-writable` | the folder for large objects cannot be created or written |
 | `other` | anything else |
+
+The reason is determined before the files are deleted, because that frees the space. The two "not writable" reasons are recognised by the path the failure names, or else by whether the file and its folder can be written; messages depend on the system's language.
 
 The page names the reason and the table. For `other` it refers to the log file, which has the exception's class, SQLState and table.
 
@@ -297,6 +300,7 @@ To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names th
 - [The disk needs room for the old and the new file while an archive is replaced] → accepted; the old file stays safe until the new one is complete.
 - [The agent is killed or the computer crashes] → the part file and the part folder stay. The name `.part` shows that they are incomplete. An archive that was to be replaced and its folder are unchanged. The next run with the same target replaces the leftovers. Only a crash during the renames at the end, which take a moment, can leave the old folder as `mydb_lobs.old`.
 - [A driver does not end a running query when its connection is closed] → the preview already cancels this way; tested here with PostgreSQL only. With another driver the cancel would take until the query ends.
+- [The temporary folder's disk fills up while a table with large objects is read] → siard-api deletes its temporary files before the run sees the failure, so the disk has space again and the reason is `other` instead of `disk-full`. This concerns only large objects stored in the archive file. Accepted: fixing it means changing siard-api or siard-cmd, which the desktop and the CLI use too.
 - [The browser crashes or closes the only window without asking] → the run is cancelled after the grace period. Accepted: closing the desktop also ends archiving.
 - [Another program writes into the new folder during the run] → its files are deleted with a cancelled run. The run has just created the folder, so this is unlikely.
 - [A replaced folder contains files that are not large objects] → they are deleted with it. The question names the folder and says that everything in it is deleted.

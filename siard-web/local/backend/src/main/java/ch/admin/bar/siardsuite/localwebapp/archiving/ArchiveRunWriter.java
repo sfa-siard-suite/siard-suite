@@ -58,6 +58,7 @@ public class ArchiveRunWriter {
     void readStructure(ArchiveRun run, Connection connection, Archive archive) throws IOException, SQLException {
         MetaDataFromDb structure = MetaDataFromDb.newInstance(connection.getMetaData(), archive.getMetaData());
         structure.setQueryTimeout(NO_QUERY_TIMEOUT);
+        structure.setTableListener(run);
         structure.download(run.request().viewsAsTables(), false, run);
     }
 

@@ -16,6 +16,7 @@ import ch.enterag.utils.zip.FileEntry;
 import ch.enterag.utils.zip.Zip64File;
 
 import javax.xml.bind.JAXBException;
+import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -580,26 +581,30 @@ public class ArchiveImpl
     public void close()
             throws IOException {
         if (getZipFile() != null) {
-            if (canModifyPrimaryData()) {
-                /* compute digest */
-                MetaDataImpl mdi = (MetaDataImpl) getMetaData();
-                mdi.setMessageDigest(getMessageDigest(_dttDEFAULT_DIGEST_ALGORITHM));
-                /* create header folder */
-                createFolderEntry(_sHEADER_FOLDER);
-                /* create version stamp */
-                String sVersionFolder = _sHEADER_FOLDER + sPRONOM_ID + "/" + Archive.sMETA_DATA_VERSION + "/";
-                createFolderEntry(sVersionFolder);
-                /* copy metadata.xsd to header */
-                OutputStream eos = createFileEntry(getMetaDataXsd());
-                exportMetaDataSchema(eos);
-                /* copy generic table.xsd to header */
-                eos = createFileEntry(getGenericTableXsd());
-                exportGenericTableSchema(eos);
+            // closes the file also when writing fails: Windows cannot delete a file that is still open
+            try (Closeable file = getZipFile().getDiskFile()::close) {
+                if (canModifyPrimaryData()) {
+                    /* compute digest */
+                    MetaDataImpl mdi = (MetaDataImpl) getMetaData();
+                    mdi.setMessageDigest(getMessageDigest(_dttDEFAULT_DIGEST_ALGORITHM));
+                    /* create header folder */
+                    createFolderEntry(_sHEADER_FOLDER);
+                    /* create version stamp */
+                    String sVersionFolder = _sHEADER_FOLDER + sPRONOM_ID + "/" + Archive.sMETA_DATA_VERSION + "/";
+                    createFolderEntry(sVersionFolder);
+                    /* copy metadata.xsd to header */
+                    OutputStream eos = createFileEntry(getMetaDataXsd());
+                    exportMetaDataSchema(eos);
+                    /* copy generic table.xsd to header */
+                    eos = createFileEntry(getGenericTableXsd());
+                    exportGenericTableSchema(eos);
+                }
+                /* if meta data have been modified, then save them */
+                saveMetaData();
+                getZipFile().close();
+            } finally {
+                reset();
             }
-            /* if meta data have been modified, then save them */
-            saveMetaData();
-            getZipFile().close();
-            reset();
         } else
             throw new IOException("Archive was not open!");
     }
