@@ -38,8 +38,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
     private long recordsDownloaded = -1;
     private long recordsTotal = -1;
     private long recordsPercent = -1;
-    private StopWatch getCellStopWatch = null;
-    private StopWatch setValueStopWatch = null;
     private final Tika tika = new Tika();
     private PrintWriter out = new PrintWriter(System.out, true);
 
@@ -222,22 +220,11 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
               .getColumnCount() != record.getCells())
             throw new IOException("Invalid number of result columns found!");
         for (int cellIndex = 0; cellIndex < record.getCells(); cellIndex++) {
-            Cell cell = getCell(record, cellIndex);
+
+            Cell cell = record.getCell(cellIndex);
             Object oValue = new ObjectValueReader(rs, cell.getMetaColumn(), cellIndex + 1).read();
-            setValue(mimeTypeHandler, cell, oValue);
+            setValue(cell, oValue, mimeTypeHandler);
         }
-    }
-
-    private Cell getCell(TableRecord record, int cellIndex) throws IOException {
-        getCellStopWatch.start();
-        Cell cell = record.getCell(cellIndex);
-        getCellStopWatch.stop();
-        return cell;
-    }
-
-    private void setValue(MimeTypeHandler mimeTypeHandler, Cell cell, Object oValue) throws IOException, SQLException {
-        setValue(cell, oValue, mimeTypeHandler);
-        setValueStopWatch.stop();
     }
 
     /**
@@ -250,8 +237,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
      */
     private void getTable(Table table)
             throws IOException, SQLException {
-        getCellStopWatch = StopWatch.getInstance();
-        setValueStopWatch = StopWatch.getInstance();
         QualifiedId qiTable = new QualifiedId(null,
                                               table.getParentSchema()
                                                    .getMetaSchema()
@@ -263,18 +248,15 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         TableRecordRetainer rr = table.createTableRecords();
         ResultSet rs = openTable(table, null);
         Statement stmt = rs.getStatement();
-        StopWatch swCreate = StopWatch.getInstance();
-        StopWatch swGet = StopWatch.getInstance();
-        StopWatch swPut = StopWatch.getInstance();
         StopWatch sw = StopWatch.getInstance();
         sw.start();
         long lBytesStart = rr.getByteCount();
 
         MimeTypeHandler mimeTypeHandler = new MimeTypeHandler(tika);
         while (rs.next() && (!cancelRequested())) {
-            TableRecord record = createTableRecord(swCreate, rr);
-            readTableRecord(swGet, rs, record, mimeTypeHandler);
-            putTableRecord(swPut, rr, record);
+            TableRecord record = rr.create();
+            getTableRecord(rs, record, mimeTypeHandler);
+            rr.put(record);
             mimeTypeHandler.clearIndividualMimeTypes();
             lBytesStart = logTableRecordProgress(lRecord++, sw, rr, lBytesStart);
             incDownloaded();
@@ -306,24 +288,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         return lBytesStart;
     }
 
-    private static void putTableRecord(StopWatch swPut, TableRecordRetainer rr, TableRecord record) throws IOException {
-        swPut.start();
-        rr.put(record);
-        swPut.stop();
-    }
-
-    private void readTableRecord(StopWatch swGet, ResultSet rs, TableRecord record, MimeTypeHandler mimeTypeHandler) throws IOException, SQLException {
-        swGet.start();
-        getTableRecord(rs, record, mimeTypeHandler);
-        swGet.stop();
-    }
-
-    private static TableRecord createTableRecord(StopWatch swCreate, TableRecordRetainer rr) throws IOException {
-        swCreate.start();
-        TableRecord record = rr.create();
-        swCreate.stop();
-        return record;
-    }
 
     /**
      * download primary data of a schema.
