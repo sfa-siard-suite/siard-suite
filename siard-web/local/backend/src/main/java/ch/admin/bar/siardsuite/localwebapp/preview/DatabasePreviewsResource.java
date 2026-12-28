@@ -50,7 +50,11 @@ public class DatabasePreviewsResource {
             @APIResponse(responseCode = "202", description = "Accepted",
                     content = @Content(mediaType = MediaType.APPLICATION_JSON,
                             schema = @Schema(implementation = PreviewStarted.class))),
-            @APIResponse(responseCode = "400", description = "Bad Request")})
+            @APIResponse(responseCode = "400", description = "Bad Request"),
+            @APIResponse(responseCode = "409", description = "Type urn:siard-suite:archive-run-running: a database is "
+                    + "being archived",
+                    content = @Content(mediaType = ProblemDetail.MEDIA_TYPE,
+                            schema = @Schema(implementation = ProblemDetail.class)))})
     public Response start(PreviewRequest request) {
         String problem = request == null ? "body is required" : request.problem().orElse(null);
         if (problem != null) {
@@ -98,7 +102,11 @@ public class DatabasePreviewsResource {
     @Operation(summary = "Cancel a loading preview or close a ready one")
     @APIResponses({
             @APIResponse(responseCode = "204", description = "No Content"),
-            @APIResponse(responseCode = "404", description = "Not Found")})
+            @APIResponse(responseCode = "404", description = "Not Found"),
+            @APIResponse(responseCode = "409", description = "Type urn:siard-suite:archive-run-running: a database is "
+                    + "being archived",
+                    content = @Content(mediaType = ProblemDetail.MEDIA_TYPE,
+                            schema = @Schema(implementation = ProblemDetail.class)))})
     public Response delete(@PathParam("previewId") String previewId) {
         if (!previews.delete(previewId)) {
             throw new ProblemException(404, UNKNOWN_PREVIEW);

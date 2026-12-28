@@ -14,13 +14,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Archives and connections as a database preview leaves them, without a database. */
-final class PreviewFixtures {
+public final class PreviewFixtures {
 
     private PreviewFixtures() {
     }
 
-    /** Writes schema {@code public} with table {@code customer(id, name)} and no table data. */
-    static void writeStructure(Path file) throws IOException {
+    /** Writes schema {@code public} with table {@code customer(id, name)}, a view and no table data. */
+    public static void writeStructure(Path file) throws IOException {
         Archive archive = ArchiveImpl.newInstance();
         archive.create(file.toFile());
         archive.getMetaData().setDbName("shop");
@@ -30,11 +30,13 @@ final class PreviewFixtures {
         Table table = archive.createSchema("public").createTable("customer");
         table.getMetaTable().createMetaColumn("id").setType("INTEGER");
         table.getMetaTable().createMetaColumn("name").setType("VARCHAR(100)");
+        table.getParentSchema().getMetaSchema().createMetaView("active_customer")
+                .createMetaColumn("id").setType("INTEGER");
         archive.close();
     }
 
     /** Waits until the preview reaches a final state and returns it. */
-    static PreviewState awaitFinal(Preview preview) throws Exception {
+    public static PreviewState awaitFinal(Preview preview) throws Exception {
         CompletableFuture<PreviewState> done = new CompletableFuture<>();
         preview.subscribe(state -> {
             if (state.isFinal()) {
@@ -44,8 +46,8 @@ final class PreviewFixtures {
         return done.get(60, TimeUnit.SECONDS);
     }
 
-    /** A connection that only records whether it was closed. */
-    static Connection connection(AtomicBoolean closed) {
+    /** A connection that only records whether it was closed; it works until then. */
+    public static Connection connection(AtomicBoolean closed) {
         return (Connection) Proxy.newProxyInstance(
                 Connection.class.getClassLoader(),
                 new Class<?>[]{Connection.class},
@@ -55,6 +57,8 @@ final class PreviewFixtures {
                         yield null;
                     }
                     case "isClosed" -> closed.get();
+                    case "isValid" -> !closed.get();
+                    case "rollback" -> null;
                     case "hashCode" -> System.identityHashCode(proxy);
                     case "equals" -> proxy == args[0];
                     case "toString" -> "FakeConnection";

@@ -17,7 +17,6 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.AccessDeniedException;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -70,7 +69,7 @@ public class ArchiveRegistry {
         }
     }
 
-    /** Problem type of a Save as whose target is another open archive. */
+    /** Problem type of a target file that is an open archive. */
     public static final String TARGET_OPEN = "urn:siard-suite:target-open";
 
     private final Map<ArchiveId, Entry> entries = new ConcurrentHashMap<>();
@@ -307,18 +306,25 @@ public class ArchiveRegistry {
 
     /**
      * The target must not be a file an archive is open from: the archive's own file is a 422, another open archive
-     * a 409. {@code isSameFile} follows the file system's own rules, such as case-insensitive names on Windows and
-     * usually on macOS; a target that does not exist yet cannot be an open archive.
+     * a 409.
      */
     private void checkTarget(Entry source, Path target) {
-        if (!Files.exists(target)) {
-            return;
-        }
         if (sameFile(source.file, target)) {
             throw new ProblemException(422, "The target is the archive's own file; use Save");
         }
-        for (Entry other : entries.values()) {
-            if (sameFile(other.file, target)) {
+        checkNotOpen(target);
+    }
+
+    /**
+     * Refuses a file that is open as an archive in any scope, because Windows cannot replace it. {@code isSameFile}
+     * follows the file system's own rules, such as case-insensitive names on Windows and usually on macOS; a file
+     * that does not exist yet cannot be an open archive.
+     *
+     * @throws ProblemException 409 with the type {@link #TARGET_OPEN}
+     */
+    public void checkNotOpen(Path target) {
+        for (Entry entry : entries.values()) {
+            if (sameFile(entry.file, target)) {
                 throw new ProblemException(409, TARGET_OPEN, "The target file is open in SIARD Suite", null);
             }
         }
@@ -338,7 +344,7 @@ public class ArchiveRegistry {
      * it). On failure the part file is deleted, so an existing target keeps its bytes.
      */
     private void writeCopy(Path source, Path target, List<ChangeDto> changes) {
-        Path part = target.resolveSibling(target.getFileName() + ".part");
+        Path part = PartFile.of(target);
         try {
             Files.copy(source, part, StandardCopyOption.REPLACE_EXISTING);
             // the copy keeps the source's permissions (POSIX mode, the Windows read-only attribute), but a read-only
@@ -347,12 +353,8 @@ public class ArchiveRegistry {
                 throw new AccessDeniedException(part.toString(), null, "The copy could not be made writable");
             }
             writer.write(part, changes);
-            checkOpens(part);
-            try {
-                Files.move(part, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
-            }
+            PartFile.checkOpens(part);
+            PartFile.rename(part, target);
         } catch (IOException | RuntimeException e) {
             LOG.warn("Saving a copy of an archive failed", e);
             // classified before the part file is deleted, so its size and folder can still be checked
@@ -364,13 +366,6 @@ public class ArchiveRegistry {
             }
             throw failure;
         }
-    }
-
-    /** Opens the file read-only and closes it again; fails if it is not a readable archive. */
-    private static void checkOpens(Path file) throws IOException {
-        Archive archive = ArchiveImpl.newInstance();
-        archive.openReadOnly(file.toFile());
-        archive.close();
     }
 
     /**

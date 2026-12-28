@@ -80,11 +80,12 @@ The run page also sends `GET /{runId}`, because an `EventSource` cannot tell a 4
   | Save metadata only | `saving` | the preview's structure is written with the metadata | "Saving metadata", bar without a percentage |
 - `done`: `records` (total; absent for metadata only).
 - `failed`: `problem` and, if a table was being read, `table`.
+- The current table (shown during the run) and the records per table (shown in the result) are sent with `schema` and `table` as separate fields. A combined `schema.table` text couldn't be split reliably, because names can contain a dot themselves.
 - The run frees or closes everything (D5) before it publishes a final state, so "Back to metadata" never waits for a lease.
 - A cancel is checked for the last time before the rename (D4). After that, the run ends as `done`.
 
 ### D4 The target file
-The archive is written to `<target>.part` next to the target. When it is closed, it is opened once read-only as a check and renamed to the target, atomically where the file system allows it. This is what "Save as" does. The file chooser has already asked whether to replace an existing file. After a cancel or a failure the part file is deleted and an existing target has not been touched. The folder for large objects is written and replaced the same way (D7).
+The archive is written to `<target>.part` next to the target. When it is closed, it is opened once read-only as a check and renamed to the target, atomically where the file system allows it. This is what "Save as" does; both use `PartFile` in `backend-core`, so the steps exist only once. The file chooser has already asked whether to replace an existing file. After a cancel or a failure the part file is deleted and an existing target has not been touched. The folder for large objects is written and replaced the same way (D7).
 
 **A complete archive is never thrown away because the old one is in use.** Windows cannot replace a file, or rename a folder, that another program has open, and after hours of archiving this is noticed only at the end. If the existing target or its folder cannot be replaced, the run undoes the renames it has made and saves the new archive under the next free name, `mydb_2.siard` with `mydb_2_lobs`, for which neither a file nor a folder exists. The path in the archive is changed to match. The run is `done`, and the result says why the name differs. This also holds for "Save metadata only". If the free name cannot be written either, the run fails with `target-not-writable`.
 
@@ -94,7 +95,7 @@ Alternatives for a target in use: asking the user to rename the files by hand, w
 
 Alternative to the part file: write directly to the target and delete it on failure, like the export. Rejected: the export never replaces files, but here the user may have agreed to replace an older archive, which would be lost.
 
-A target that is open in SIARD Suite is refused with 409, because Windows cannot replace an open file. The registry gets a method that answers this; its existing check for "Save as" uses the same code.
+A target that is open in SIARD Suite is refused with 409, because Windows cannot replace an open file. The registry's `checkNotOpen` does this, and its existing check for "Save as" uses it too.
 
 Closing in the right order matters on Windows, which cannot delete an open file. `PrimaryDataFromDb` closes the result set, the statement and the table's writer also when a table fails, and siard-api deletes the temporary large-object folder even if copying from it fails. If `Archive.close()` fails on a half-written archive, the run closes the archive's ZIP file directly.
 

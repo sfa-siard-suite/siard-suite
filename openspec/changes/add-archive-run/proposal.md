@@ -38,7 +38,7 @@ Out of scope:
 ## Impact
 
 - `siard-web/local/backend`: new package `archiving` with `/api/archive-runs`; a new event on `/api/events`; the preview hands its connection to the run.
-- `siard-web/backend-core`: the archive registry can say whether a file is open.
+- `siard-web/backend-core`: the archive registry can refuse a target file that is open; writing to a part file becomes a class of its own, shared with "Save as".
 - `siard-web/local/frontend`: run page, header indicator, metadata page, wizard frame, start page.
 - `siard-web/frontend-shared`: texts in de, fr, it and en.
 - `siard-cmd`: `PrimaryDataFromDb` reports the current table and closes what it opened when it fails. A successful run of the desktop and the CLI is as before; after a failure, the CLI deletes the incomplete archive file.

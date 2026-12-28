@@ -64,6 +64,180 @@ components:
       - fileWritable
       - revision
       - fileName
+    ArchiveRun:
+      type: object
+      required:
+      - runId
+      - previewId
+      - dbName
+      - kind
+      - requestedPath
+      - path
+      - metadata
+      - storeLobsExternally
+      - viewsAsTables
+      - seen
+      - state
+      - tables
+      properties:
+        runId:
+          type: string
+        previewId:
+          type: string
+        dbName:
+          type: string
+        kind:
+          type: string
+          enum:
+          - full
+          - metadata
+        requestedPath:
+          type: string
+          description: The file the user chose
+        path:
+          type: string
+          description: The file that is written
+        metadata:
+          $ref: "#/components/schemas/EnteredMetadata"
+        storeLobsExternally:
+          type: boolean
+        lobFolder:
+          type: string
+        viewsAsTables:
+          type: boolean
+        seen:
+          type: boolean
+          description: Whether the result was seen or dismissed
+        state:
+          $ref: "#/components/schemas/ArchiveRunState"
+        tables:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArchiveRunTable"
+          description: "The records per table once a full run is done, otherwise empty"
+    ArchiveRunCancelled:
+      type: object
+    ArchiveRunDone:
+      type: object
+      properties:
+        records:
+          type: integer
+          format: int64
+    ArchiveRunFailed:
+      type: object
+      required:
+      - problem
+      properties:
+        problem:
+          type: string
+          enum:
+          - other
+        schema:
+          type: string
+        table:
+          type: string
+    ArchiveRunRequest:
+      description: What to archive and where
+      type: object
+      required:
+      - previewId
+      - kind
+      - path
+      - metadata
+      - storeLobsExternally
+      - viewsAsTables
+      properties:
+        previewId:
+          type: string
+          description: A ready database preview
+        kind:
+          type: string
+          description: "The whole database, or only its structure and metadata"
+          enum:
+          - full
+          - metadata
+        path:
+          type: string
+          description: Absolute path of the archive file
+        metadata:
+          $ref: "#/components/schemas/EnteredMetadata"
+        storeLobsExternally:
+          type: boolean
+          description: Store large objects in a folder of their own; full only
+        lobFolder:
+          type: string
+          description: "Absolute path of the folder in which that folder is created;\
+            \ absent: next to the archive file"
+        viewsAsTables:
+          type: boolean
+          description: Archive views as tables; full only
+    ArchiveRunRunning:
+      type: object
+      required:
+      - phase
+      - percent
+      - tablesDone
+      - tablesTotal
+      - cancelling
+      properties:
+        phase:
+          type: string
+          enum:
+          - structure
+          - records
+          - saving
+        percent:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 0
+        schema:
+          type: string
+        table:
+          type: string
+        tablesDone:
+          type: integer
+          format: int32
+        tablesTotal:
+          type: integer
+          format: int32
+        cancelling:
+          type: boolean
+    ArchiveRunStarted:
+      type: object
+      required:
+      - runId
+      properties:
+        runId:
+          type: string
+    ArchiveRunState:
+      type: object
+      oneOf:
+      - $ref: "#/components/schemas/ArchiveRunRunning"
+      - $ref: "#/components/schemas/ArchiveRunDone"
+      - $ref: "#/components/schemas/ArchiveRunFailed"
+      - $ref: "#/components/schemas/ArchiveRunCancelled"
+      discriminator:
+        propertyName: state
+        mapping:
+          running: "#/components/schemas/ArchiveRunRunning"
+          done: "#/components/schemas/ArchiveRunDone"
+          failed: "#/components/schemas/ArchiveRunFailed"
+          cancelled: "#/components/schemas/ArchiveRunCancelled"
+    ArchiveRunTable:
+      type: object
+      required:
+      - schema
+      - table
+      - records
+      properties:
+        schema:
+          type: string
+        table:
+          type: string
+        records:
+          type: integer
+          format: int64
     AttributeDto:
       type: object
       properties:
@@ -160,6 +334,23 @@ components:
           type: object
           additionalProperties:
             type: string
+    EnteredMetadata:
+      type: object
+      description: The metadata the user entered or changed
+      properties:
+        description:
+          type: string
+        dataOwner:
+          type: string
+        dataOriginTimespan:
+          type: string
+        archiver:
+          type: string
+        archiverContact:
+          type: string
+      required:
+      - dataOwner
+      - dataOriginTimespan
     EntryInfo:
       description: A file or folder looked up by its path
       type: object
@@ -1262,6 +1453,110 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
       tags:
       - Save As Resource
+  /api/archive-runs:
+    post:
+      summary: "Archive a previewed database, or only its metadata, to a file"
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArchiveRunRequest"
+        required: true
+      responses:
+        "202":
+          description: Started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchiveRunStarted"
+        "400":
+          description: "Malformed request, relative path or a folder"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "404":
+          description: The preview is unknown or not ready
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "409":
+          description: "Type urn:siard-suite:archive-run-running: a database is being\
+            \ archived; type urn:siard-suite:target-open: the target is open in SIARD\
+            \ Suite"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "422":
+          description: "Type urn:siard-suite:target-not-writable: the target's folder\
+            \ is missing or not writable"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+        "503":
+          description: The preview's archive is busy
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+      tags:
+      - Archive Runs Resource
+  /api/archive-runs/{runId}:
+    get:
+      summary: "The run's state, request and result; an ended run stays readable until\
+        \ the next one starts"
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArchiveRun"
+        "404":
+          description: Not Found
+      tags:
+      - Archive Runs Resource
+    delete:
+      summary: Cancel a running run; it deletes what it wrote. An ended run is left
+        as it is
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+      tags:
+      - Archive Runs Resource
+  /api/archive-runs/{runId}/seen:
+    put:
+      summary: Mark the run's result as seen or dismissed
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not Found
+      tags:
+      - Archive Runs Resource
   /api/archives/{archiveId}:
     parameters:
     - name: archiveId
@@ -1816,6 +2111,13 @@ paths:
                 $ref: "#/components/schemas/PreviewStarted"
         "400":
           description: Bad Request
+        "409":
+          description: "Type urn:siard-suite:archive-run-running: a database is being\
+            \ archived"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       tags:
       - Database Previews Resource
   /api/database-previews/{previewId}:
@@ -1832,6 +2134,13 @@ paths:
           description: No Content
         "404":
           description: Not Found
+        "409":
+          description: "Type urn:siard-suite:archive-run-running: a database is being\
+            \ archived"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
       tags:
       - Database Previews Resource
   /api/database-previews/{previewId}/events:

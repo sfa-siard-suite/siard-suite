@@ -61,6 +61,10 @@ public final class Preview implements Progress {
         }
     }
 
+    synchronized Connection connection() {
+        return connection;
+    }
+
     /** Cancels a loading preview and closes its connection; returns the state before. */
     synchronized PreviewState cancel() {
         PreviewState before = state;
