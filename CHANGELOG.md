@@ -5,6 +5,7 @@
 - Fix:
   - Oracle: tables with more than 2'147'483'647 rows lost rows when archived, without an error [#278](https://github.com/sfa-siard/siard-suite/issues/278)
   - Oracle: archiving large tables is faster, 1'000 instead of 10 rows are fetched per round trip [#284](https://github.com/sfa-siard/siard-suite/issues/284)
+    - if archiving a slow view now fails with `ORA-01013`, raise `--query-timeout` (0 = unlimited): the first 1'000 instead of 10 rows must arrive within it
 - Maintenance:
   - Oracle: update the JDBC driver from 12.1 to 19.33 (`ojdbc10`), now from Maven Central and under the Oracle Free Use Terms and Conditions; Oracle Database 11.2 and later are still supported
 

@@ -44,6 +44,7 @@ A temporary test in `siard-cmd/src/integrationTest`, not committed. It opens the
 ## Risks / Trade-offs
 
 - [Many wide columns times 1'000 rows need much heap] → 50 full `VARCHAR2(4000)` columns (200 MB per batch) pass at 512 MB. A table with several times that row width could run out of memory on a small heap where fetch size 10 did not; accepted, the user can raise the heap.
+- [The query timeout covers the first batch, now 1'000 instead of 10 rows] → a slow view (`--views-as-tables`) or very wide rows over a slow network can exceed the CLI default of 75 s and fail with `ORA-01013`; the desktop default is unlimited. Measured with 10 ms per row and a 3 s timeout: fetch size 10 reads all 1'000 rows, 1000 is cancelled in `executeQuery`. Accepted, the user can raise `--query-timeout`; noted in the changelog.
 - [LONG and LONG RAW columns] → Oracle documents that the driver reads such result sets row by row, so they do not get faster; a spec scenario checks their values.
 - [LOB tables gain less, as values beyond the prefetched part need their own round trips] → accepted; the LOB table shows how much.
 - [Restore uses the same connection default] → `integrationTestOracle` covers it.
