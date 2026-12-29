@@ -182,18 +182,18 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
             }
             case URL url -> value.setInputStream(url.openStream(), url.getPath());
             case Array array -> {
-                Object[] ao = (Object[]) array.getArray();
-                for (int iElement = 0; iElement < ao.length; iElement++) {
-                    Value valueElement = value.getElement(iElement);
-                    setValue(valueElement, ao[iElement], mimeTypeHandler);
-                    mimeTypeHandler.applyMimeType(valueElement);
+                Object[] elements = (Object[]) array.getArray();
+                for (int i = 0; i < elements.length; i++) {
+                    Value target = value.getElement(i);
+                    setValue(target, elements[i], mimeTypeHandler);
+                    mimeTypeHandler.applyMimeType(target);
                 }
                 array.free();
             }
             case Struct struct -> {
-                Object[] ao = struct.getAttributes();
-                for (int iAttribute = 0; iAttribute < ao.length; iAttribute++) {
-                    setValue(value.getAttribute(iAttribute), ao[iAttribute], mimeTypeHandler);
+                Object[] attributes = struct.getAttributes();
+                for (int i = 0; i < attributes.length; i++) {
+                    setValue(value.getAttribute(i), attributes[i], mimeTypeHandler);
                 }
             }
             default -> throw new SQLException(
