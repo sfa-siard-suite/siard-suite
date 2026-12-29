@@ -8,6 +8,7 @@ import ch.admin.bar.siard2.cmd.utils.TestResourcesResolver;
 import ch.admin.bar.siard2.cmd.utils.siard.utils.Unzipper;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.ThrowableProxyUtil;
 import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -102,10 +103,18 @@ class OracleRowExportIT {
             assertThat(result.out() + result.err()).contains("ORA-01017");
             assertThat(result.out()).doesNotContain(WRONG_PASSWORD);
             assertThat(result.err()).doesNotContain(WRONG_PASSWORD);
-            assertThat(logAppender.list).noneMatch(e -> e.getFormattedMessage().contains(WRONG_PASSWORD));
+            assertThat(logAppender.list).noneMatch(e -> loggedText(e).contains(WRONG_PASSWORD));
         } finally {
             rootLogger.detachAppender(logAppender);
         }
+    }
+
+    /** The message and, if an exception was logged, its stack trace with all causes. */
+    private static String loggedText(ILoggingEvent event) {
+        String message = event.getFormattedMessage();
+        return event.getThrowableProxy() == null
+                ? message
+                : message + "\n" + ThrowableProxyUtil.asString(event.getThrowableProxy());
     }
 
     private static long countRowElements(Path content) throws IOException {
