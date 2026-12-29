@@ -172,17 +172,7 @@ public class SiardConnection extends Properties {
     ) throws SQLException {
         logDrivers(jdbcUrl);
 
-        java.util.Properties info = new java.util.Properties();
-
-        if (user != null) {
-            info.put("user", user);
-        }
-        if (password != null) {
-            info.put("password", password);
-        }
-
-        val driver = loadValidDriver(jdbcUrl);
-        val connection = driver.connect(jdbcUrl, info);
+        val connection = connect(loadValidDriver(jdbcUrl).getClass().getName(), jdbcUrl, user, password);
 
         LOG.info("Created connection of type '{}'for url '{}'", connection.getClass()
                                                                           .getCanonicalName(), maskCredentials(jdbcUrl));

@@ -63,3 +63,10 @@ BEGIN
     NULL;
 END;
 /
+
+-- Standalone function
+CREATE OR REPLACE FUNCTION standalone_func(p_length NUMBER, p_width NUMBER) RETURN NUMBER AS
+BEGIN
+    RETURN p_length * p_width;
+END;
+/
