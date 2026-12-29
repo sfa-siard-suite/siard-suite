@@ -21,7 +21,8 @@ class SystemInfoIT {
      * The drivers registered right after startup, in alphabetical order. The
      * wrappers come from the META-INF/services/java.sql.Driver entries of jdbc-access, -db2,
      * -mssql, -mysql and -oracle; loading a wrapper deregisters the vendor driver it wraps
-     * (BaseDriver.register), so ojdbc7, db2jcc4, mssql-jdbc and mysql-connector-j do not show up.
+     * (BaseDriver.register), so db2jcc4, mssql-jdbc and mysql-connector-j do not show up.
+     * The Oracle driver is the exception: it stays registered next to its wrapper.
      * jdbc-postgres has no services entry, so the vendor PostgreSQL driver stays registered until
      * something loads PostgresDriver. MySqlDriver also serves MariaDB.
      */

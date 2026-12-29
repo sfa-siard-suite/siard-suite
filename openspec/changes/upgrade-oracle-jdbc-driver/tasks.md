@@ -30,8 +30,8 @@
 
 ## 5. User verification
 
-- [ ] 5.1 User step: CI on the pull request runs the `jdbc-oracle` tests and `integrationTestOracle` on all platforms; check that both jobs are green
-- [ ] 5.2 User step: ask the reporter of #278 to archive `SIARD3.TABLE_1` again with a build of this branch (`archive -l=10 -q=120`) and check that the log reports `Total: 2'147'483'648 records` and `table0.xml` holds 2'147'483'648 `<row>` elements
+- [x] 5.1 User step: CI on the pull request runs the `jdbc-oracle` tests and `integrationTestOracle` (both on Ubuntu only); check that both jobs are green
+- [x] 5.2 User step: ask the reporter of #278 to archive `SIARD3.TABLE_1` again with a build of this branch (`archive -l=10 -q=120`) and check that the log reports `Total: 2'147'483'648 records` and `table0.xml` holds 2'147'483'648 `<row>` elements
 
 ## Workflow follow-up
 
