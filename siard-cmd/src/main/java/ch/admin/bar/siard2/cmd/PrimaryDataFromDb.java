@@ -134,41 +134,32 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         setValue((Value) cell, oValue, mimeTypeHandler);
     }
 
-    private void setValue(Value value, Object oValue, MimeTypeHandler mimeTypeHandler)
+    private void setValue(Value value, Object objectValue, MimeTypeHandler mimeTypeHandler)
             throws IOException, SQLException {
 
-        if (oValue != null) {
-            if (oValue instanceof String)
-                value.setString((String) oValue);
-            else if (oValue instanceof byte[] bytes) {
+        if (objectValue == null)
+            return;
+
+        switch (objectValue) {
+            case String s -> value.setString(s);
+            case byte[] bytes -> {
                 mimeTypeHandler.add(value, bytes);
                 mimeTypeHandler.applyMimeType(value);
                 value.setBytes(bytes);
-            } else if (oValue instanceof Boolean)
-                value.setBoolean((Boolean) oValue);
-            else if (oValue instanceof Short)
-                value.setShort((Short) oValue);
-            else if (oValue instanceof Integer)
-                value.setInt((Integer) oValue);
-            else if (oValue instanceof Long)
-                value.setLong((Long) oValue);
-            else if (oValue instanceof BigInteger)
-                value.setBigInteger((BigInteger) oValue);
-            else if (oValue instanceof BigDecimal)
-                value.setBigDecimal((BigDecimal) oValue);
-            else if (oValue instanceof Float)
-                value.setFloat((Float) oValue);
-            else if (oValue instanceof Double)
-                value.setDouble((Double) oValue);
-            else if (oValue instanceof Timestamp)
-                value.setTimestamp((Timestamp) oValue);
-            else if (oValue instanceof Time)
-                value.setTime((Time) oValue);
-            else if (oValue instanceof Date)
-                value.setDate((Date) oValue);
-            else if (oValue instanceof Duration)
-                value.setDuration((Duration) oValue);
-            else if (oValue instanceof Clob clob) {
+            }
+            case Boolean b -> value.setBoolean(b);
+            case Short s -> value.setShort(s);
+            case Integer i -> value.setInt(i);
+            case Long l -> value.setLong(l);
+            case BigInteger bi -> value.setBigInteger(bi);
+            case BigDecimal bd -> value.setBigDecimal(bd);
+            case Float f -> value.setFloat(f);
+            case Double d -> value.setDouble(d);
+            case Timestamp ts -> value.setTimestamp(ts);
+            case Time time -> value.setTime(time);
+            case Date date -> value.setDate(date);
+            case Duration duration -> value.setDuration(duration);
+            case Clob clob -> {
                 // open the lob stream only once: some drivers (e.g. mssql-jdbc with
                 // adaptive response buffering) discard streamed lob values after
                 // the first stream has been consumed and closed
@@ -177,18 +168,20 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                 mimeTypeHandler.applyMimeType(value);
                 value.setReader(reader);
                 clob.free();
-            } else if (oValue instanceof SQLXML sqlxml) {
-                value.setReader(sqlxml.getCharacterStream());
-                sqlxml.free();
-            } else if (oValue instanceof Blob blob) {
+            }
+            case SQLXML sqlXml -> {
+                value.setReader(sqlXml.getCharacterStream());
+                sqlXml.free();
+            }
+            case Blob blob -> {
                 BufferedInputStream stream = new BufferedInputStream(blob.getBinaryStream());
                 mimeTypeHandler.add(value, stream);
                 mimeTypeHandler.applyMimeType(value);
                 value.setInputStream(stream);
                 blob.free();
-            } else if (oValue instanceof URL url) {
-                value.setInputStream(url.openStream(), url.getPath());
-            } else if (oValue instanceof Array array) {
+            }
+            case URL url -> value.setInputStream(url.openStream(), url.getPath());
+            case Array array -> {
                 Object[] ao = (Object[]) array.getArray();
                 for (int iElement = 0; iElement < ao.length; iElement++) {
                     Value valueElement = value.getElement(iElement);
@@ -196,14 +189,15 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                     mimeTypeHandler.applyMimeType(valueElement);
                 }
                 array.free();
-            } else if (oValue instanceof Struct struct) {
+            }
+            case Struct struct -> {
                 Object[] ao = struct.getAttributes();
                 for (int iAttribute = 0; iAttribute < ao.length; iAttribute++) {
                     setValue(value.getAttribute(iAttribute), ao[iAttribute], mimeTypeHandler);
                 }
-            } else
-                throw new SQLException("Invalid value type " + oValue.getClass()
-                                                                     .getName() + " encountered!");
+            }
+            default -> throw new SQLException(
+                    "Invalid value type " + objectValue.getClass().getName() + " encountered!");
         }
     }
 
