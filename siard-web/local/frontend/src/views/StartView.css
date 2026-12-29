@@ -100,6 +100,12 @@
   background-color: #005580;
 }
 
+/* opaque, as the arrow is behind the button */
+.start-overview .workflow-button[aria-disabled="true"] {
+  background-color: #d9dee3;
+  color: #6b7785;
+}
+
 .start-overview .workflow-button:focus-visible {
   outline: 3px solid #006699;
   outline-offset: 4px;

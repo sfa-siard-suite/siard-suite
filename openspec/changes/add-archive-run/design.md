@@ -181,7 +181,9 @@ Alternatives: refusing an existing folder would stop everyone who archives the s
 - **Connection details:** the form stays, so that a second window loses nothing typed; the message is shown above it and Connect is disabled with the same reason.
 - **Agent:** refuses with 409 (D1, D5).
 
-When the run ends, the pages return to normal by the event.
+In place of a step there is nothing to cancel, so only Back is shown. It leads to the start page, because the steps before are blocked too.
+
+When the run ends, the pages return to normal by the event. If the stream is refused, e.g. because the session has ended, the window forgets the run: it would never hear of its end.
 
 ### D9 The run page
 `/archive/run/:runId` is the fifth entry of `archiveSteps`, titled "Archiving". It uses the form width, the frame and the action bar of the other steps in all its states.
@@ -250,7 +252,7 @@ failed:   [ (!) Archiving failed    x ]  --> run page (then it is seen)
 - The database name is in the tooltip and in the accessible name, not in the chip: it can be long, and there is only one run. After "Save metadata only" the texts are "Saving metadata", "Metadata saved" and "Saving failed".
 - Showing the run page in an ended state, or the x, sends `PUT /seen`. The event removes the indicator in all windows. A cancelled run is never shown.
 - Below 600 px only the icon and the percentage are visible; the accessible name stays the full text with the database name.
-- The end of a run is announced to screen readers once (`role="status"`); the percentages are not.
+- The end of a run is announced to screen readers once (`role="status"`); the percentages are not. A window announces only a run it saw running, so a reload does not repeat it; a cancelled run is not announced.
 
 Alternative: no indicator, and leaving asks and cancels as in the desktop. Rejected with the user: a long run would bind them to the page.
 

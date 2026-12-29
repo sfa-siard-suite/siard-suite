@@ -1,11 +1,11 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
-import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import { visuallyHidden } from "@mui/utils";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import {
+  ReasonedButton,
   startPageArchive,
   startPageArchiveRed,
   startPageDatabase,
@@ -14,6 +14,7 @@ import {
   startPageExportRed,
   startPageArrow,
 } from "@siard-web/shared";
+import { useRunningArchiveRun } from "../api/events";
 import "./StartView.css";
 
 type Action = "archive" | "open" | "upload" | "export";
@@ -24,13 +25,20 @@ export default function StartView() {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState<Action | null>(null);
   const [focused, setFocused] = useState<Action | null>(null);
-  const active = hovered ?? focused;
+  const running = useRunningArchiveRun();
+  const pointed = hovered ?? focused;
+  // no other database can be archived during a run (add-archive-run design D8)
+  const active = running && pointed === "archive" ? null : pointed;
   const action = (name: Action) => (
-    <Button
-      type="button"
+    <ReasonedButton
       variant="contained"
       className="workflow-button"
       data-action={name}
+      reason={
+        name === "archive" && running
+          ? t("archiveRun.wait", { name: running.dbName })
+          : null
+      }
       onClick={
         name === "archive"
           ? () => navigate("/archive")
@@ -38,7 +46,7 @@ export default function StartView() {
             ? () => navigate("/open")
             : name === "export"
               ? () => navigate("/export")
-              : undefined
+              : () => undefined
       }
       onPointerEnter={() => setHovered(name)}
       onPointerLeave={() => setHovered(null)}
@@ -46,7 +54,7 @@ export default function StartView() {
       onBlur={() => setFocused(null)}
     >
       {t(`startPage.${name}`)}
-    </Button>
+    </ReasonedButton>
   );
   const arrow = (name: Exclude<Action, "open">) => (
     <Box className="workflow-arrow" aria-hidden="true">

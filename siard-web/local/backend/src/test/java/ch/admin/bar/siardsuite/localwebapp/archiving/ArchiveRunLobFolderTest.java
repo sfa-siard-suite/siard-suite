@@ -201,6 +201,18 @@ class ArchiveRunLobFolderTest extends ArchiveRunTestBase {
     }
 
     @Test
+    void savingOnlyTheMetadataLeavesTheFolder() throws Exception {
+        Path old = oldFolder(PHOTO_FILE);
+        Path target = folder.resolve("mydb.siard");
+
+        String run = runToEnd(with(request(readyPreview(), "metadata", target), "storeLobsExternally", true));
+
+        assertSaved(run, target, null);
+        assertEquals("old", Files.readString(old));
+        assertEquals(List.of("mydb.siard", "mydb_lobs"), names(folder));
+    }
+
+    @Test
     void folderIsReplaced() throws Exception {
         Path old = oldFolder("old.bin");
         Path target = folder.resolve("mydb.siard");

@@ -15,6 +15,7 @@ import DialogContentText from "@mui/material/DialogContentText";
 import DialogTitle from "@mui/material/DialogTitle";
 import { useTranslation } from "react-i18next";
 import { type BlockerFunction, useBlocker } from "react-router";
+import { useAskBeforeUnload } from "../useAskBeforeUnload";
 import {
   ACTION_BUTTON_SIZE,
   type DraftControls,
@@ -74,17 +75,7 @@ export default function InspectActions({
     }
   }, [exportBusy]);
 
-  useEffect(() => {
-    if (!asks) {
-      return undefined;
-    }
-    const warn = (event: BeforeUnloadEvent) => {
-      // the standard way: Chrome and Edge from 119, Firefox and Safari ask on it
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [asks]);
+  useAskBeforeUnload(asks);
 
   /**
    * Runs Save or Save as with their dialogs and continues to where the user was going once saved; otherwise stays.

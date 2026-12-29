@@ -14,6 +14,7 @@ import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { $api, ApiError } from "../api/client";
+import { ARCHIVE_RUN_RUNNING, useRunningArchiveRun } from "../api/events";
 import type { components } from "../api/schema";
 import { usePrimaryAction } from "../wizard/WizardActionsContext";
 import LoadErrorAlert from "./LoadErrorAlert";
@@ -95,6 +96,15 @@ function ConnectionForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveFailed, setSaveFailed] = useState(false);
   const [previewError, setPreviewError] = useState<unknown>(null);
+  // a run was started a moment ago, and this window has not heard of it yet
+  const refusedByRun =
+    previewError instanceof ApiError &&
+    previewError.problem.type === ARCHIVE_RUN_RUNNING;
+  const running = useRunningArchiveRun();
+  if (running && refusedByRun) {
+    // the wizard's message about the run says it now, and only while the run is running
+    setPreviewError(null);
+  }
   const [nameError, setNameError] = useState<string | undefined>();
   const [showPassword, setShowPassword] = useState(false);
   // derived on the page only, never sent or saved (design D3)
@@ -233,6 +243,9 @@ function ConnectionForm({
     label: t("connections.connect"),
     onClick: submitLatest,
     disabled: isPending,
+    disabledReason: running
+      ? t("archiveRun.wait", { name: running.dbName })
+      : undefined,
   });
 
   const descriptors = new Map(
@@ -303,7 +316,7 @@ function ConnectionForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
-        if (!isPending) submit();
+        if (!isPending && !running) submit();
       }}
       sx={{
         display: "grid",
@@ -323,7 +336,11 @@ function ConnectionForm({
         <Box sx={{ gridColumn: "1 / -1" }}>
           <LoadErrorAlert
             error={previewError}
-            messageKey="connections.previewStartError"
+            messageKey={
+              refusedByRun
+                ? "archiveRun.start.running"
+                : "connections.previewStartError"
+            }
           />
         </Box>
       )}
@@ -372,7 +389,7 @@ function ConnectionForm({
         fullWidth
         sx={{ gridColumn: "1 / -1" }}
       />
-      <button type="submit" hidden disabled={isPending} />
+      <button type="submit" hidden disabled={isPending || running !== null} />
     </Box>
   );
 }

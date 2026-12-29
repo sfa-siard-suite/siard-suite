@@ -12,6 +12,7 @@ import Stepper from "@mui/material/Stepper";
 import { useTranslation } from "react-i18next";
 import { ACTION_BUTTON_SIZE, ReasonedButton } from "@siard-web/shared";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import { useRunningArchiveRun } from "../api/events";
 import { WideContentContext } from "../wideContent";
 import {
   archiveSteps,
@@ -19,6 +20,7 @@ import {
   resolveArchiveStep,
 } from "./archiveSteps";
 import { MetadataDraftContext, type OwnedDraft } from "./MetadataDraftContext";
+import RunningRunMessage, { BlockedStep } from "./RunningRunMessage";
 import {
   WizardActionsContext,
   type PrimaryAction,
@@ -46,6 +48,12 @@ export default function ArchiveWizardLayout() {
   const context = useMemo(() => ({ registerPrimaryAction, registerExit }), []);
   const [owned, setOwned] = useState<OwnedDraft | null>(null);
   const draftContext = useMemo(() => ({ owned, setOwned }), [owned]);
+  // while a run is running, its message takes the place of every step but the run's page; the connection details stay
+  // below it, so that nothing typed is lost (add-archive-run design D8)
+  const running = useRunningArchiveRun();
+  const step = archiveSteps[activeStep]?.path;
+  const waitingRun = step === "/archive/run" ? null : running;
+  const blocked = waitingRun !== null && step !== "/archive/connection";
   const cancellable =
     exit === null || (exit.onCancel !== null && !exit.cancelDisabled);
   // the page Cancel was activated on: the dialog does not follow to another step, and closes when there is nothing
@@ -124,7 +132,10 @@ export default function ArchiveWizardLayout() {
           >
             <WideContentContext value={setWide}>
               <MetadataDraftContext value={draftContext}>
-                <Outlet />
+                {waitingRun && !blocked && (
+                  <RunningRunMessage run={waitingRun} />
+                )}
+                {blocked ? <BlockedStep run={waitingRun} /> : <Outlet />}
               </MetadataDraftContext>
             </WideContentContext>
           </Box>

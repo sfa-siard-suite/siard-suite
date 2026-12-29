@@ -39,6 +39,19 @@ export default function ArchiveRunView() {
     }
   }, [cancelled, navigate, metadataPath, formState]);
 
+  const unseen =
+    run !== undefined &&
+    !run.seen &&
+    (run.state.state === "done" || run.state.state === "failed");
+  useEffect(() => {
+    if (unseen) {
+      fetchClient
+        .PUT("/api/archive-runs/{runId}/seen", { params: { path: { runId } } })
+        // if it fails, the header keeps showing the result, which can be opened again
+        .catch(() => undefined);
+    }
+  }, [unseen, runId]);
+
   const cancel = useCallback(() => {
     setCancelRequested(true);
     fetchClient

@@ -11,6 +11,7 @@ import de from "@siard-web/shared/i18n/de.json";
 import en from "@siard-web/shared/i18n/en.json";
 import fr from "@siard-web/shared/i18n/fr.json";
 import it from "@siard-web/shared/i18n/it.json";
+import { reportRun } from "../test/archiveRun";
 import { renderAt } from "../test/render";
 import { type Answer, type Routes, stubRoutes } from "../test/routes";
 import { FakeEventSource } from "../test/setup";
@@ -585,6 +586,22 @@ describe("Target file", () => {
         viewsAsTables: true,
       },
     ]);
+  });
+
+  test("the run's page opens also when its event arrives before the answer", async () => {
+    // the event replaces this page by the message about the running run
+    const { router } = await openPage({
+      "POST /api/archive-runs": () => {
+        reportRun();
+        return STARTED;
+      },
+    });
+    fillMandatory();
+    await chooseTarget(texts.archiveDatabase);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/archive/run/r1"),
+    );
+    expect(router.state.location.state).toEqual(connection);
   });
 
   test("a folder next to the archive file is requested without a path", async () => {

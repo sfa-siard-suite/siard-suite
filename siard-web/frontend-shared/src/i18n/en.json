@@ -542,6 +542,16 @@
     "selected": "Selected"
   },
   "archiveRun": {
+    "wait": "{{name}} is being archived. You can archive another database when it has finished.",
+    "waitPercent": "{{name}} is being archived ({{percent}} %). You can archive another database when it has finished.",
+    "showProgress": "Show progress",
+    "indicator": {
+      "label": "{{text}}: {{name}}",
+      "running": "Archiving",
+      "done": "Archiving done",
+      "savingFailed": "Saving failed",
+      "dismiss": "Dismiss"
+    },
     "start": {
       "running": "A database is being archived already. You can archive another one when it has finished.",
       "targetOpen": "This file is open in SIARD Suite. Close it there first, or choose another file.",

@@ -542,6 +542,16 @@
     "selected": "Ausgewählt"
   },
   "archiveRun": {
+    "wait": "{{name}} wird archiviert. Danach können Sie eine weitere Datenbank archivieren.",
+    "waitPercent": "{{name}} wird archiviert ({{percent}} %). Danach können Sie eine weitere Datenbank archivieren.",
+    "showProgress": "Fortschritt anzeigen",
+    "indicator": {
+      "label": "{{text}}: {{name}}",
+      "running": "Archivierung",
+      "done": "Archivierung abgeschlossen",
+      "savingFailed": "Speichern fehlgeschlagen",
+      "dismiss": "Ausblenden"
+    },
     "start": {
       "running": "Es wird bereits eine Datenbank archiviert. Danach können Sie eine weitere archivieren.",
       "targetOpen": "Diese Datei ist in SIARD Suite geöffnet. Schliessen Sie sie dort zuerst oder wählen Sie eine andere Datei.",

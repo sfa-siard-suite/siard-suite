@@ -41,10 +41,10 @@ Scenario names refer to the delta specs. Every new text exists in de, fr, it and
 ## 4. Following a run from elsewhere
 
 - [x] 4.1 User step: choose one of the sketches of the header indicator (D10). (The user chose the outlined chip, without the database name, on 2026-12-24.)
-- [ ] 4.2 Build the indicator with its running, done and failed states, the tooltip with the database name and the x (D10). Verify: all scenarios of "Run indicator in the header" except "Narrow header"; a test that the end is announced once and a percentage is not.
-- [ ] 4.3 Block a second run on the start page, on the wizard's pages and on the connection details (D8). Verify: tests "Disabled during a run", "Enabled again when the run ends", "Start page without a session during a run" and "Refusal shown on the connection details", and all scenarios of "Wizard pages during a run".
-- [ ] 4.4 Ask before a window is closed or reloaded during a run, but not when navigating (D11). Verify: tests "Browser asks" and "Navigation does not ask".
-- [ ] 4.5 Add this group's deviations (leaving does not cancel, one run at a time) to the same document. Verify: as in 3.8.
+- [x] 4.2 Build the indicator with its running, done and failed states, the tooltip with the database name and the x (D10). Verify: all scenarios of "Run indicator in the header" except "Narrow header"; a test that the end is announced once and a percentage is not.
+- [x] 4.3 Block a second run on the start page, on the wizard's pages and on the connection details (D8). Verify: tests "Disabled during a run", "Enabled again when the run ends", "Start page without a session during a run" and "Refusal shown on the connection details", and all scenarios of "Wizard pages during a run".
+- [x] 4.4 Ask before a window is closed or reloaded during a run, but not when navigating (D11). Verify: tests "Browser asks" and "Navigation does not ask".
+- [x] 4.5 Add this group's deviations (leaving does not cancel, one run at a time) to the same document. Verify: as in 3.8.
 
 ## 5. Integration checks
 

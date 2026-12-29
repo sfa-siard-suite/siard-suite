@@ -484,6 +484,22 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Change:** `add-archive-run`
 - **Applies to:** local app
 
+### Archiving goes on when its page is left
+
+- **Web app:** the user can go to other pages during an archiving. The header shows its progress and then its result, and leads back to its page. Closing or reloading a browser window makes the browser ask first; once the last window has been closed for a while, the archiving is cancelled and its files are deleted.
+- **Desktop:** the archiving page can only be left with Cancel, which ends the archiving. Closing the window ends the program at once, without asking.
+- **Reason:** a large database takes long, and other archives can be looked at meanwhile. A browser window is closed more easily than a program.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### Only one archiving at a time
+
+- **Web app:** during an archiving, Archive on the start page is disabled with a tooltip, the steps of the archive workflow show a message with a link to the progress, and Connect is disabled. This also applies to other browser windows.
+- **Desktop:** the archiving page cannot be left without ending the archiving, so a second one cannot be started in the same program.
+- **Reason:** the web app's other pages stay usable, so it has to say why another archiving cannot start yet.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
 ## Table Export
 
 The folder layout per schema and table, the escaped pages, external large objects by name only and the stop before overwriting a file are not differences: since `add-html-table-export` the desktop exports the same way, through the same siard-api code.

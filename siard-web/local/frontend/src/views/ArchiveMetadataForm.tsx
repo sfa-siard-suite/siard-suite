@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { isMandatory as isMandatoryAt } from "@siard-web/shared";
 import { ApiError, fetchClient, isUnauthorized } from "../api/client";
+import { ARCHIVE_RUN_RUNNING } from "../api/events";
 import type { components } from "../api/schema";
 import { useFileChooser } from "../files/useFileChooser";
 import { useMetadataDraft } from "../wizard/MetadataDraftContext";
@@ -35,7 +36,7 @@ const LOB_FOLDER_EXISTS = "urn:siard-suite:lob-folder-exists";
 
 /** Why a start was refused, by the problem's type (add-archive-run design D1). */
 const REFUSALS = {
-  "urn:siard-suite:archive-run-running": "archiveRun.start.running",
+  [ARCHIVE_RUN_RUNNING]: "archiveRun.start.running",
   "urn:siard-suite:target-open": "archiveRun.start.targetOpen",
   "urn:siard-suite:target-not-writable": "fileChooser.error.notWritable",
   "urn:siard-suite:lob-folder-not-writable":

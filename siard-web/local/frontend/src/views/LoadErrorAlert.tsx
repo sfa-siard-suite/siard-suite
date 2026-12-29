@@ -10,6 +10,7 @@ export default function LoadErrorAlert({
   error: unknown;
   messageKey:
     | "archive.loadError"
+    | "archiveRun.start.running"
     | "connections.loadError"
     | "connections.previewStartError"
     | "databasePreview.problem.other"

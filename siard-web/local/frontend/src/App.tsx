@@ -15,7 +15,11 @@ import {
 import { CurrentArchiveRunContext, useAgentEvents } from "./api/events";
 import { theme } from "@siard-web/shared";
 import AppMenu from "./AppMenu";
+import ArchiveRunIndicator, {
+  ArchiveRunAnnouncement,
+} from "./ArchiveRunIndicator";
 import LanguageMenu from "./LanguageMenu";
+import { useAskBeforeUnload } from "./useAskBeforeUnload";
 import AboutView from "./views/AboutView";
 import ArchiveMetadataView from "./views/ArchiveMetadataView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
@@ -49,6 +53,8 @@ function Layout({ navigation }: { navigation: boolean }) {
           </Typography>
           {navigation && (
             <>
+              <ArchiveRunAnnouncement />
+              <ArchiveRunIndicator />
               <LanguageMenu />
               <AppMenu />
             </>
@@ -75,6 +81,8 @@ function Layout({ navigation }: { navigation: boolean }) {
 // application pages: this window counts as connected while one of them is shown
 function ConnectedLayout() {
   const run = useAgentEvents();
+  // no window knows whether it is the last one, whose closing cancels the run (add-archive-run design D11)
+  useAskBeforeUnload(run?.state.state === "running");
   return (
     <CurrentArchiveRunContext value={run}>
       <Layout navigation />

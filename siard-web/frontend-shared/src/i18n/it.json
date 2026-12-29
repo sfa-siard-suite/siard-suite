@@ -542,6 +542,16 @@
     "selected": "Selezionato"
   },
   "archiveRun": {
+    "wait": "{{name}} è in corso di archiviazione. Al termine sarà possibile archiviare un altro database.",
+    "waitPercent": "{{name}} è in corso di archiviazione ({{percent}} %). Al termine sarà possibile archiviare un altro database.",
+    "showProgress": "Mostra avanzamento",
+    "indicator": {
+      "label": "{{text}}: {{name}}",
+      "running": "Archiviazione",
+      "done": "Archiviazione terminata",
+      "savingFailed": "Salvataggio non riuscito",
+      "dismiss": "Nascondi"
+    },
     "start": {
       "running": "È già in corso l'archiviazione di un database. Al termine sarà possibile archiviarne un altro.",
       "targetOpen": "Questo file è aperto in SIARD Suite. Chiuderlo prima oppure scegliere un altro file.",
