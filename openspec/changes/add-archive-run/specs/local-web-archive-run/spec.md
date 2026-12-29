@@ -424,7 +424,7 @@ Cancel SHALL open a confirmation dialog. Confirming SHALL send `DELETE` for the 
 
 ### Requirement: Result of a run
 
-Once a run is done, its page SHALL show the file's absolute path with "Show in file browser", and the actions "Open archive" and, as the main one, "Home". A full run SHALL also show the number of records in total and for each table, formatted in the interface language, and the folder with the large objects, if there is one. A run of kind `metadata` SHALL say that the metadata was saved, show no counts and also offer "Back to metadata".
+Once a run is done, its page SHALL show the file's absolute path with "Show in file browser", and the actions "Open archive" and, as the main one, "Home". A full run SHALL also show the number of records in total and for each table, formatted in the interface language, and the folder with the large objects, if there is one, with its own "Show in file browser". A run of kind `metadata` SHALL say that the metadata was saved, show no counts and also offer "Back to metadata".
 
 #### Scenario: Result of a full run
 - **GIVEN** a done run of `customer` with 1,200 and `orders` with 11,145 records into `/data/mydb.siard`
@@ -452,6 +452,12 @@ Once a run is done, its page SHALL show the file's absolute path with "Show in f
 - **WHEN** the user activates "Show in file browser"
 - **THEN** the path is posted to `/api/files/reveal`
 - **AND** if that is answered 503, the page says that the file browser could not be opened
+
+#### Scenario: Show the folder for large objects in the file browser
+- **GIVEN** the result page of a run that stored large objects in `/data/mydb_lobs`
+- **WHEN** the user activates "Show in file browser" of that folder
+- **THEN** `/data/mydb_lobs` is posted to `/api/files/reveal`
+- **AND** if that is answered 404, the page says that the folder was not found
 
 #### Scenario: Open the archive
 - **GIVEN** the result page

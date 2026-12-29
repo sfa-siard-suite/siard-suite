@@ -210,6 +210,7 @@ When the run ends, the pages return to normal by the event. If the stream is ref
  (i) If you move the archive, move
      this folder with it. Do not
      rename the folder.
+ [Show in file browser]
 
  done, but the old archive was in use
  (ok) Archive successful
@@ -227,7 +228,7 @@ When the run ends, the pages return to normal by the event. If the stream is ref
 - The actions of an ended run are grouped on the right, with the main action last, as in the other steps. So Home and "Back to metadata" change places after a failure.
 - As in the desktop, Home is the main action of the result. After a failure it is "Back to metadata". The desktop offers only Home there.
 - "Open archive" opens the written file like Open on the start page and goes to `/archives/{id}`. The desktop calls it "View archive"; the web app's word for this is "Open".
-- The folder for large objects is shown only if the run stored any there. Its hint is the metadata page's: for a folder next to the archive file that both have to be moved together, for another folder that the archive stores its exact path.
+- The folder for large objects is shown only if the run stored any there. Its hint is the metadata page's: for a folder next to the archive file that both have to be moved together, for another folder that the archive stores its exact path. It has its own "Show in file browser", which opens the folder itself, as after an export; for a folder elsewhere, the archive file's button would lead to the wrong place.
 - The page shows the note about the different name if `path` differs from `requestedPath` (D1), and takes the name of the old file, `mydb.siard`, from `requestedPath`.
 - The list of tables scrolls inside a limited height, so the path and the buttons stay in view.
 - Cancel asks with the wizard's dialog and texts. Confirming sends `DELETE`; until the run has ended, the page says "Cancelling…" and Cancel is disabled. Then it goes to the metadata page. If the run ends while the dialog is open, the dialog closes and the result is shown.
@@ -312,6 +313,7 @@ To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names th
 - [The browser crashes or closes the only window without asking] → the run is cancelled after the grace period. Accepted: closing the desktop also ends archiving.
 - [Another program writes into the new folder during the run] → its files are deleted with a cancelled run. The run has just created the folder, so this is unlikely.
 - [A replaced folder contains files that are not large objects] → they are deleted with it. The question names the folder and says that everything in it is deleted.
+- [An archive is replaced, but the new one has its large objects in another folder or in the file, or only the metadata is saved] → the old archive's `mydb_lobs` next to it stays, although no archive uses it any more. Accepted: the app deletes a folder only if the user has agreed, and it asks only about the place where the new folder will be. The new archive is not affected.
 - [The old folder was renamed but cannot be deleted, because another program has just opened a file in it] → it stays as `mydb_lobs.old`, and the log names the path. The run's result does not change.
 - [siard-api takes the place to write to from the path stored in the archive] → the path is changed before closing, and again for a free name. `ExternalLobFolderTest` in siard-api confirms that both work.
 - [Fixing how siard-api reads relative folders reaches the desktop and the CLI] → only relative folders with encoded characters change. With a space (`%20`), writing and reading failed before and now work. If the folder's name itself contains `#`, `?` or text like `%20`, the CLI stored the large objects in a wrong place and read them from there; now it uses the folder the archive names. Accepted: in an existing archive of this kind, the large objects are not found until they are moved into the named folder. siard-api does not look in the old place too, because it would then read from a folder the archive does not name.

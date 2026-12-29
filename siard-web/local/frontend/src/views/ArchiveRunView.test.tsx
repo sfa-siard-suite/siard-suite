@@ -487,6 +487,46 @@ describe("Result of a run", () => {
     expect(router.state.location.pathname).toBe(PAGE);
   });
 
+  test.each([
+    [204, null],
+    [503, en.fileChooser.error.revealFailed],
+    [404, texts.folderNotFound],
+  ])(
+    "Show the folder for large objects in the file browser, answered %i",
+    async (status, message) => {
+      const { sent } = openPage(
+        {
+          ...doneRun,
+          storeLobsExternally: true,
+          writtenLobFolder: "/data/mydb_lobs",
+        },
+        { "POST /api/files/reveal": [status, { status }] },
+      );
+      await screen.findByRole("heading", { name: texts.done });
+      const [ofFile, ofFolder] = screen.getAllByRole("button", {
+        name: en.fileChooser.reveal,
+      });
+      // the same name, so the description says what is shown
+      expect(ofFile).toHaveAccessibleDescription(texts.location);
+      expect(ofFolder).toHaveAccessibleDescription(
+        en.archiveMetadata.lobFolder,
+      );
+
+      fireEvent.click(ofFolder);
+      await waitFor(() =>
+        expect(sent("POST")).toEqual([
+          ["/api/files/reveal", { path: "/data/mydb_lobs" }],
+        ]),
+      );
+      if (message === null) {
+        await act(async () => {});
+        expect(screen.queryByRole("alert")).toBeNull();
+      } else {
+        expect(await screen.findByText(message)).toBeInTheDocument();
+      }
+    },
+  );
+
   // that the file is then in the recent files is the agent's part (ArchiveFilesResource)
   test("Open the archive", async () => {
     const { sent, router } = openPage(doneRun, {

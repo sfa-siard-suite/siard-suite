@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useState } from "react";
+import { type ReactNode, useCallback, useId, useState } from "react";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import Alert from "@mui/material/Alert";
@@ -34,7 +34,7 @@ export default function ArchiveRunResult({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const { path } = run;
+  const { path: siardFile, writtenLobFolder: lobFolder } = run;
   const full = run.kind === "full";
   const formatNumber = new Intl.NumberFormat(i18n.language);
   const [error, setError] = useState<string | null>(null);
@@ -43,13 +43,17 @@ export default function ArchiveRunResult({
 
   /** Shows why the file could not be opened or shown; `other` is the text for anything but a missing file. */
   const failWith = useCallback(
-    (failure: unknown, other: string) => {
+    (
+      failure: unknown,
+      other: string,
+      notFound = t("archiveRun.fileNotFound"),
+    ) => {
       if (isUnauthorized(failure)) {
         onSessionLost();
       } else {
         setError(
           failure instanceof ApiError && failure.status === 404
-            ? t("archiveRun.fileNotFound")
+            ? notFound
             : other,
         );
       }
@@ -62,7 +66,7 @@ export default function ArchiveRunResult({
     setOpening(true);
     try {
       const { data } = await fetchClient.POST("/api/archive-files", {
-        body: { path },
+        body: { path: siardFile },
       });
       if (data) {
         void navigate(`/archives/${encodeURIComponent(data.archiveId)}`);
@@ -72,16 +76,16 @@ export default function ArchiveRunResult({
     } finally {
       setOpening(false);
     }
-  }, [path, navigate, failWith, t]);
+  }, [siardFile, navigate, failWith, t]);
 
   const open = useCallback(() => void openFile(), [openFile]);
 
-  const reveal = async () => {
+  const reveal = async (path: string, notFound: string) => {
     setError(null);
     try {
       await fetchClient.POST("/api/files/reveal", { body: { path } });
     } catch (failure) {
-      failWith(failure, t("fileChooser.error.revealFailed"));
+      failWith(failure, t("fileChooser.error.revealFailed"), notFound);
     }
   };
 
@@ -136,27 +140,25 @@ export default function ArchiveRunResult({
           </Table>
         </TableContainer>
       )}
-      {path !== run.requestedPath && (
+      {siardFile !== run.requestedPath && (
         <Alert severity="info">
           {t("archiveRun.differentName", {
             name: run.requestedPath.split(/[\\/]/).pop(),
           })}
         </Alert>
       )}
-      <Place title={t("archiveRun.location")} path={path}>
-        <Button
-          variant="outlined"
-          size="small"
-          sx={{ mt: 1 }}
-          onClick={() => void reveal()}
-        >
-          {t("fileChooser.reveal")}
-        </Button>
-      </Place>
-      {run.writtenLobFolder && (
+      <Place
+        title={t("archiveRun.location")}
+        path={siardFile}
+        onReveal={() => void reveal(siardFile, t("archiveRun.fileNotFound"))}
+      />
+      {lobFolder && (
         <Place
           title={t("archiveMetadata.lobFolder")}
-          path={run.writtenLobFolder}
+          path={lobFolder}
+          onReveal={() =>
+            void reveal(lobFolder, t("archiveRun.folderNotFound"))
+          }
         >
           <Box sx={{ display: "flex", gap: 1, mt: 1, color: "text.secondary" }}>
             <InfoOutlinedIcon fontSize="small" />
@@ -173,22 +175,37 @@ export default function ArchiveRunResult({
   );
 }
 
+/** Where something was saved, with button "Show in file browser" and some info. */
 function Place({
   title,
   path,
+  onReveal,
   children,
 }: {
   title: string;
   path: string;
-  children: ReactNode;
+  onReveal: () => void;
+  children?: ReactNode;
 }) {
+  const { t } = useTranslation();
+  const titleId = useId();
   return (
     <div>
-      <Typography component="h2" variant="subtitle2">
+      <Typography id={titleId} component="h2" variant="subtitle2">
         {title}
       </Typography>
       <Typography>{path}</Typography>
       {children}
+      <Button
+        variant="outlined"
+        size="small"
+        sx={{ mt: 1 }}
+        // the page can have this button twice
+        aria-describedby={titleId}
+        onClick={onReveal}
+      >
+        {t("fileChooser.reveal")}
+      </Button>
     </div>
   );
 }

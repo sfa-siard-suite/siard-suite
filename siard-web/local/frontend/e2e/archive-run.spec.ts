@@ -143,9 +143,13 @@ for (const [locale, messages] of LANGUAGES) {
         const expectReachable = async (names: string[]) => {
           const step = page.getByTestId("wizard-step");
           for (const name of names) {
-            const button = step.getByRole("button", { name, exact: true });
-            await button.scrollIntoViewIfNeeded();
-            await expect(button).toBeInViewport({ ratio: 0.99 });
+            const buttons = step.getByRole("button", { name, exact: true });
+            await expect(buttons.first()).toBeVisible();
+            // a result with a folder for large objects has "Show in file browser" twice
+            for (const button of await buttons.all()) {
+              await button.scrollIntoViewIfNeeded();
+              await expect(button).toBeInViewport({ ratio: 0.99 });
+            }
           }
           await expectStepper(page, messages.archiveWizard.run);
           await expectFits(page);

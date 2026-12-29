@@ -583,6 +583,7 @@
     "open": "Apri archivio",
     "backToMetadata": "Torna ai metadati",
     "fileNotFound": "Il file non è stato trovato.",
+    "folderNotFound": "La cartella non è stata trovata.",
     "failed": "Archiviazione non riuscita",
     "failedTable": "È successo durante l'archiviazione di {{table}}.",
     "noFile": "Nessun file è stato salvato.",
