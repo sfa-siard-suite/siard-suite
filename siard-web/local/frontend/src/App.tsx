@@ -12,13 +12,14 @@ import {
   Route,
   useMatch,
 } from "react-router";
-import { useAgentEvents } from "./api/events";
+import { CurrentArchiveRunContext, useAgentEvents } from "./api/events";
 import { theme } from "@siard-web/shared";
 import AppMenu from "./AppMenu";
 import LanguageMenu from "./LanguageMenu";
 import AboutView from "./views/AboutView";
 import ArchiveMetadataView from "./views/ArchiveMetadataView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
+import ArchiveRunView from "./views/ArchiveRunView";
 import ArchiveView from "./views/ArchiveView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
 import DatabasePreviewView from "./views/DatabasePreviewView";
@@ -73,8 +74,12 @@ function Layout({ navigation }: { navigation: boolean }) {
 
 // application pages: this window counts as connected while one of them is shown
 function ConnectedLayout() {
-  useAgentEvents();
-  return <Layout navigation />;
+  const run = useAgentEvents();
+  return (
+    <CurrentArchiveRunContext value={run}>
+      <Layout navigation />
+    </CurrentArchiveRunContext>
+  );
 }
 
 function Root() {
@@ -101,6 +106,7 @@ export const routes = createRoutesFromElements(
         <Route path="connection" element={<ConnectionDetailsView />} />
         <Route path="preview/:previewId/*" element={<DatabasePreviewView />} />
         <Route path="metadata/:previewId" element={<ArchiveMetadataView />} />
+        <Route path="run/:runId" element={<ArchiveRunView />} />
       </Route>
     </Route>
     {/* no session here, so no event stream and no navigation into the app */}

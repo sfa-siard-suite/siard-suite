@@ -1,7 +1,13 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import en from "@siard-web/shared/i18n/en.json";
+import {
+  CurrentArchiveRunContext,
+  useAgentEvents,
+  useCurrentArchiveRun,
+} from "./api/events";
 import { renderAt, systemInfo } from "./test/render";
+import { FakeEventSource } from "./test/setup";
 
 // the routes of the app shell
 test("renders the start, about, archive and launch-failed routes", async () => {
@@ -59,4 +65,52 @@ test("renders the start, about, archive and launch-failed routes", async () => {
 
   renderAt("/launch-failed");
   expect(screen.getByRole("alert")).toHaveTextContent(en.launchFailed.text);
+});
+
+function RunConsumer() {
+  const run = useCurrentArchiveRun();
+  return <output>{run ? `${run.dbName} ${run.state.state}` : "none"}</output>;
+}
+
+function EventsHarness() {
+  return (
+    <CurrentArchiveRunContext value={useAgentEvents()}>
+      <RunConsumer />
+      <RunConsumer />
+    </CurrentArchiveRunContext>
+  );
+}
+
+// add-archive-run design D2
+test("a window opens one event stream, and its archive run reaches every consumer", () => {
+  render(<EventsHarness />);
+  const streams = FakeEventSource.instances;
+  expect(streams.map(({ url }) => url)).toEqual(["/api/events"]);
+  const shown = () =>
+    screen.getAllByRole("status").map((output) => output.textContent);
+
+  act(() => streams[0].message({ type: "connected" }));
+  expect(shown()).toEqual(["none", "none"]);
+  act(() =>
+    streams[0].message({
+      type: "archiveRun",
+      run: { runId: "r1", dbName: "mydb", state: { state: "running" } },
+    }),
+  );
+  expect(shown()).toEqual(["mydb running", "mydb running"]);
+  act(() => streams[0].message({ type: "archiveRun", run: null }));
+  expect(shown()).toEqual(["none", "none"]);
+  expect(streams).toHaveLength(1);
+});
+
+test("the app opens one event stream, also on the run's page", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("{}", { status: 404 })),
+  );
+  renderAt("/archive/run/r1");
+  await screen.findByText(en.archiveRun.gone);
+  expect(FakeEventSource.instances.map(({ url }) => url)).toEqual([
+    "/api/events",
+  ]);
 });

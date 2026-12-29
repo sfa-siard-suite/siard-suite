@@ -27,16 +27,16 @@ Scenario names refer to the delta specs. Every new text exists in de, fr, it and
 ## 3. Run page and start
 
 - [x] 3.1 User step: approve replacing the assertions listed under "Changed test assertions" in design.md. The agent does not mark this done without the user's approval. (Approved by the user on 2026-12-24.)
-- [ ] 3.2 Give the run from the window's event stream to the app through a context (D2). Verify: a test that a window opens one `/api/events` stream and that a run event reaches a consumer.
-- [ ] 3.3 Add the "Archiving" step and its route, and let a step hide Back and Cancel or confirm its own Cancel (D9). Update the step tests per the matrix, after 3.1. Verify: tests "Archiving step active", "Titles follow the interface language", "Indicator does not depend on session data" and "Run page action bar"; the other steps' action bar tests pass unchanged.
-- [ ] 3.4 Build the page for a running run, with Cancel and its confirmation (D9). Verify: all scenarios of "Run page while running" except "Narrow run page", and all of "Cancel on the run page".
-- [ ] 3.5 Build the result of both kinds and the failure (D9). Verify: all scenarios of "Result of a run" and "Failure is shown".
-- [ ] 3.6 Start the run from the metadata page and show why a start was refused (D1). Replace the test per the matrix, after 3.1. Verify: all scenarios of "Choose the target file and start".
-- [ ] 3.6a Ask before an existing folder for large objects is replaced, and send the start again (D7). Verify: all scenarios of "Confirm replacing the folder for large objects".
+- [x] 3.2 Give the run from the window's event stream to the app through a context (D2). Verify: a test that a window opens one `/api/events` stream and that a run event reaches a consumer.
+- [x] 3.3 Add the "Archiving" step and its route, and let a step hide Back and Cancel or confirm its own Cancel (D9). Update the step tests per the matrix, after 3.1. Verify: tests "Archiving step active", "Titles follow the interface language", "Indicator does not depend on session data" and "Run page action bar"; the other steps' action bar tests pass unchanged.
+- [x] 3.4 Build the page for a running run, with Cancel and its confirmation (D9). Verify: all scenarios of "Run page while running" except "Narrow run page", and all of "Cancel on the run page".
+- [x] 3.5 Build the result of both kinds and the failure (D9). Verify: all scenarios of "Result of a run" and "Failure is shown".
+- [x] 3.6 Start the run from the metadata page and show why a start was refused (D1). Replace the test per the matrix, after 3.1. Verify: all scenarios of "Choose the target file and start".
+- [x] 3.6a Ask before an existing folder for large objects is replaced, and send the start again (D7). Verify: all scenarios of "Confirm replacing the folder for large objects".
 - [x] 3.6b User step: approve the changed check of the hint for another folder ("Changed test assertions" in design.md, second row). It was added after the approval in 3.1. The agent does not mark this done without the user's approval. (Approved by the user on 2026-12-25.)
-- [ ] 3.6c Say in the hint for another folder that a folder for this archive is created there, in de, fr, it and en, after 3.6b. Verify: all scenarios of "Folder for large objects".
-- [ ] 3.7 Refill the wizard's draft from the run on the way back, and clear it after a full archive (D9). Verify: all scenarios of "Entered values return after a run".
-- [ ] 3.8 Add this group's deviations from design.md to `docs/sad/web-app-differences-from-desktop.md`, in the file's format. Verify: each one was checked against the desktop's code or by running it.
+- [x] 3.6c Say in the hint for another folder that a folder for this archive is created there, in de, fr, it and en, after 3.6b. Verify: all scenarios of "Folder for large objects".
+- [x] 3.7 Refill the wizard's draft from the run on the way back, and clear it after a full archive (D9). Verify: all scenarios of "Entered values return after a run".
+- [x] 3.8 Add this group's deviations from design.md to `docs/sad/web-app-differences-from-desktop.md`, in the file's format. Verify: each one was checked against the desktop's code or by running it.
 
 ## 4. Following a run from elsewhere
 

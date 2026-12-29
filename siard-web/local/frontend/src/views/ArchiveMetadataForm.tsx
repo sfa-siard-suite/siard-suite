@@ -1,19 +1,53 @@
-import { type ReactNode, useCallback, useId, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import Alert from "@mui/material/Alert";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
+import Dialog from "@mui/material/Dialog";
+import DialogActions from "@mui/material/DialogActions";
+import DialogContent from "@mui/material/DialogContent";
+import DialogContentText from "@mui/material/DialogContentText";
+import DialogTitle from "@mui/material/DialogTitle";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import TextField, { type TextFieldProps } from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
+import { useLocation, useNavigate } from "react-router";
 import { isMandatory as isMandatoryAt } from "@siard-web/shared";
+import { ApiError, fetchClient, isUnauthorized } from "../api/client";
 import type { components } from "../api/schema";
 import { useFileChooser } from "../files/useFileChooser";
 import { useMetadataDraft } from "../wizard/MetadataDraftContext";
 import { usePrimaryAction } from "../wizard/WizardActionsContext";
 
 type Archive = components["schemas"]["ArchiveDto"];
+type ArchiveRunRequest = components["schemas"]["ArchiveRunRequest"];
+
+const LOB_FOLDER_EXISTS = "urn:siard-suite:lob-folder-exists";
+
+/** Why a start was refused, by the problem's type (add-archive-run design D1). */
+const REFUSALS = {
+  "urn:siard-suite:archive-run-running": "archiveRun.start.running",
+  "urn:siard-suite:target-open": "archiveRun.start.targetOpen",
+  "urn:siard-suite:target-not-writable": "fileChooser.error.notWritable",
+  "urn:siard-suite:lob-folder-not-writable":
+    "archiveRun.start.lobFolderNotWritable",
+} as const;
+
+function refusalKey(error: unknown) {
+  const type = error instanceof ApiError ? error.problem.type : undefined;
+  return type !== undefined && type in REFUSALS
+    ? REFUSALS[type as keyof typeof REFUSALS]
+    : "archiveRun.start.failed";
+}
 
 /** The editable text fields; the database name is read-only and always set. */
 const TEXT_KEYS = [
@@ -48,16 +82,23 @@ function suggestedFileName(dbName: string) {
 
 /**
  * The metadata step's form (add-archive-metadata-step design D5 to D8). Its entered values are the
- * wizard's draft. Both actions only ask for the target file; the follow-up change adds the writing.
+ * wizard's draft. Both actions ask for the target file, start a run with these values and open its page
+ * (add-archive-run design D1, D7).
  */
 export default function ArchiveMetadataForm({
   previewId,
   archive,
+  onLost,
 }: {
   previewId: string;
   archive: Archive;
+  /** The start was refused because the session is missing or the preview was closed. */
+  onLost: (reason: "session" | "gone") => void;
 }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  // the connection form's values, handed on for the way back
+  const { state: formState } = useLocation();
   const { draft, change } = useMetadataDraft(previewId);
   const { choose, chooser } = useFileChooser();
   // the mandatory fields the user left empty: an untouched form shows no errors
@@ -66,14 +107,87 @@ export default function ArchiveMetadataForm({
   const dbName = archive.dbName ?? "";
   const valueOf = (key: TextKey) => draft[key] ?? loadedValue(archive, key);
 
-  const chooseTarget = useCallback(() => {
-    // the chosen file is not used until the follow-up change (design D8)
-    void choose({
+  // a start that is not answered yet
+  const [starting, setStarting] = useState(false);
+  const [refusal, setRefusal] = useState<ReturnType<typeof refusalKey> | null>(
+    null,
+  );
+  // refused until the user agrees to replace the folder
+  const [replacing, setReplacing] = useState<{
+    request: ArchiveRunRequest;
+    folder: string;
+  } | null>(null);
+
+  const start = async (request: ArchiveRunRequest) => {
+    setStarting(true);
+    try {
+      const { data } = await fetchClient.POST("/api/archive-runs", {
+        body: request,
+      });
+      if (!data) {
+        throw new Error("the start answered without a run id");
+      }
+      void navigate(`/archive/run/${encodeURIComponent(data.runId)}`, {
+        state: formState,
+      });
+    } catch (error) {
+      if (isUnauthorized(error)) {
+        onLost("session");
+      } else if (error instanceof ApiError && error.status === 404) {
+        onLost("gone");
+      } else if (
+        error instanceof ApiError &&
+        error.problem.type === LOB_FOLDER_EXISTS
+      ) {
+        setReplacing({ request, folder: error.problem.detail ?? "" });
+      } else {
+        setRefusal(refusalKey(error));
+      }
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const chooseTarget = async (kind: ArchiveRunRequest["kind"]) => {
+    setRefusal(null);
+    const path = await choose({
       mode: "save",
       extension: ".siard",
       initialName: suggestedFileName(dbName),
     });
-  }, [choose, dbName]);
+    if (path === null) {
+      return;
+    }
+    await start({
+      previewId,
+      kind,
+      path,
+      metadata: {
+        description: draft.description,
+        dataOwner: valueOf("dataOwner"),
+        dataOriginTimespan: valueOf("dataOriginTimespan"),
+        archiver: draft.archiver,
+        archiverContact: draft.archiverContact,
+      },
+      storeLobsExternally: draft.lobFolder !== undefined,
+      lobParentFolder: draft.lobFolder ?? undefined,
+      viewsAsTables: draft.viewsAsTables ?? false,
+    });
+  };
+  // stable for the action bar, which registers the actions again whenever one of them changes
+  const latestChooseTarget = useRef(chooseTarget);
+  // with the page, not after it: a click right after a change must not send the value from before
+  useLayoutEffect(() => {
+    latestChooseTarget.current = chooseTarget;
+  });
+  const archiveDatabase = useCallback(
+    () => void latestChooseTarget.current("full"),
+    [],
+  );
+  const saveMetadataOnly = useCallback(
+    () => void latestChooseTarget.current("metadata"),
+    [],
+  );
   const disabledReason = TEXT_KEYS.some(
     (key) => isMandatory(key) && isBlank(valueOf(key)),
   )
@@ -81,12 +195,13 @@ export default function ArchiveMetadataForm({
     : undefined;
   usePrimaryAction({
     label: t("archiveMetadata.archiveDatabase"),
-    onClick: chooseTarget,
-    disabled: false,
+    onClick: archiveDatabase,
+    disabled: starting,
     disabledReason,
     secondary: {
       label: t("archiveMetadata.saveMetadataOnly"),
-      onClick: chooseTarget,
+      onClick: saveMetadataOnly,
+      disabled: starting,
       disabledReason,
     },
   });
@@ -187,8 +302,58 @@ export default function ArchiveMetadataForm({
           sx={{ justifySelf: "start" }}
         />
       </Group>
+      {refusal && (
+        // at the end of the form, next to the buttons
+        <Alert severity="error" sx={{ gridColumn: "1 / -1" }}>
+          {t(refusal)}
+        </Alert>
+      )}
       {chooser}
+      {replacing && (
+        <ReplaceLobFolderDialog
+          folder={replacing.folder}
+          onCancel={() => setReplacing(null)}
+          onReplace={() => {
+            setReplacing(null);
+            void start({ ...replacing.request, replaceLobFolder: true });
+          }}
+        />
+      )}
     </Box>
+  );
+}
+
+/** Asks before an existing folder for large objects is replaced (add-archive-run design D7). */
+function ReplaceLobFolderDialog({
+  folder,
+  onCancel,
+  onReplace,
+}: {
+  folder: string;
+  onCancel: () => void;
+  onReplace: () => void;
+}) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  const textId = useId();
+  return (
+    <Dialog
+      open
+      onClose={onCancel}
+      aria-labelledby={titleId}
+      aria-describedby={textId}
+    >
+      <DialogTitle id={titleId}>{t("archiveRun.replace.title")}</DialogTitle>
+      <DialogContent>
+        <DialogContentText id={textId} sx={{ overflowWrap: "anywhere" }}>
+          {t("archiveRun.replace.text", { path: folder })}
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onCancel}>{t("button.cancel")}</Button>
+        <Button onClick={onReplace}>{t("archiveRun.replace.confirm")}</Button>
+      </DialogActions>
+    </Dialog>
   );
 }
 
@@ -288,7 +453,7 @@ function LobFolder({
               <Typography id={hintId} variant="body2">
                 {folder === null
                   ? t("archiveMetadata.lobFolderMoveHint")
-                  : t("archiveMetadata.lobFolderPathHint")}
+                  : `${t("archiveMetadata.lobFolderCreatedThere")} ${t("archiveMetadata.lobFolderPathHint")}`}
               </Typography>
             </Box>
           </>

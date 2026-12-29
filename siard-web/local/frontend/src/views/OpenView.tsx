@@ -13,17 +13,13 @@ import Typography from "@mui/material/Typography";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { $api, ApiError, fetchClient, isUnauthorized } from "../api/client";
+import { $api, fetchClient, isUnauthorized } from "../api/client";
 import { useFileChooser } from "../files/useFileChooser";
 import LoadErrorAlert from "./LoadErrorAlert";
+import { openFailureKey, type OpenFailureKey } from "./openFailure";
 
 type Failure = {
-  key:
-    | "session.missing"
-    | "inspect.cannotOpen"
-    | "inspect.tooMany"
-    | "inspect.openFailed"
-    | "open.removeError";
+  key: "session.missing" | OpenFailureKey | "open.removeError";
   severity: "warning" | "error";
 };
 
@@ -32,21 +28,10 @@ const SESSION_MISSING: Failure = {
   severity: "warning",
 };
 
-/** Why the file could not be opened (spec "Archive cannot be opened or is gone"). */
 function openFailure(error: unknown): Failure {
-  if (isUnauthorized(error)) {
-    return SESSION_MISSING;
-  }
-  const status = error instanceof ApiError ? error.status : undefined;
-  return {
-    key:
-      status === 422
-        ? "inspect.cannotOpen"
-        : status === 429
-          ? "inspect.tooMany"
-          : "inspect.openFailed",
-    severity: "error",
-  };
+  return isUnauthorized(error)
+    ? SESSION_MISSING
+    : { key: openFailureKey(error), severity: "error" };
 }
 
 function removeFailure(error: unknown): Failure {

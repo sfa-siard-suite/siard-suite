@@ -1,4 +1,7 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useLayoutEffect } from "react";
+import type { components } from "../api/schema";
+
+type ArchiveRun = components["schemas"]["ArchiveRun"];
 
 /** What the user can enter on the metadata page. */
 export type MetadataValues = {
@@ -56,4 +59,53 @@ export function useMetadataDraft(previewId: string) {
     draft: owned?.previewId === previewId ? owned.draft : EMPTY,
     change,
   };
+}
+
+/** The values a run was started with, as a draft. */
+function draftOf({
+  metadata,
+  storeLobsExternally,
+  lobParentFolder,
+  viewsAsTables,
+}: ArchiveRun): MetadataDraft {
+  return {
+    dataOwner: metadata.dataOwner,
+    dataOriginTimespan: metadata.dataOriginTimespan,
+    // the agent sends null for a value that was not entered
+    ...(metadata.description != null && { description: metadata.description }),
+    ...(metadata.archiver != null && { archiver: metadata.archiver }),
+    ...(metadata.archiverContact != null && {
+      archiverContact: metadata.archiverContact,
+    }),
+    ...(storeLobsExternally && { lobFolder: lobParentFolder ?? null }),
+    ...(viewsAsTables && { viewsAsTables }),
+  };
+}
+
+/**
+ * Makes the run's entered values (what the run was started with) the draft of its preview, for the way back to the metadata page: the draft is lost
+ * when the wizard is left or the page reloaded. An existing draft of this preview is kept, because it may be newer.
+ * After a successful full run it is cleared (add-archive-run design D9).
+ * useDraftOfRun determines which draft is shown when the user goes back from the run.
+ */
+export function useDraftOfRun(run: ArchiveRun | undefined) {
+  const context = useContext(MetadataDraftContext);
+  if (!context) {
+    throw new Error("the metadata draft requires a wizard layout");
+  }
+  const { setOwned } = context;
+  // before a step that shows the draft is painted
+  useLayoutEffect(() => {
+    if (!run) {
+      return;
+    }
+    const finished = run.kind === "full" && run.state.state === "done";
+    setOwned((current) => {
+      const own = current?.previewId === run.previewId;
+      if (finished) {
+        return own ? null : current;
+      }
+      return own ? current : { previewId: run.previewId, draft: draftOf(run) }; //eg there is no current draft
+    });
+  }, [run, setOwned]);
 }

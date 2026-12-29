@@ -196,7 +196,7 @@ function expectNextToArchive() {
 function expectFolder() {
   expect(lobFolder()).toBeChecked();
   expect(lobFolder()).toHaveAccessibleDescription(
-    `${LOB_FOLDER} The archive stores this exact path. If you move or rename the folder, the archive no longer finds the large objects.`,
+    `${LOB_FOLDER} A folder for this archive will be created there. The archive stores its exact path. If you move or rename the folder, the archive no longer finds the large objects.`,
   );
   expect(button(texts.changeFolder)).toBeInTheDocument();
   expect(button(texts.nextToArchive)).toBeInTheDocument();
@@ -250,6 +250,38 @@ async function chooserClosed() {
 }
 
 const ACTIONS = [texts.archiveDatabase, texts.saveMetadataOnly];
+
+const STARTED: Answer = [202, { runId: "r1" }];
+
+/** Activates the action, chooses the existing TARGET and confirms replacing it. */
+async function chooseTarget(action: string) {
+  click(action);
+  const save = within(await screen.findByRole("dialog")).getByRole("button", {
+    name: en.button.save,
+  });
+  await waitFor(() => expect(save).toBeEnabled());
+  fireEvent.click(save);
+  fireEvent.click(
+    await screen.findByRole("button", { name: en.fileChooser.replaceConfirm }),
+  );
+  await waitFor(() =>
+    expect(screen.queryByLabelText(en.fileChooser.name)).toBeNull(),
+  );
+}
+
+/** The bodies of the requests that start a run. */
+const starts = (requests: { method: string; url: URL; body: string }[]) =>
+  requests
+    .filter(
+      ({ method, url }) =>
+        method === "POST" && url.pathname === "/api/archive-runs",
+    )
+    .map(({ body }) => JSON.parse(body) as Record<string, unknown>);
+
+function expectNoEnteredValue() {
+  expect(screen.queryByDisplayValue("City archive")).toBeNull();
+  expect(document.body).not.toHaveTextContent("City archive");
+}
 
 describe("Fields", () => {
   test("Fields of a new preview", async () => {
@@ -506,7 +538,7 @@ describe("Archiving options", () => {
 });
 
 describe("Target file", () => {
-  // "Suggested file name" and "Nothing happens after choosing"
+  // "Suggested file name"
   test.each(ACTIONS)("%s asks for the target file", async (name) => {
     const { requests } = await openPage();
     fillMandatory();
@@ -515,18 +547,134 @@ describe("Target file", () => {
     expect(dialog.getByLabelText(en.fileChooser.name)).toHaveValue(
       "customers_db.siard",
     );
-    const save = dialog.getByRole("button", { name: en.button.save });
-    await waitFor(() => expect(save).toBeEnabled());
-    fireEvent.click(save);
+    expect(requests.every(({ method }) => method === "GET")).toBe(true);
+  });
+
+  // "Choosing a file starts the run"
+  test.each([
+    [texts.archiveDatabase, "full"],
+    [texts.saveMetadataOnly, "metadata"],
+  ])("%s starts a run", async (name, kind) => {
+    const { requests, router } = await openPage({
+      "POST /api/archive-runs": STARTED,
+    });
+    fillMandatory();
+    enter(texts.archiver, "A. Archivist");
     fireEvent.click(
-      await screen.findByRole("button", {
-        name: en.fileChooser.replaceConfirm,
-      }),
+      screen.getByRole("checkbox", { name: texts.viewsAsTables }),
     );
-    await chooserClosed();
+    fireEvent.click(lobFolder());
+    await chooseFolder();
+    await chooseTarget(name);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/archive/run/r1"),
+    );
+    expect(router.state.location.state).toEqual(connection);
+    expect(starts(requests)).toEqual([
+      {
+        previewId: "p1",
+        kind,
+        path: TARGET,
+        metadata: {
+          dataOwner: "City archive",
+          dataOriginTimespan: "1998-2020",
+          archiver: "A. Archivist",
+        },
+        storeLobsExternally: true,
+        lobParentFolder: LOB_FOLDER,
+        viewsAsTables: true,
+      },
+    ]);
+  });
+
+  test("a folder next to the archive file is requested without a path", async () => {
+    const { requests } = await openPage({ "POST /api/archive-runs": STARTED });
+    fillMandatory();
+    fireEvent.click(lobFolder());
+    await chooseTarget(texts.archiveDatabase);
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    const [request] = starts(requests);
+    expect(request).toMatchObject({
+      storeLobsExternally: true,
+      viewsAsTables: false,
+    });
+    expect(request).not.toHaveProperty("lobParentFolder");
+  });
+
+  test.each([
+    [
+      409,
+      "target-open",
+      "This file is open in SIARD Suite. Close it there first, or choose another file.",
+    ],
+    [409, "archive-run-running", en.archiveRun.start.running],
+    [422, "target-not-writable", en.fileChooser.error.notWritable],
+    [422, "lob-folder-not-writable", en.archiveRun.start.lobFolderNotWritable],
+    [503, "busy", en.archiveRun.start.failed],
+  ])("The agent refuses the start: %i %s", async (status, type, message) => {
+    const { requests, router } = await openPage({
+      "POST /api/archive-runs": [
+        status,
+        { status, type: `urn:siard-suite:${type}` },
+      ],
+    });
+    fillMandatory();
+    await chooseTarget(texts.archiveDatabase);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(METADATA);
     expect(field(texts.dataOwner)).toHaveValue("City archive");
     expect(field(texts.dataOriginTimespan)).toHaveValue("1998-2020");
-    expect(requests.every(({ method }) => method === "GET")).toBe(true);
+    expect(starts(requests)).toHaveLength(1);
+    expect(button(texts.archiveDatabase)).toBeEnabled();
+    // the next try starts without the old message
+    click(texts.archiveDatabase);
+    await cancelChooser();
+    expect(screen.queryByText(message)).toBeNull();
+  });
+
+  test("Preview closed before the start", async () => {
+    await openPage({ "POST /api/archive-runs": [404, { status: 404 }] });
+    fillMandatory();
+    await chooseTarget(texts.archiveDatabase);
+    const list = await screen.findByLabelText(texts.enteredValues);
+    expect(list).toHaveTextContent("Data ownerCity archive");
+    expect(screen.getByText(texts.previewClosed)).toBeInTheDocument();
+  });
+
+  test("Start without a session", async () => {
+    await openPage({ "POST /api/archive-runs": [401, { status: 401 }] });
+    fillMandatory();
+    await chooseTarget(texts.archiveDatabase);
+    expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+    expectNoEnteredValue();
+  });
+
+  test("Waiting for the answer", async () => {
+    const { requests, router } = await openPage({
+      "POST /api/archive-runs": STARTED,
+    });
+    fillMandatory();
+    // holds the answer back until `release` is called
+    const answerAtOnce = globalThis.fetch;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    vi.stubGlobal("fetch", async (request: Request) => {
+      const answer = await answerAtOnce(request);
+      if (request.method === "POST") {
+        await held;
+      }
+      return answer;
+    });
+    await chooseTarget(texts.archiveDatabase);
+    await waitFor(() => expect(starts(requests)).toHaveLength(1));
+    ACTIONS.forEach((name) => expect(button(name)).toBeDisabled());
+    ACTIONS.forEach(click);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    release();
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/archive/run/r1"),
+    );
+    expect(starts(requests)).toHaveLength(1);
   });
 
   test("Database name with characters not allowed in file names", async () => {
@@ -574,6 +722,84 @@ describe("Target file", () => {
       ).toBeDisabled();
     },
   );
+});
+
+// Requirement "Confirm replacing the folder for large objects"
+describe("Existing folder for large objects", () => {
+  const FOLDER = "/data/customers_db_lobs";
+
+  /** Starts a run that is refused because of the folder; `replaced` answers the request that may replace it. */
+  async function startWithExistingFolder(replaced: Answer = STARTED) {
+    const page = await openPage({
+      "POST /api/archive-runs": ({ body }) =>
+        (JSON.parse(body) as { replaceLobFolder?: boolean }).replaceLobFolder
+          ? replaced
+          : [
+              409,
+              {
+                status: 409,
+                type: "urn:siard-suite:lob-folder-exists",
+                detail: FOLDER,
+              },
+            ],
+    });
+    fillMandatory();
+    fireEvent.click(lobFolder());
+    await chooseTarget(texts.archiveDatabase);
+    const dialog = await screen.findByRole("dialog", {
+      name: en.archiveRun.replace.title,
+    });
+    expect(dialog).toHaveTextContent(
+      `${FOLDER} already exists. When the archiving is done, this folder and everything in it will be deleted and replaced.`,
+    );
+    return { ...page, dialog: within(dialog) };
+  }
+
+  test("Replace the folder", async () => {
+    const { requests, router, dialog } = await startWithExistingFolder();
+    fireEvent.click(
+      dialog.getByRole("button", { name: en.archiveRun.replace.confirm }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/archive/run/r1"),
+    );
+    const [first, second] = starts(requests);
+    expect(starts(requests)).toHaveLength(2);
+    expect(first).not.toHaveProperty("replaceLobFolder");
+    expect(second).toEqual({ ...first, replaceLobFolder: true });
+  });
+
+  test("Keep the folder", async () => {
+    const { requests, router, dialog } = await startWithExistingFolder();
+    fireEvent.click(dialog.getByRole("button", { name: en.button.cancel }));
+    await chooserClosed();
+    expect(starts(requests)).toHaveLength(1);
+    expect(router.state.location.pathname).toBe(METADATA);
+    expect(field(texts.dataOwner)).toHaveValue("City archive");
+    expectNextToArchive();
+  });
+
+  test("Saving only the metadata asks nothing", async () => {
+    // the agent never refuses a metadata run because of the folder (ArchiveRunLobFolderTest)
+    const { router } = await openPage({ "POST /api/archive-runs": STARTED });
+    fillMandatory();
+    fireEvent.click(lobFolder());
+    await chooseTarget(texts.saveMetadataOnly);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/archive/run/r1"),
+    );
+    expect(screen.queryByText(en.archiveRun.replace.title)).toBeNull();
+  });
+
+  test("Replace after the session was lost", async () => {
+    const { dialog } = await startWithExistingFolder([401, { status: 401 }]);
+    fireEvent.click(
+      dialog.getByRole("button", { name: en.archiveRun.replace.confirm }),
+    );
+    expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(FOLDER);
+    expectNoEnteredValue();
+  });
 });
 
 describe("Entered values", () => {

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import LinearProgress from "@mui/material/LinearProgress";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { useMetadataDraft } from "../wizard/MetadataDraftContext";
@@ -21,7 +21,11 @@ export default function ArchiveMetadataView() {
   const { previewId = "" } = useParams();
   // the connection form's values, handed back for the preview's own Back (design D3)
   const { state } = useLocation();
-  const { shown, close } = useDatabasePreview(previewId);
+  const { shown: followed, close } = useDatabasePreview(previewId);
+  // set when starting a run shows that the preview was closed or the session is missing: the preview itself is only
+  // checked again when the window regains focus
+  const [lost, setLost] = useState<"session" | "gone" | null>(null);
+  const shown = lost ? { state: lost } : followed;
   const { draft } = useMetadataDraft(previewId);
   const gone = shown.state === "gone" || shown.state === "cancelled";
 
@@ -53,5 +57,11 @@ export default function ArchiveMetadataView() {
   if (!shown.archive) {
     return <LinearProgress />;
   }
-  return <ArchiveMetadataForm previewId={previewId} archive={shown.archive} />;
+  return (
+    <ArchiveMetadataForm
+      previewId={previewId}
+      archive={shown.archive}
+      onLost={setLost}
+    />
+  );
 }

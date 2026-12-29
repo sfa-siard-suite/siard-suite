@@ -1,24 +1,36 @@
-import { useEffect } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { components } from "./schema";
 
-export type AgentEvent = components["schemas"]["AgentEvent"];
+type AgentEvent = components["schemas"]["AgentEvent"];
+export type ArchiveRunSummary = components["schemas"]["ArchiveRunSummary"];
+
+/** The agent's current archive run, running or ended; null if there is none (add-archive-run design D2). */
+export const CurrentArchiveRunContext = createContext<ArchiveRunSummary | null>(
+  null,
+);
+
+export function useCurrentArchiveRun() {
+  return useContext(CurrentArchiveRunContext);
+}
 
 /**
- * Keeps this window's event stream open while mounted (design D5). The open stream is the
- * window's presence signal: the agent exits once no window is connected. Events are handed to
- * `onEvent`; none needs handling yet besides `connected`.
+ * Keeps this window's event stream open while mounted (design D5) and returns the archive run it reports. The open
+ * stream is the window's presence signal: the agent exits once no window is connected.
  *
- * Call it only once per window (the app shell does). Every call opens its own stream.
- * TODO before the first job events: restructure into one stream per window that distributes
- * events to components, preferably by updating the React Query cache, so components never open
- * streams of their own (see design D5).
+ * Call it only once per window (the app shell does), because every call opens its own stream. Components read the run
+ * with `useCurrentArchiveRun`.
  */
-export function useAgentEvents(onEvent?: (event: AgentEvent) => void): void {
+export function useAgentEvents(): ArchiveRunSummary | null {
+  const [run, setRun] = useState<ArchiveRunSummary | null>(null);
   useEffect(() => {
     const source = new EventSource("/api/events");
     source.onmessage = (message: MessageEvent<string>) => {
-      onEvent?.(JSON.parse(message.data) as AgentEvent);
+      const event = JSON.parse(message.data) as AgentEvent;
+      if (event.type === "archiveRun") {
+        setRun(event.run);
+      }
     };
     return () => source.close();
-  }, [onEvent]);
+  }, []);
+  return run;
 }

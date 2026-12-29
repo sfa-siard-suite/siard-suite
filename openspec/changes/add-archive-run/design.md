@@ -232,6 +232,12 @@ When the run ends, the pages return to normal by the event.
 - **Refilling the draft:** when the page returns to the metadata page, it sets the wizard's draft from the run's `metadata` and options. The draft in React does not survive leaving the wizard, so without this the form would be empty. After a successful full run the draft is cleared.
 - The connection form's values travel in the router state as today. If the user left the wizard during the run, they are gone. If the preview was closed as well, Back on the metadata page then cannot open the filled-in connection form (`/archive/connection`) and opens the wizard's first page (`/archive`, saved connections) instead, as it already does without these values.
 - A step can hide the frame's Back and Cancel, and give its own confirmed Cancel that stays on the page. The other steps behave as before.
+- **Which values win:** the draft is set from the run as soon as the run page shows the run, so the browser's back button works too. A draft of the same preview that is still there is kept, because the user may have changed it after the failure.
+- **No table to name:** between the last table and the end of the run, the page says "Completing the archive file"; before the first one, "Reading the records".
+- **No run to show** (unknown run, missing session, failed request): the page shows the message with Home as the only action.
+- **Five step titles at 360 px:** they no longer fit next to each other in de, fr and it. On narrow windows the titles are smaller and long words are hyphenated.
+- **Counts:** the result has "Records archived: 12,345" and a table with the columns "Table" and "Records" instead of "1 200 records" on every line. This avoids "1 records" without plural forms in four languages.
+- **Files:** `ArchiveRunView` follows the run (`useArchiveRun`) and shows `ArchiveRunProgress`, `ArchiveRunResult` or `ArchiveRunFailure`. The action bar gets a third action next to the primary and secondary one, for the result of "Save metadata only".
 
 ### D10 Header indicator
 A run is shown in the app bar in every window that is not on its page:

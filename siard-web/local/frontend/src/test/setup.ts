@@ -46,6 +46,14 @@ export class FakeEventSource {
     this.listeners.get(name)?.forEach((listener) => listener(message));
   }
 
+  /** Delivers an event without a name, as `/api/events` sends them. */
+  message(data: unknown) {
+    this.readyState = FakeEventSource.OPEN;
+    this.onmessage?.(
+      new MessageEvent<string>("message", { data: JSON.stringify(data) }),
+    );
+  }
+
   /** The agent answered with an error status: the browser closes the stream and reports it. */
   refuse() {
     this.readyState = FakeEventSource.CLOSED;

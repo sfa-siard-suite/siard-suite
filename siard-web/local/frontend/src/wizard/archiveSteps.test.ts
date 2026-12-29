@@ -10,6 +10,7 @@ test("declares implemented steps in workflow order", () => {
     },
     { path: "/archive/preview", titleKey: "archiveWizard.preview" },
     { path: "/archive/metadata", titleKey: "archiveWizard.metadata" },
+    { path: "/archive/run", titleKey: "archiveWizard.run" },
   ]);
 });
 
@@ -21,6 +22,7 @@ test.each([
   ["/archive/connection/details", 1],
   ["/archive/preview/x", 2],
   ["/archive/metadata/x", 3],
+  ["/archive/run/x", 4],
   ["/", -1],
   ["/about", -1],
   ["/archives", -1],
