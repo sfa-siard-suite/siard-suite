@@ -7,7 +7,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   type Browser,
   type BrowserContext,
@@ -17,19 +16,15 @@ import {
 } from "@playwright/test";
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { type Agent, startAgent } from "./agent";
+import { testFile } from "./sample";
 
 // Spec archive-metadata-editing and local-web-archive-inspection (change edit-archive-metadata), against the
 // packaged agent and real files: Save, Save as, the leave dialog, two tabs on one file, a SIARD 1.0 archive
 // and the action bar at 360 px; and of change edit-metadata-page-navigation: back, reload, leaving in
 // another tab and the tree's title.
 
-const TEST_FILES = "../../../../siard-api/src/test/resources/testfiles/";
-const SAMPLE = fileURLToPath(
-  new URL(`${TEST_FILES}sample.siard`, import.meta.url),
-);
-const SQL1999 = fileURLToPath(
-  new URL(`${TEST_FILES}sql1999.siard`, import.meta.url),
-);
+const SAMPLE = testFile("sample.siard");
+const SQL1999 = testFile("sql1999.siard");
 const edit = en.archive.edit;
 const DESCRIPTION = en.archive.metadata.description;
 const ORIGINAL = "SIARD File generated using the SIARD API";
