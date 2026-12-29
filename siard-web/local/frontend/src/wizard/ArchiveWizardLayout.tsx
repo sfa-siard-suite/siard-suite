@@ -88,9 +88,9 @@ export default function ArchiveWizardLayout() {
                 // five titles do not fit next to each other on a narrow window: long words break
                 sx={{
                   "& .MuiStepLabel-label": {
-                    fontSize: { xs: 12, sm: 14 },
+                    fontSize: { xs: 11, sm: 14 },
                     // whole pixels, so the content below is not moved by a fraction
-                    lineHeight: { xs: "17px", sm: 1.43 },
+                    lineHeight: { xs: "16px", sm: 1.43 },
                     hyphens: "auto",
                     overflowWrap: "anywhere",
                   },

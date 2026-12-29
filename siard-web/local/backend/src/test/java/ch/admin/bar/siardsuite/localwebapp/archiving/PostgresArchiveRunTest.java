@@ -186,6 +186,74 @@ class PostgresArchiveRunTest {
         }
     }
 
+    @Test
+    void cancelDuringALongQuery() throws Exception {
+        execute("CREATE TABLE public.nap (id INTEGER)", "INSERT INTO public.nap VALUES (1)",
+                "CREATE VIEW public.a_nap AS SELECT id FROM public.nap, pg_sleep(60)");
+        try {
+            Map<String, Object> request = request(readyPreview(), "full", dir.resolve("a.siard"));
+            request.put("viewsAsTables", true);
+            String run = start(request);
+            awaitQuery("wait_event = 'PgSleep'");
+
+            Instant start = Instant.now();
+            Sessions.authenticated().delete(RUNS + "/" + run).then().statusCode(204);
+
+            assertEquals("cancelled", awaitEnd(run, Duration.ofSeconds(20)).path("state.state"));
+            assertTrue(Duration.between(start, Instant.now()).compareTo(Duration.ofSeconds(20)) < 0);
+            assertEquals(List.of(), names());
+            assertTrue(previews.find(preview.id()).isEmpty(), "the preview is still open");
+        } finally {
+            execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid <> pg_backend_pid()"
+                    + " AND query LIKE '%a_nap%'", "DROP VIEW public.a_nap", "DROP TABLE public.nap");
+        }
+    }
+
+    // as when the database is shut down: PostgreSQL ends the session with the same error
+    @Test
+    void connectionLost() throws Exception {
+        execute("CREATE TABLE public.a_slow_table (id INTEGER)", "INSERT INTO public.a_slow_table VALUES (1)");
+        try {
+            String previewId = readyPreview();
+            // the run waits for this lock when it reads the table's records
+            try (Connection locking = connect(); Statement lock = locking.createStatement()) {
+                locking.setAutoCommit(false);
+                lock.execute("LOCK TABLE public.a_slow_table IN ACCESS EXCLUSIVE MODE");
+                String run = start(request(previewId, "full", dir.resolve("a.siard")));
+                awaitQuery("wait_event_type = 'Lock'");
+                execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE wait_event_type = 'Lock'");
+
+                Response failed = awaitEnd(run, WAIT);
+                assertEquals("failed", failed.path("state.state"));
+                assertEquals("connection-lost", failed.path("state.problem"));
+                assertEquals(List.of(), names());
+                assertTrue(previews.find(previewId).isEmpty(), "the preview is still open");
+            }
+        } finally {
+            execute("DROP TABLE public.a_slow_table");
+        }
+    }
+
+    @Test
+    void tableMayNotBeRead() throws Exception {
+        execute("CREATE TABLE public.salary (id INTEGER)", "INSERT INTO public.salary VALUES (1)",
+                "CREATE ROLE clerk LOGIN PASSWORD 'clerk'", "GRANT USAGE ON SCHEMA public TO clerk",
+                "GRANT SELECT ON ALL TABLES IN SCHEMA public TO clerk");
+        try {
+            String previewId = readyPreview("clerk", "clerk");
+            // between the preview and the run
+            execute("REVOKE SELECT ON public.salary FROM clerk");
+            Response failed = awaitEnd(start(request(previewId, "full", dir.resolve("a.siard"))), WAIT);
+
+            assertEquals("failed", failed.path("state.state"));
+            assertEquals("access-denied", failed.path("state.problem"));
+            assertEquals("salary", failed.path("state.table"));
+            assertEquals(List.of(), names());
+        } finally {
+            execute("DROP TABLE public.salary", "DROP OWNED BY clerk", "DROP ROLE clerk");
+        }
+    }
+
     /** Waits until a session of the database is in the state of the condition. */
     private static void awaitQuery(String condition) throws Exception {
         Instant end = Instant.now().plus(WAIT);
