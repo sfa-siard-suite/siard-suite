@@ -4,8 +4,7 @@ import type { SxProps, Theme } from "@mui/material/styles";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { useTranslation } from "react-i18next";
-
-const SIZE = { minWidth: 148, minHeight: 42 };
+import { ACTION_BUTTON_SIZE } from "../../theme";
 
 /**
  * The changed-fields count and Discard, Save as and Save, for the host's bottom button row, right-aligned with Save
@@ -43,14 +42,14 @@ export function DraftActions({
       <Typography variant="body2" color="text.secondary">
         {t("archive.edit.changedCount", { count })}
       </Typography>
-      <Button variant="outlined" onClick={onDiscard} sx={SIZE}>
+      <Button variant="outlined" onClick={onDiscard} sx={ACTION_BUTTON_SIZE}>
         {t("archive.edit.discard")}
       </Button>
       {onSaveAs && (
         <ReasonedButton
           reason={saveAsDisabledReason}
           onClick={onSaveAs}
-          sx={SIZE}
+          sx={ACTION_BUTTON_SIZE}
         >
           {t("archive.edit.saveAs")}
         </ReasonedButton>
@@ -59,9 +58,9 @@ export function DraftActions({
         reason={saveDisabledReason}
         onClick={onSave}
         variant="contained"
-        sx={SIZE}
+        sx={ACTION_BUTTON_SIZE}
       >
-        {t("archive.edit.save")}
+        {t("button.save")}
       </ReasonedButton>
     </Box>
   );
@@ -75,6 +74,7 @@ export function DraftActions({
 export function ReasonedButton({
   reason,
   tooltip,
+  disabled,
   onClick,
   variant = "outlined",
   sx,
@@ -83,6 +83,8 @@ export function ReasonedButton({
   reason: string | null;
   /** The tooltip while it can be used; none by default. */
   tooltip?: string;
+  /** Not usable for a moment, without a reason to show, e.g. while a request runs. A reason takes precedence. */
+  disabled?: boolean;
   onClick: () => void;
   variant?: ButtonProps["variant"];
   /** Layout only, e.g. a size; the disabled look comes from `reason`. */
@@ -92,6 +94,8 @@ export function ReasonedButton({
   const button = (
     <Button
       variant={variant}
+      // a disabled button gets no focus and no hover, so its tooltip could not show
+      disabled={reason ? false : disabled}
       aria-disabled={reason ? true : undefined}
       onClick={reason ? undefined : onClick}
       sx={[

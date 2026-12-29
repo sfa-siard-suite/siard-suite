@@ -68,7 +68,7 @@ export function SaveDialogs({
   );
   const cancel = (
     <Button variant="outlined" onClick={onCancel}>
-      {t("archive.edit.cancel")}
+      {t("button.cancel")}
     </Button>
   );
   switch (dialog.kind) {
@@ -141,7 +141,7 @@ export function SaveDialogs({
               variant="contained"
               onClick={() => onErrorClosed(dialog.error)}
             >
-              {t("archive.edit.ok")}
+              {t("button.ok")}
             </Button>
           </DialogActions>
         </Dialog>

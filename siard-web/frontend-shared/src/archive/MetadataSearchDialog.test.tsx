@@ -100,7 +100,7 @@ describe("metadata search button", () => {
 
     expect(within(dialog).getByText(S.text)).toBeInTheDocument();
     expect(
-      within(dialog).getByRole("button", { name: S.close }),
+      within(dialog).getByRole("button", { name: en.button.close }),
     ).toBeInTheDocument();
   });
 });
@@ -203,7 +203,7 @@ describe("metadata search dialog", () => {
     renderBrowser();
 
     fireEvent.click(
-      within(await openDialog()).getByRole("button", { name: S.close }),
+      within(await openDialog()).getByRole("button", { name: en.button.close }),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 

@@ -7,7 +7,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   type Browser,
   type BrowserContext,
@@ -17,19 +16,15 @@ import {
 } from "@playwright/test";
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { type Agent, startAgent } from "./agent";
+import { testFile } from "./sample";
 
 // Spec archive-metadata-editing and local-web-archive-inspection (change edit-archive-metadata), against the
 // packaged agent and real files: Save, Save as, the leave dialog, two tabs on one file, a SIARD 1.0 archive
 // and the action bar at 360 px; and of change edit-metadata-page-navigation: back, reload, leaving in
 // another tab and the tree's title.
 
-const TEST_FILES = "../../../../siard-api/src/test/resources/testfiles/";
-const SAMPLE = fileURLToPath(
-  new URL(`${TEST_FILES}sample.siard`, import.meta.url),
-);
-const SQL1999 = fileURLToPath(
-  new URL(`${TEST_FILES}sql1999.siard`, import.meta.url),
-);
+const SAMPLE = testFile("sample.siard");
+const SQL1999 = testFile("sql1999.siard");
 const edit = en.archive.edit;
 const DESCRIPTION = en.archive.metadata.description;
 const ORIGINAL = "SIARD File generated using the SIARD API";
@@ -84,7 +79,7 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 
 async function saveWithOverwrite(page: Page) {
-  await button(page, edit.save).click();
+  await button(page, en.button.save).click();
   await page
     .getByRole("dialog", { name: "Overwrite sample.siard?" })
     .getByRole("button", { name: edit.overwrite.confirm })
@@ -107,7 +102,7 @@ test("edit, Save with Overwrite, then reopen and see the value", async ({
     await expect(page.getByText("Changed fields: 1")).toBeHidden();
     await expect(page.getByRole("dialog")).toBeHidden();
     // no changes: Close leaves without the leave dialog
-    await button(page, en.inspect.close).click();
+    await button(page, en.button.close).click();
     await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
     await open(page, agent.port, archive);
     await expect(description(page)).toHaveValue("Saved by e2e");
@@ -133,7 +128,7 @@ test("Save as writes a new file and leaves the original unchanged", async ({
     await path.fill(folder);
     await path.press("Enter");
     await chooser.getByLabel(en.fileChooser.name).fill("copy");
-    await chooser.getByRole("button", { name: en.fileChooser.save }).click();
+    await chooser.getByRole("button", { name: en.button.save }).click();
 
     // the page shows the new archive, without changes
     await expect(page.getByRole("dialog")).toBeHidden();
@@ -160,7 +155,7 @@ test("Close with changes and Discard leaves the file unchanged", async ({
     await open(page, agent.port, archive);
     await description(page).fill("Discarded by e2e");
 
-    await button(page, en.inspect.close).click();
+    await button(page, en.button.close).click();
     const dialog = page.getByRole("dialog", { name: en.inspect.leave.title });
     await dialog.getByRole("button", { name: edit.discard }).click();
 
@@ -185,7 +180,7 @@ test("back with changes asks; Stay keeps the page, Discard goes back and leaves 
 
     await page.goBack();
     const dialog = page.getByRole("dialog", { name: en.inspect.leave.title });
-    await dialog.getByRole("button", { name: en.inspect.leave.stay }).click();
+    await dialog.getByRole("button", { name: en.button.stay }).click();
     await expect(dialog).toBeHidden();
     expect(page.url()).toBe(archiveUrl);
     await expect(description(page)).toHaveValue("Discarded by e2e");
@@ -355,10 +350,10 @@ test("the action bar fits a 360 px wide window", async ({ browser }) => {
 
     await expect(page.getByText("Changed fields: 1")).toBeVisible();
     for (const name of [
-      en.inspect.close,
+      en.button.close,
       edit.discard,
       edit.saveAs,
-      edit.save,
+      en.button.save,
     ]) {
       const box = await button(page, name).boundingBox();
       expect(box, name).not.toBeNull();

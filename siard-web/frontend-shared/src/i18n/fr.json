@@ -57,7 +57,6 @@
     "deleteTitle": "Supprimer la connexion ?",
     "deleteText": "La connexion « {{name}} » sera supprimée.",
     "deleteConfirm": "Supprimer",
-    "deleteCancel": "Annuler",
     "deleteError": "La connexion n'a pas pu être supprimée.",
     "lob": {
       "download": "Télécharger",
@@ -314,11 +313,8 @@
       "changedCount": "Champs modifiés : {{count}}",
       "discard": "Annuler les modifications",
       "saveAs": "Enregistrer sous",
-      "save": "Enregistrer",
       "fillMandatory": "Remplissez tous les champs obligatoires.",
       "notWritable": "Le fichier ne peut pas être écrit. Utilisez « Enregistrer sous ».",
-      "cancel": "Annuler",
-      "ok": "OK",
       "saving": "Enregistrement…",
       "savingCopy": "L'enregistrement dans un nouveau fichier copie toute l'archive et peut prendre plusieurs minutes. Laissez cette fenêtre ouverte.",
       "discardAndReload": "Annuler et recharger",
@@ -363,7 +359,6 @@
       "text": "Que cherchez-vous ?",
       "term": "Terme de recherche",
       "search": "Rechercher",
-      "close": "Fermer",
       "foundOne": "Trouvé sur 1 page",
       "foundOther": "Trouvé sur {{total}} pages",
       "nodata": "Aucun résultat de recherche",
@@ -375,12 +370,11 @@
     "selectConnection": "Sélectionner une connexion",
     "connectionDetails": "Détails de la connexion",
     "preview": "Aperçu",
+    "metadata": "Métadonnées",
     "back": "Retour",
-    "cancel": "Annuler",
     "cancelTitle": "Annuler l'archivage",
     "cancelText": "Voulez-vous vraiment quitter le processus d'archivage ?",
-    "cancelConfirm": "Quitter l'archivage",
-    "cancelStay": "Rester"
+    "cancelConfirm": "Quitter l'archivage"
   },
   "connections": {
     "newTitle": "Nouvelle connexion",
@@ -398,7 +392,6 @@
       "options": "Options",
       "jdbcUrl": "URL JDBC"
     },
-    "save": "Enregistrer",
     "connect": "Se connecter",
     "previewStartError": "L'aperçu de la base de données n'a pas pu être démarré. Veuillez réessayer.",
     "required": "Ce champ est obligatoire.",
@@ -452,9 +445,7 @@
     "folder": "Dossier",
     "empty": "Ce dossier est vide.",
     "open": "Ouvrir",
-    "save": "Enregistrer",
     "chooseFolder": "Choisir ce dossier",
-    "cancel": "Annuler",
     "selected": "Sélection : {{name}}",
     "truncated": "Seules les {{count}} premières entrées sont affichées. Pour les fichiers non listés, saisissez leur chemin exact dans le champ du chemin.",
     "replaceTitle": "Remplacer le fichier ?",
@@ -477,20 +468,23 @@
   "inspect": {
     "title": "Données",
     "text": "L'arborescence à gauche vous permet d'accéder au contenu du fichier d'archive.",
-    "close": "Fermer",
     "cannotOpen": "Le fichier ne peut pas être ouvert comme archive SIARD.",
     "tooMany": "Trop d'archives sont ouvertes. Fermez-en une et réessayez.",
     "openFailed": "L'archive n'a pas pu être ouverte.",
     "backToStart": "Retour à la page d'accueil",
     "leave": {
       "title": "Métadonnées modifiées",
-      "text": "L'archive contient des modifications non enregistrées. Les enregistrer avant de quitter ?",
-      "stay": "Rester"
+      "text": "L'archive contient des modifications non enregistrées. Les enregistrer avant de quitter ?"
     }
   },
   "button": {
     "next": "Suivant",
-    "previous": "Précédent"
+    "previous": "Précédent",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "close": "Fermer",
+    "ok": "OK",
+    "stay": "Rester"
   },
   "open": {
     "title": "Ouvrir",
@@ -508,13 +502,42 @@
   "databasePreview": {
     "loading": "Chargement de la structure de la base de données…",
     "progress": "Progression du chargement",
-    "gone": "Cet aperçu n'est plus disponible. Revenez en arrière pour vous reconnecter.",
+    "gone": "La connexion à la base de données a été fermée. Revenez en arrière pour vous reconnecter.",
     "problem": {
       "wrong-credentials": "La base de données a refusé le nom d'utilisateur ou le mot de passe.",
       "unknown-host": "Le nom d'hôte est introuvable.",
       "unreachable": "Aucune base de données ne répond sur cet hôte et ce port.",
       "other": "La structure de la base de données n'a pas pu être chargée."
     }
+  },
+  "archiveMetadata": {
+    "database": "À propos de la base de données",
+    "dbName": "Nom de la base de données",
+    "description": "Description",
+    "dataOwner": "Propriétaire des données",
+    "dataOriginTimespan": "Période d'origine",
+    "contact": "Contact pour les questions",
+    "archiver": "Votre nom",
+    "archiverContact": "Coordonnées",
+    "contactHint": "Les futurs utilisateurs ayant des questions sur l'archive peuvent vous joindre ainsi, p. ex. par e-mail ou par téléphone.",
+    "options": "Options d'archivage",
+    "lobFolder": "Dossier pour les objets volumineux",
+    "lobsInFolder": "Enregistrer les objets volumineux dans un dossier séparé",
+    "changeFolder": "Modifier",
+    "lobFolderHint": "Sinon, ils sont enregistrés dans le fichier d'archive.",
+    "lobFolderNextToArchive": "Le dossier sera créé à côté du fichier d'archive.",
+    "lobFolderMoveHint": "Si vous déplacez l'archive, déplacez aussi ce dossier.",
+    "chooseOtherFolder": "Choisir un autre dossier",
+    "nextToArchive": "À côté du fichier d'archive",
+    "lobFolderPathHint": "L'archive enregistre exactement ce chemin. Si vous déplacez ou renommez le dossier, l'archive ne trouvera plus les objets volumineux.",
+    "viewsAsTables": "Archiver les vues comme tables",
+    "optionsScope": "Ces options s'appliquent uniquement à « {{archive}} », pas à « {{save}} ».",
+    "optional": "{{label}} (facultatif)",
+    "archiveDatabase": "Archiver la base de données",
+    "saveMetadataOnly": "Enregistrer uniquement les métadonnées",
+    "previewClosed": "La connexion à la base de données a été fermée. Copiez les valeurs ci-dessous, puis revenez en arrière pour vous reconnecter.",
+    "enteredValues": "Valeurs saisies",
+    "selected": "Sélectionné"
   },
   "export": {
     "button": "Exporter",
@@ -524,9 +547,6 @@
     "chooseFolder": "Choisir un dossier…",
     "noFolder": "Aucun dossier choisi",
     "start": "Démarrer",
-    "cancel": "Annuler",
-    "close": "Fermer",
-    "ok": "OK",
     "table": "Exportation de {{table}}",
     "progress": "Progression de l'exportation",
     "tablesDone": "{{done}} sur {{total}} tables",

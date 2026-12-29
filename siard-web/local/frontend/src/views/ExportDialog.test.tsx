@@ -244,7 +244,9 @@ test("nothing chosen: Start disabled, Cancel closes without a request", async ()
   await check(dialog, "TSIMPLE");
   expect(start(dialog)).toBeDisabled();
 
-  fireEvent.click(within(dialog).getByRole("button", { name: ex.cancel }));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: en.button.cancel }),
+  );
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(posts(requests)).toEqual([]);
@@ -261,7 +263,7 @@ test("another tab closed the archive: 404, message, OK returns to the start page
   expect(
     await within(dialog).findByText(en.archive.notOpen),
   ).toBeInTheDocument();
-  fireEvent.click(within(dialog).getByRole("button", { name: ex.ok }));
+  fireEvent.click(within(dialog).getByRole("button", { name: en.button.ok }));
   await waitFor(() => expect(router.state.location.pathname).toBe("/"));
 });
 
@@ -325,7 +327,7 @@ test("while Start waits for its answer: a second Start, Cancel and Escape do not
   fireEvent.click(start(dialog));
   expect(start(dialog)).toBeDisabled();
   expect(
-    within(dialog).getByRole("button", { name: ex.cancel }),
+    within(dialog).getByRole("button", { name: en.button.cancel }),
   ).toBeDisabled();
   expect(
     within(dialog).getByRole("button", { name: ex.chooseFolder }),
@@ -373,7 +375,9 @@ test("a file that exists already: the message names it and the dialog stays open
     ),
   ).toBeInTheDocument();
   expect(start(dialog)).toBeEnabled();
-  expect(within(dialog).getByRole("button", { name: ex.cancel })).toBeEnabled();
+  expect(
+    within(dialog).getByRole("button", { name: en.button.cancel }),
+  ).toBeEnabled();
   expect(
     within(dialog).getByRole("button", { name: ex.chooseFolder }),
   ).toBeEnabled();
@@ -415,7 +419,9 @@ test("successful export: progress, done, Show in file browser", async () => {
         .body,
     ),
   ).toEqual({ path: HOME });
-  fireEvent.click(within(dialog).getByRole("button", { name: ex.close }));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: en.button.close }),
+  );
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
@@ -428,7 +434,7 @@ test("failed export shows the message and OK", async () => {
   expect(
     within(dialog).getByText(/LOB path leaves its folder/),
   ).toBeInTheDocument();
-  fireEvent.click(within(dialog).getByRole("button", { name: ex.ok }));
+  fireEvent.click(within(dialog).getByRole("button", { name: en.button.ok }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
@@ -448,7 +454,9 @@ test("cancel from the dialog: Escape and backdrop do nothing, Cancel sends DELET
   fireEvent.click(backdrop!);
   expect(screen.getByRole("dialog", { name: ex.title })).toBe(dialog);
 
-  fireEvent.click(within(dialog).getByRole("button", { name: ex.cancel }));
+  fireEvent.click(
+    within(dialog).getByRole("button", { name: en.button.cancel }),
+  );
   await waitFor(() =>
     expect(
       requests.filter(
@@ -479,9 +487,7 @@ test("leaving while exporting asks first: Stay keeps the progress, Leave goes on
 
   await act(() => router.navigate(-1));
   let leave = await screen.findByRole("dialog", { name: ex.leave.title });
-  fireEvent.click(
-    within(leave).getByRole("button", { name: en.inspect.leave.stay }),
-  );
+  fireEvent.click(within(leave).getByRole("button", { name: en.button.stay }));
   await waitFor(() =>
     expect(screen.queryByRole("dialog", { name: ex.leave.title })).toBeNull(),
   );

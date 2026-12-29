@@ -8,6 +8,8 @@ Reason: Add to "Web app tests": the frontend's `src/api/schema.d.ts` is generate
 
 ## Processed
 
+- [add-archive-metadata-step] sketches before a new kind of control, screenshots of every page after a shared frame change: config.yaml `rules.design` (2026-12-23).
+- [add-archive-metadata-step] style values used in several files defined once in `frontend-shared`: AGENTS.md "Web apps (siard-web)" (2026-12-23).
 - [add-local-web-database-preview] required fields and validators from the desktop presenter: AGENTS.md "Web apps (siard-web)" (2026-12-22).
 - [add-local-web-database-preview] + [add-html-table-export] a resource kept beyond its request states its locks, concurrent use and idle timeout: config.yaml `rules.design` (2026-12-22).
 - [add-local-web-database-preview] width and frame per page state: config.yaml `rules.design`, sibling-layout rule, without an e2e test per state (2026-12-22).

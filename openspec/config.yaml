@@ -68,6 +68,10 @@ rules:
       connection, an archive lease) states what it holds (transaction, locks),
       what else may use it meanwhile (for example the page's reload when the
       window regains focus), and how idle timeouts count it.
+    - >-
+      A local-web control or shared frame that no sibling page has yet is shown
+      to the user as two or three sketches before it is built. A change to a
+      shared frame is checked with screenshots of every page that uses it.
 
 # Per-operation guidance (optional)
 # Guidance for how apply and archive should be conducted.

@@ -1,33 +1,12 @@
-import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { startAgent } from "./agent";
+import { openSample } from "./sample";
 
 // Spec archive-metadata-search, requirements "Search hits" (scenario "Opening a hit") against the packaged agent,
 // and "Search metadata button and dialog" (scenario "Narrow viewport"), which needs a real layout.
 
-const SAMPLE = fileURLToPath(
-  new URL(
-    "../../../../siard-api/src/test/resources/testfiles/sample.siard",
-    import.meta.url,
-  ),
-);
-
 const S = en.archive.metadataSearch;
-
-/** Opens `sample.siard` through the start page and the file chooser. */
-async function openSample(page: Page, launchUrl: string) {
-  await page.goto(launchUrl);
-  await expect(page.getByRole("region", { name: "SIARD" })).toBeVisible();
-  await page.getByRole("button", { name: en.startPage.open }).click();
-  await page.getByRole("button", { name: en.open.chooseFile }).click();
-  const dialog = page.getByRole("dialog", { name: en.fileChooser.titleOpen });
-  const path = dialog.getByLabel(en.fileChooser.path);
-  await path.fill(SAMPLE);
-  await path.press("Enter");
-  await dialog.getByRole("button", { name: en.fileChooser.open }).click();
-  await expect(page.getByRole("navigation")).toBeVisible();
-}
 
 /** Opens the dialog and searches for `term` with Enter; returns the dialog. */
 async function search(page: Page, term: string) {
@@ -77,7 +56,7 @@ test("the dialog fits a narrow window", async ({ browser }) => {
     for (const control of [
       dialog.getByRole("textbox", { name: S.term }),
       dialog.getByRole("button", { name: S.search }),
-      dialog.getByRole("button", { name: S.close }),
+      dialog.getByRole("button", { name: en.button.close }),
     ]) {
       await expect(control).toBeInViewport();
     }

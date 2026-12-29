@@ -60,7 +60,7 @@ for (const width of [1280, 360]) {
       expect(existsSync(join(folder, "SampleSchema", "TSIMPLE.html"))).toBe(
         true,
       );
-      await dialog.getByRole("button", { name: en.export.close }).click();
+      await dialog.getByRole("button", { name: en.button.close }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
     } finally {
       await context.close();

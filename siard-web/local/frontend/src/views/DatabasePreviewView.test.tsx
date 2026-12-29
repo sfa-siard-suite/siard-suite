@@ -177,19 +177,73 @@ test("browse the structure", async () => {
   ).toBe(false);
 });
 
-// Spec scenarios "No way forward yet" and "Preview step action bar"
-test("the preview step has Back and Cancel and no primary action", async () => {
+function actionLabels() {
+  return actions()
+    .getAllByRole("button")
+    .map((button) => button.textContent);
+}
+
+// Spec scenario "Preview step action bar"
+test("Next once the structure is shown", async () => {
   stubRoutes(routes);
   renderAt({ pathname: PREVIEW, state: formState });
-  const labels = () =>
-    actions()
-      .getAllByRole("button")
-      .map((button) => button.textContent);
 
-  expect(labels()).toEqual([en.archiveWizard.back, en.archiveWizard.cancel]);
+  send({ state: "loading", percent: 40 });
+  expect(actionLabels()).toEqual([en.archiveWizard.back, en.button.cancel]);
   send({ state: "ready", archiveId: "a1" });
   await screen.findByText("Schemas (1)");
-  expect(labels()).toEqual([en.archiveWizard.back, en.archiveWizard.cancel]);
+  expect(actionLabels()).toEqual([
+    en.archiveWizard.back,
+    en.button.cancel,
+    en.button.next,
+  ]);
+});
+
+// Spec scenario "No way forward yet"; the loading preview is covered above
+test.each([
+  [
+    "failed",
+    { state: "failed", problem: "unreachable" },
+    200,
+    en.databasePreview.problem.unreachable,
+  ],
+  ["closed", { state: "ready", archiveId: "a1" }, 404, en.databasePreview.gone],
+])("no Next for a %s preview", async (_name, state, status, message) => {
+  stubRoutes({ ...routes, "GET /api/archives/a1": [status, { status }] });
+  renderAt({ pathname: PREVIEW, state: formState });
+
+  send(state);
+
+  expect(await screen.findByText(message)).toBeInTheDocument();
+  expect(actionLabels()).toEqual([en.archiveWizard.back, en.button.cancel]);
+});
+
+test("Next opens the metadata step and keeps the preview open", async () => {
+  const requests = stubRoutes(routes);
+  const { router } = renderAt({ pathname: PREVIEW, state: formState });
+  send({ state: "ready", archiveId: "a1" });
+  // browsing replaces the location's state; the connection's values are kept anyway
+  fireEvent.click(await screen.findByText("Schemas (1)"));
+
+  fireEvent.click(actions().getByRole("button", { name: en.button.next }));
+
+  expect(router.state.location.pathname).toBe("/archive/metadata/p1");
+  expect(router.state.location.state).toEqual(formState);
+  expect(screen.getByText(en.archiveWizard.metadata)).toHaveClass("Mui-active");
+  expect(requests.some((request) => request.method === "DELETE")).toBe(false);
+});
+
+test("back after browsing the structure keeps the connection's values", async () => {
+  stubRoutes(routes);
+  renderAt({ pathname: PREVIEW, state: formState });
+  send({ state: "ready", archiveId: "a1" });
+  fireEvent.click(await screen.findByText("Schemas (1)"));
+
+  fireEvent.click(
+    actions().getByRole("button", { name: en.archiveWizard.back }),
+  );
+
+  expect(await screen.findByLabelText(/^Host/)).toHaveValue("db.example.org");
 });
 
 test("cancel closes the preview", async () => {
@@ -198,9 +252,7 @@ test("cancel closes the preview", async () => {
   send({ state: "ready", archiveId: "a1" });
   await screen.findByText("Schemas (1)");
 
-  fireEvent.click(
-    actions().getByRole("button", { name: en.archiveWizard.cancel }),
-  );
+  fireEvent.click(actions().getByRole("button", { name: en.button.cancel }));
   fireEvent.click(
     screen.getByRole("button", { name: en.archiveWizard.cancelConfirm }),
   );

@@ -182,7 +182,7 @@ export default function ArchiveView() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setPendingDelete(null)}>
-            {t("archive.deleteCancel")}
+            {t("button.cancel")}
           </Button>
           <Button
             color="error"

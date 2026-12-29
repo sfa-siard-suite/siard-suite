@@ -193,7 +193,7 @@ async function chooseTarget() {
     { target: { value: "b" } },
   );
   fireEvent.click(
-    within(chooser).getByRole("button", { name: en.fileChooser.save }),
+    within(chooser).getByRole("button", { name: en.button.save }),
   );
 }
 
@@ -243,7 +243,7 @@ test("the bottom row has Close on the left and the draft's actions while there a
     within(row())
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([en.inspect.close, en.export.button]);
+  ).toEqual([en.button.close, en.export.button]);
 
   fireEvent.change(screen.getByRole("textbox", { name: DESCRIPTION }), {
     target: { value: "mine" },
@@ -255,11 +255,11 @@ test("the bottom row has Close on the left and the draft's actions while there a
       .getAllByRole("button")
       .map((button) => button.textContent),
   ).toEqual([
-    en.inspect.close,
+    en.button.close,
     en.export.button,
     edit.discard,
     edit.saveAs,
-    edit.save,
+    en.button.save,
   ]);
 });
 
@@ -283,9 +283,7 @@ test("Save as chooses a .siard file in save mode and shows the new archive", asy
     },
   ]);
   // Close now closes the new archive
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
   await expectStartPage();
   await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a2"]));
 });
@@ -321,7 +319,7 @@ test("Save as from the conflict dialog accepts the changed file at once", async 
     saves: [[409, { status: 409, type: ARCHIVE_CHANGED }]],
   });
   await changeDescription();
-  fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.save }));
   fireEvent.click(screen.getByRole("button", { name: edit.overwrite.confirm }));
   const conflict = await screen.findByRole("dialog", {
     name: edit.conflict.title,
@@ -345,7 +343,7 @@ test("cancelling the explanation writes nothing and keeps the draft", async () =
   await chooseTarget();
   const explanation = await findExplanation();
   fireEvent.click(
-    within(explanation).getByRole("button", { name: edit.cancel }),
+    within(explanation).getByRole("button", { name: en.button.cancel }),
   );
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -369,15 +367,13 @@ test("Close with changes asks, and Discard closes the archive and goes home", as
   const requests = stubArchive();
   await changeDescription();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
   const dialog = screen.getByRole("dialog", { name: leave.title });
   expect(
     within(dialog)
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([leave.stay, edit.discard, edit.saveAs, edit.save]);
+  ).toEqual([en.button.stay, edit.discard, edit.saveAs, en.button.save]);
   expect(deleted(requests)).toEqual([]);
 
   fireEvent.click(within(dialog).getByRole("button", { name: edit.discard }));
@@ -402,7 +398,7 @@ test.each([
     fireEvent.click(screen.getByRole("menuitem", { name }));
   }
   const dialog = screen.getByRole("dialog", { name: leave.title });
-  fireEvent.click(within(dialog).getByRole("button", { name: leave.stay }));
+  fireEvent.click(within(dialog).getByRole("button", { name: en.button.stay }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await expectArchivePage("mine");
@@ -424,10 +420,8 @@ test("Save in the leave dialog saves after Overwrite, then closes", async () => 
   const requests = stubArchive();
   await changeDescription();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: edit.save }));
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.save }));
   fireEvent.click(
     await screen.findByRole("button", { name: edit.overwrite.confirm }),
   );
@@ -445,9 +439,7 @@ test("Save as in the leave dialog closes the new archive", async () => {
   const requests = stubArchive();
   await changeDescription();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
   fireEvent.click(screen.getByRole("button", { name: edit.saveAs }));
   await chooseTarget();
 
@@ -461,17 +453,17 @@ test("a save from the leave dialog answered 409 stays on the page", async () => 
   });
   await changeDescription();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: edit.save }));
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.save }));
   fireEvent.click(
     await screen.findByRole("button", { name: edit.overwrite.confirm }),
   );
   const conflict = await screen.findByRole("dialog", {
     name: edit.conflict.title,
   });
-  fireEvent.click(within(conflict).getByRole("button", { name: edit.cancel }));
+  fireEvent.click(
+    within(conflict).getByRole("button", { name: en.button.cancel }),
+  );
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await expectArchivePage("mine");
@@ -482,10 +474,8 @@ test("a save from the leave dialog answered 401 shows the session warning and st
   const requests = stubArchive({ saves: [[401, { status: 401 }]] });
   await changeDescription();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
-  fireEvent.click(screen.getByRole("button", { name: edit.save }));
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.save }));
   fireEvent.click(
     await screen.findByRole("button", { name: edit.overwrite.confirm }),
   );
@@ -510,12 +500,12 @@ test("Close leaves the lost-archive view without the leave dialog", async () => 
     ],
   });
   await changeDescription();
-  fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.save }));
   fireEvent.click(screen.getByRole("button", { name: edit.overwrite.confirm }));
   fireEvent.click(
     within(
       await screen.findByRole("dialog", { name: edit.error.title }),
-    ).getByRole("button", { name: edit.ok }),
+    ).getByRole("button", { name: en.button.ok }),
   );
   expect(await screen.findByText(edit.lost.damaged)).toBeInTheDocument();
   expect(unloadCancelled()).toBe(false);
@@ -529,9 +519,7 @@ test("Close leaves the lost-archive view without the leave dialog", async () => 
   expect(requests).toHaveLength(count);
   expect(screen.getByText(edit.lost.damaged)).toBeInTheDocument();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
 
   await expectStartPage();
   await waitFor(() => expect(deleted(requests)).toEqual(["/api/archives/a1"]));
@@ -557,12 +545,12 @@ test("a lost archive's list needs no session, and Close leaves on a 401", async 
     "DELETE /api/archives/a1": [401, { status: 401 }],
   });
   await changeDescription();
-  fireEvent.click(within(row()).getByRole("button", { name: edit.save }));
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.save }));
   fireEvent.click(screen.getByRole("button", { name: edit.overwrite.confirm }));
   fireEvent.click(
     within(
       await screen.findByRole("dialog", { name: edit.error.title }),
-    ).getByRole("button", { name: edit.ok }),
+    ).getByRole("button", { name: en.button.ok }),
   );
   await screen.findByText(edit.lost.damaged);
   const count = requests.length;
@@ -577,9 +565,7 @@ test("a lost archive's list needs no session, and Close leaves on a 401", async 
   expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent("mine");
   expect(screen.queryByText(en.session.missing)).toBeNull();
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -608,9 +594,7 @@ test("an archive closed in another tab shows the unsaved changes as a list, and 
   expect(screen.getByLabelText(edit.lost.changes)).toHaveTextContent("mine");
   expect(unloadCancelled()).toBe(false);
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
 
   await expectStartPage();
   expect(screen.queryByRole("dialog")).toBeNull();
@@ -625,7 +609,7 @@ test("back asks; Stay keeps the page and the text, Discard goes back and closes 
 
   goBack(router);
   const dialog = await screen.findByRole("dialog", { name: leave.title });
-  fireEvent.click(within(dialog).getByRole("button", { name: leave.stay }));
+  fireEvent.click(within(dialog).getByRole("button", { name: en.button.stay }));
 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(router.state.location.pathname).toBe("/archives/a1");
@@ -691,11 +675,9 @@ test("with an empty mandatory field the dialog's Save and Save as are disabled a
     },
   );
 
-  fireEvent.click(
-    within(row()).getByRole("button", { name: en.inspect.close }),
-  );
+  fireEvent.click(within(row()).getByRole("button", { name: en.button.close }));
   const dialog = screen.getByRole("dialog", { name: leave.title });
-  for (const name of [edit.saveAs, edit.save]) {
+  for (const name of [edit.saveAs, en.button.save]) {
     const button = within(dialog).getByRole("button", { name });
     expect(button).toHaveAttribute("aria-disabled", "true");
     expect(button).toHaveAccessibleDescription(edit.fillMandatory);
@@ -716,7 +698,7 @@ test("for a file the agent may not write, the dialog's Save is disabled and Save
 
   goBack(router);
   const dialog = await screen.findByRole("dialog", { name: leave.title });
-  const save = within(dialog).getByRole("button", { name: edit.save });
+  const save = within(dialog).getByRole("button", { name: en.button.save });
   expect(save).toHaveAttribute("aria-disabled", "true");
   expect(save).toHaveAccessibleDescription(edit.notWritable);
   fireEvent.click(save);

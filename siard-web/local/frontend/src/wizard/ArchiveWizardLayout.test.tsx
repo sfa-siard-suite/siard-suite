@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { i18n } from "@siard-web/shared";
 import en from "@siard-web/shared/i18n/en.json";
@@ -25,6 +25,30 @@ function DetailsStep() {
   );
 }
 
+const onPrimary = vi.fn();
+const onSecondary = vi.fn();
+
+/** A step with two actions, both unusable until the box is checked. */
+function TwoActionsStep() {
+  const [ready, setReady] = useState(false);
+  const disabledReason = ready ? undefined : "Not yet";
+  usePrimaryAction({
+    label: "Main",
+    onClick: onPrimary,
+    disabled: false,
+    disabledReason,
+    secondary: { label: "Other", onClick: onSecondary, disabledReason },
+  });
+  return (
+    <input
+      type="checkbox"
+      aria-label="Ready"
+      checked={ready}
+      onChange={(event) => setReady(event.target.checked)}
+    />
+  );
+}
+
 function renderWizard(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -34,6 +58,7 @@ function renderWizard(path: string) {
           <Route index element={<h1>Picker</h1>} />
           <Route path="connection" element={<DetailsStep />} />
           <Route path="preview/:previewId" element={<h1>Preview</h1>} />
+          <Route path="metadata/:previewId" element={<TwoActionsStep />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -44,16 +69,18 @@ test.each([
   ["/archive", 0],
   ["/archive/connection?dbms=postgresql", 1],
   ["/archive/preview/p1", 2],
+  ["/archive/metadata/p1", 3],
 ] as const)("marks the active and completed steps on %s", (path, active) => {
   renderWizard(path);
   const stepper = screen.getByTestId("archive-stepper");
   const titles = within(stepper).getAllByText(
-    /^(Select connection|Connection details|Preview)$/,
+    /^(Select connection|Connection details|Preview|Metadata)$/,
   );
   expect(titles.map((title) => title.textContent)).toEqual([
     en.archiveWizard.selectConnection,
     en.archiveWizard.connectionDetails,
     en.archiveWizard.preview,
+    en.archiveWizard.metadata,
   ]);
   expect(titles[active].closest("[aria-current=step]")).not.toBeNull();
   titles.forEach((title, index) =>
@@ -70,7 +97,7 @@ test("picker has only Back and Cancel, and Back returns through the previous ste
     within(screen.getByTestId("wizard-actions"))
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual([en.archiveWizard.back, en.archiveWizard.cancel]);
+  ).toEqual([en.archiveWizard.back, en.button.cancel]);
   fireEvent.click(screen.getByRole("button", { name: en.archiveWizard.back }));
   expect(screen.getByRole("heading", { name: "Start" })).toBeInTheDocument();
 });
@@ -79,9 +106,7 @@ test.each(["/archive", "/archive/connection?dbms=postgresql"])(
   "Cancel confirms leaving %s",
   (path) => {
     renderWizard(path);
-    fireEvent.click(
-      screen.getByRole("button", { name: en.archiveWizard.cancel }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
     const dialog = screen.getByRole("dialog", {
       name: en.archiveWizard.cancelTitle,
     });
@@ -100,12 +125,8 @@ test("dismissing Cancel preserves query parameters and entered values", () => {
   fireEvent.change(screen.getByLabelText("Host"), {
     target: { value: "archive.example.org" },
   });
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancel }),
-  );
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancelStay }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
+  fireEvent.click(screen.getByRole("button", { name: en.button.stay }));
   expect(screen.getByTestId("location")).toHaveTextContent(
     "/archive/connection?dbms=postgresql",
   );
@@ -131,6 +152,9 @@ test.each([
   expect(
     within(stepper).getByText(messages.archiveWizard.preview),
   ).toBeInTheDocument();
+  expect(
+    within(stepper).getByText(messages.archiveWizard.metadata),
+  ).toBeInTheDocument();
   expect(stepper).not.toHaveTextContent("archiveWizard.");
 });
 
@@ -151,15 +175,83 @@ test("missing session still shows the indicator, missing-session message and usa
     within(stepper).getByText(en.archiveWizard.preview),
   ).toBeInTheDocument();
   expect(
+    within(stepper).getByText(en.archiveWizard.metadata),
+  ).toBeInTheDocument();
+  expect(
     screen.queryByRole("button", { name: en.connections.connect }),
   ).not.toBeInTheDocument();
-  fireEvent.click(
-    screen.getByRole("button", { name: en.archiveWizard.cancel }),
-  );
+  fireEvent.click(screen.getByRole("button", { name: en.button.cancel }));
   fireEvent.click(
     screen.getByRole("button", { name: en.archiveWizard.cancelConfirm }),
   );
   expect(screen.getByRole("region", { name: "SIARD" })).toBeInTheDocument();
+});
+
+test("a secondary action is left of the primary one, and both work", () => {
+  onPrimary.mockClear();
+  onSecondary.mockClear();
+  renderWizard("/archive/metadata/p1");
+  fireEvent.click(screen.getByLabelText("Ready"));
+  expect(
+    within(screen.getByTestId("wizard-actions"))
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual([en.archiveWizard.back, en.button.cancel, "Other", "Main"]);
+
+  fireEvent.click(screen.getByRole("button", { name: "Other" }));
+  expect(onSecondary).toHaveBeenCalledOnce();
+  expect(onPrimary).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Main" }));
+  expect(onPrimary).toHaveBeenCalledOnce();
+});
+
+test.each(["Main", "Other"])(
+  "%s with a disabled reason shows it on keyboard focus and does nothing",
+  async (name) => {
+    onPrimary.mockClear();
+    onSecondary.mockClear();
+    renderWizard("/archive/metadata/p1");
+    const button = screen.getByRole("button", { name });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+
+    // the tooltip opens on visible focus only, which follows a key press
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    act(() => button.focus());
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Not yet");
+
+    fireEvent.click(button);
+    expect(onPrimary).not.toHaveBeenCalled();
+    expect(onSecondary).not.toHaveBeenCalled();
+  },
+);
+
+function BusyStep({ disabledReason }: { disabledReason?: string }) {
+  usePrimaryAction({
+    label: "Main",
+    onClick: onPrimary,
+    disabled: true,
+    disabledReason,
+  });
+  return null;
+}
+
+test.each([
+  ["without a reason is disabled", undefined, true],
+  ["with a reason stays focusable for its tooltip", "Not yet", false],
+])("a busy primary action %s", (_name, disabledReason, disabled) => {
+  render(
+    <MemoryRouter initialEntries={["/archive"]}>
+      <Routes>
+        <Route path="archive" element={<ArchiveWizardLayout />}>
+          <Route index element={<BusyStep disabledReason={disabledReason} />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  const button = screen.getByRole<HTMLButtonElement>("button", {
+    name: "Main",
+  });
+  expect(button.disabled).toBe(disabled);
 });
 
 const onClick = vi.fn();

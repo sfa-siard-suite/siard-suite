@@ -1,21 +1,16 @@
 import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import en from "@siard-web/shared/i18n/en.json" with { type: "json" };
 import { startAgent } from "./agent";
+import { testFile } from "./sample";
 
 // Spec requirements "Open page" and "Remove from list on the open page" of local-web-recent-files,
 // against the packaged agent: open via the chooser, reopen from the list, remove, at 360px.
 
 const WIDTH = 360;
-const SAMPLE = fileURLToPath(
-  new URL(
-    "../../../../siard-api/src/test/resources/testfiles/sample.siard",
-    import.meta.url,
-  ),
-);
+const SAMPLE = testFile("sample.siard");
 
 test(`recent files on /open at ${WIDTH}px`, async ({ browser }) => {
   const agent = await startAgent(10);
@@ -34,7 +29,7 @@ test(`recent files on /open at ${WIDTH}px`, async ({ browser }) => {
     const origin = `http://127.0.0.1:${agent.port}`;
     const recent = page.getByRole("list", { name: en.open.recent });
     const row = page.getByRole("button", { name: /^sample\.siard/ });
-    const close = page.getByRole("button", { name: en.inspect.close });
+    const close = page.getByRole("button", { name: en.button.close });
 
     await page.getByRole("button", { name: en.startPage.open }).click();
     await expect(page.getByText(en.open.empty)).toBeVisible();

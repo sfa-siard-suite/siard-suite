@@ -350,7 +350,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### Only one database preview at a time
 
-- **Web app:** starting a database preview closes the agent's earlier one; a second browser window that still shows the earlier preview says it is no longer available.
+- **Web app:** starting a database preview closes the agent's earlier one; a second browser window that still shows the earlier preview says that the connection to the database was closed.
 - **Desktop:** one window, so only one preview exists anyway.
 - **Reason:** each preview holds an open database connection and counts against the limit of 5 open archives; previews left behind by Back or a closed window would fill it.
 - **Change:** `add-local-web-database-preview`
@@ -370,6 +370,62 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Desktop:** shows a dialog and returns to the form. It recognises only a rejected MySQL login (by the message text), an unknown host and a refused connection; anything else, including a rejected login on other databases, gets the general "unexpected error" message.
 - **Reason:** a rejected login is the most common mistake and is reported for every supported database; matching message texts would depend on the driver's language and version.
 - **Change:** `add-local-web-database-preview`
+- **Applies to:** local app
+
+### Archiving options are a group of their own
+
+- **Web app:** the metadata step has the groups "About the database", "Contact for questions" and "Archiving options"; the folder for large objects and "Archive views as tables" are in the last one.
+- **Desktop:** both settings are under "Who has archived?".
+- **Reason:** they say how the database is archived, not who archived it.
+- **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### The metadata step names its action
+
+- **Web app:** the main button is "Archive database", next to "Save metadata only". A line in "Archiving options" says that the options only apply to "Archive database".
+- **Desktop:** the buttons are Next and one that saves only the metadata; nothing says that the views checkbox has no effect on the second.
+- **Reason:** the button starts the archiving, and the options would otherwise seem to apply to both.
+- **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### Missing mandatory metadata disables the actions
+
+- **Web app:** "Archive database" and "Save metadata only" are disabled with the tooltip "Fill in all mandatory fields." until data owner and time of origin are filled in. A field left empty shows "Mandatory field".
+- **Desktop:** both buttons can always be clicked; a click then shows a message at each missing field.
+- **Reason:** the same behaviour as when editing an archive's metadata in the web app.
+- **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### The folder for large objects is next to the archive file, or chosen
+
+- **Web app:** checking "Store large objects in a separate folder" is enough: the folder will be created next to the archive file. Another folder can be chosen with the file chooser, and its path is kept exactly as chosen. A hint says what can be moved later.
+- **Desktop:** a text field that expects a URI (`file:/…`) or a relative path starting with `../`. A plain absolute path and a path with spaces fail with an error, and the path is turned into lower case.
+- **Reason:** choosing two places is confusing and usually not wanted, and an archive with its folder next to it can be moved. Another folder, for example on a network drive, exists when it is chosen and needs no special spelling; on a case-sensitive file system the lower-case path is a different folder.
+- **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### Help texts on the metadata step are shown as text, not in a tooltip
+
+- **Web app:** a text below the contact details says that future users can reach the archivist this way, with e-mail and phone as examples. While large objects do not go into a separate folder, a text says that they are stored in the archive file.
+- **Desktop:** the purpose of the contact details is in the tooltip of an info button, the examples are in the label. Large objects are also stored in the archive file without a folder, but nothing says so.
+- **Reason:** a tooltip is easily missed and hard to reach by keyboard or touch, and leaving out an optional setting should have no unknown effect.
+- **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### Entered metadata is kept when going back to the preview
+
+- **Web app:** Back from the metadata step to the preview keeps every entered value and option; Next shows them again. They are not used for a new preview and are gone after Cancel or a reload of the page.
+- **Desktop:** builds the metadata page again on every visit and fills it from the archive, so the entered values are lost without a warning.
+- **Reason:** the preview is where the user looks something up while describing the database, and the browser's back button is easily pressed by accident.
+- **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### Entered metadata is listed when the preview was closed
+
+- **Web app:** the agent closes the preview and its database connection after 30 minutes without a request, or when another window starts a preview. The metadata step then lists the entered values for copying, and Back leads to the connection details.
+- **Desktop:** keeps its connection until the user leaves the workflow; it has no idle timeout.
+- **Reason:** an unattended browser window would otherwise keep a connection to the user's database open without limit.
+- **Change:** `add-archive-metadata-step`
 - **Applies to:** local app
 
 ## Table Export

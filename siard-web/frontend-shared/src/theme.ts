@@ -23,3 +23,6 @@ export const theme = createTheme({
     fontFamily: '"Roboto", "Helvetica", "Arial", sans-serif',
   },
 });
+
+/** Size of the buttons in a page's bottom button row, as in the desktop; other buttons are smaller. */
+export const ACTION_BUTTON_SIZE = { minWidth: 148, minHeight: 42 };

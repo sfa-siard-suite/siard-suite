@@ -1,7 +1,7 @@
 // App-agnostic frontend code shared by the SIARD web apps (design R7). Importing it also
 // initialises i18next with the four languages and types its keys.
 import "./i18n/i18next";
-export { theme } from "./theme";
+export { ACTION_BUTTON_SIZE, theme } from "./theme";
 export { default as i18n, startLanguage, supportedLanguages } from "./i18n";
 export type { Language } from "./i18n";
 export { ApiError, createApiClient, isUnauthorized } from "./api/client";
@@ -15,6 +15,8 @@ export { default as startPageExportRed } from "./assets/start-page/export_red.pn
 export { default as startPageArrow } from "./assets/start-page/arrow.png";
 export { ArchiveBrowser } from "./archive/ArchiveBrowser";
 export type { ArchiveBrowserProps } from "./archive/ArchiveBrowser";
+export { isMandatory } from "./archive/editing/draft";
+export { ValueList } from "./archive/editing/ValueList";
 export { ReasonedButton } from "./archive/editing/DraftActions";
 export type {
   DraftControls,
