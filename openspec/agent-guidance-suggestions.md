@@ -17,6 +17,9 @@ Reason: Add to `rules.tasks`: a check that can only happen after the release or 
 
 ## Processed
 
+- [add-archive-run] specific names, with examples: AGENTS.md "Language & style" (2026-12-29).
+- [add-archive-run] ask before renaming something that exists: AGENTS.md "Approach" (2026-12-29).
+- [add-archive-run] Gradle lock, long runs and source changes while the user's app runs: AGENTS.md "Web app tests" (2026-12-29).
 - [add-archive-metadata-step] sketches before a new kind of control, screenshots of every page after a shared frame change: config.yaml `rules.design` (2026-12-23).
 - [add-archive-metadata-step] style values used in several files defined once in `frontend-shared`: AGENTS.md "Web apps (siard-web)" (2026-12-23).
 - [add-local-web-database-preview] required fields and validators from the desktop presenter: AGENTS.md "Web apps (siard-web)" (2026-12-22).

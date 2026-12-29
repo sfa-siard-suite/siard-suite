@@ -121,7 +121,7 @@ The group "Archiving options" SHALL always show a line right below its title, in
 #### Scenario: Chosen folder is shown with its path
 - **GIVEN** the checked checkbox and an existing folder `/data/Large Objects`
 - **WHEN** the user activates "Choose another folder", opens that folder in the file chooser and confirms
-- **THEN** the page shows `/data/Large Objects` with Change and "Next to the archive file", and the hint that the archive stores this exact path and no longer finds the large objects if the folder is moved or renamed
+- **THEN** the page shows `/data/Large Objects` with Change and "Next to the archive file", and the hint "A folder for this archive will be created there. The archive stores its exact path. If you move or rename the folder, the archive no longer finds the large objects."
 - **AND** the folder's contents are unchanged
 
 #### Scenario: Back to the folder next to the archive file
@@ -150,9 +150,9 @@ The group "Archiving options" SHALL always show a line right below its title, in
 - **WHEN** the user checks the checkbox and activates "Choose another folder"
 - **THEN** the file chooser shows the localized missing-session message and lists no folder
 
-### Requirement: Choose the target file
+### Requirement: Choose the target file and start
 
-"Archive database" and "Save metadata only" SHALL each open the file chooser for saving a `.siard` file, with the database name as the suggested file name and characters not allowed in file names replaced by `_`. An existing file SHALL need confirmation. Until the follow-up change adds the writing, choosing a file SHALL leave the page as it is: no file is written or changed and no archiving starts.
+"Archive database" and "Save metadata only" SHALL each open the file chooser for saving a `.siard` file, with the database name as the suggested file name and characters not allowed in file names replaced by `_`. An existing file SHALL need confirmation. Choosing a file SHALL start a run of kind `full` or `metadata` with the entered values and open its page. If the start is refused, the page SHALL say why and keep every entered value.
 
 #### Scenario: Suggested file name
 - **GIVEN** the metadata page of the database `customers_db` with all mandatory fields filled
@@ -164,11 +164,32 @@ The group "Archiving options" SHALL always show a line right below its title, in
 - **WHEN** the user activates "Archive database"
 - **THEN** the suggested file name is `sales_2020_eu.siard`
 
-#### Scenario: Nothing happens after choosing
-- **GIVEN** a network-request recorder and the file chooser opened by "Archive database", or in another run by "Save metadata only"
-- **WHEN** the user chooses an existing file and confirms replacing it
-- **THEN** the metadata page is shown with every entered value unchanged
-- **AND** no request other than `GET` is sent and the file's bytes are unchanged
+#### Scenario: Choosing a file starts the run
+- **GIVEN** the metadata page with data owner `City archive` and time of origin `1998-2020`, and the file chooser opened by "Archive database"
+- **WHEN** the user chooses a file and confirms
+- **THEN** one `POST /api/archive-runs` with kind `full`, that path and both values is sent, and the route is `/archive/run/{runId}`
+- **AND** "Save metadata only" sends the same with kind `metadata`
+
+#### Scenario: The agent refuses the start
+- **GIVEN** `sample.siard` open in SIARD Suite
+- **WHEN** the user activates "Archive database" and chooses that file
+- **THEN** the page says that the file is open in SIARD Suite and has to be closed first
+- **AND** every entered value is unchanged
+
+#### Scenario: Preview closed before the start
+- **GIVEN** the metadata page with entered values, whose preview was closed by the idle timeout
+- **WHEN** the start is answered 404
+- **THEN** the page says that the connection to the database was closed and lists the entered values
+
+#### Scenario: Waiting for the answer
+- **GIVEN** a start that is not answered yet
+- **WHEN** the user activates "Archive database" or "Save metadata only" again
+- **THEN** both are disabled and only one request was sent
+
+#### Scenario: Start without a session
+- **GIVEN** the metadata page with entered values
+- **WHEN** the start is answered 401
+- **THEN** the localized missing-session message is shown and no entered value is displayed
 
 #### Scenario: Cancelled file choice
 - **GIVEN** the file chooser opened by "Archive database"
@@ -179,6 +200,30 @@ The group "Archiving options" SHALL always show a line right below its title, in
 - **GIVEN** the metadata page with all mandatory fields filled and an agent that answers the file requests with 401
 - **WHEN** the user activates "Archive database"
 - **THEN** the file chooser shows the localized missing-session message and returns no file
+
+### Requirement: Confirm replacing the folder for large objects
+
+If the start is refused because the folder for this archive's large objects exists already, the page SHALL ask whether to replace it, naming its path and saying that the folder and everything in it will be deleted when the archiving is done. Replace SHALL send the same start again with the permission to replace the folder. Cancel SHALL start nothing and keep every entered value.
+
+#### Scenario: Replace the folder
+- **GIVEN** a start with the target `/data/mydb.siard` that is refused because `/data/mydb_lobs` exists
+- **WHEN** the user activates Replace in the dialog that names `/data/mydb_lobs`
+- **THEN** the same values are posted again with the permission to replace the folder, and the route is `/archive/run/{runId}`
+
+#### Scenario: Keep the folder
+- **GIVEN** the same dialog
+- **WHEN** the user activates Cancel
+- **THEN** no further request is sent, and the metadata page shows every entered value unchanged
+
+#### Scenario: Saving only the metadata asks nothing
+- **GIVEN** the metadata page with "Store large objects in a separate folder" checked
+- **WHEN** the user starts "Save metadata only"
+- **THEN** no question about the folder is asked
+
+#### Scenario: Replace after the session was lost
+- **GIVEN** the same dialog
+- **WHEN** the user activates Replace and the request is answered 401
+- **THEN** the localized missing-session message is shown, and neither the folder's path nor an entered value
 
 ### Requirement: Preview lifetime on the metadata page
 

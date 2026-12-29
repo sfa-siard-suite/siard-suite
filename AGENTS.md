@@ -45,6 +45,13 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
     - **Modern style** (mostly in `siard-suite-app` and newer `siard-cmd` classes): Standard Java conventions, no Hungarian notation, clean formatting, SLF4J logging.
 - **New code always uses the modern style** — even inside legacy files. New files, classes, methods and fields get plain names, standard conventions and SLF4J logging, regardless of surrounding code. Mixed style within a file is expected during the transition.
 - When touching legacy code, keep edits minimal and leave the surrounding legacy-style code as it is — do not reformat or modernise code you are not changing.
+- A name says what the thing is or does, so that it is understood without looking up its type or its comment.
+    - If a scope has two things of a kind, neither gets the general name: `siardFile` and `lobFolder`, not `path` and `lobFolder`.
+    - A general name (`path`, `file`, `name`) is right only where any such thing can be passed, for example the parameter of a function that shows a file or a folder.
+    - Words such as "other", "old", "new", "part" or "target" are fine if the code around them leaves only one meaning. If a reader has to ask "which one?" or "of what?", the name says it: `lobParentFolder`, not `otherFolder`; `incompleteSiardFile`, not `part`.
+    - A method is named after what it does or answers: `mentionsPath`, not `names`.
+    - A page or component is named after what the user does there: `SelectConnectionView`, not `ArchiveView`.
+    - The same thing has the same name in backend, API and frontend.
 
 ## Integration tests (Docker)
 
@@ -73,6 +80,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 ## Web app tests
 
 - `./gradlew :siard-web:check` does not run the Playwright tests. Layout and viewport scenarios (for example 360 px) need an e2e test in `siard-web/local/frontend/e2e/`; run `./gradlew :siard-web:local:e2eTest` separately, as its own command.
+- A Gradle run locks the project for every other Gradle process: agree with the user before a long run, and do not change sources while `just web-dev` or `just app-run` is in use. "Timeout waiting to lock file hash cache" means that another process, such as an open app, holds the lock.
 - In the sandbox, Quarkus packaging (`openApiUpdate`, `e2eTest`) needs `JAVA_TOOL_OPTIONS=-Djava.io.tmpdir=$TMPDIR`, because `/tmp` is read-only. The first `e2eTest` downloads its browser from `cdn.playwright.dev`, `playwright.download.prss.microsoft.com` and `storage.googleapis.com`.
 - Query long lists by text, not by role with an accessible name: a role query computes every element's accessible name on each `waitFor` retry and makes the test hit vitest's time limit on a busy machine.
 - When a component test times out only in the full check, first measure where its time goes and reduce it if possible. Raise the time limit only when the time is inherent (for example fake-clock steps while a grid redraws), for that file only (`vi.setConfig({ testTimeout: ... })`), with a comment giving the reason, and tell the user that the limit was raised and why.
@@ -83,6 +91,7 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
 - Think before acting. Read existing files before writing code.
 - Be concise in output but thorough in reasoning.
 - Prefer editing over rewriting whole files.
+- Before renaming something that exists (file, class, field, API name), propose the new name with its reason and wait for the user's OK.
 - Rename an identifier with the type checker's rename, or with a word-bounded replacement limited to the files that use it, and read the diff: a bulk replacement also changes same-named keys (for example a CSS `position`), which the type check does not catch.
 - Do not re-read files you have already read unless the file may have changed.
 - Test your code before declaring done.
