@@ -24,7 +24,7 @@ import AboutView from "./views/AboutView";
 import ArchiveMetadataView from "./views/ArchiveMetadataView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
 import ArchiveRunView from "./views/ArchiveRunView";
-import ArchiveView from "./views/ArchiveView";
+import SelectConnectionView from "./views/SelectConnectionView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
 import DatabasePreviewView from "./views/DatabasePreviewView";
 import LaunchFailedView from "./views/LaunchFailedView";
@@ -110,7 +110,7 @@ export const routes = createRoutesFromElements(
       <Route path="export" element={<OpenView purpose="export" />} />
       <Route path="archives/:archiveId/*" element={<ArchiveInspectView />} />
       <Route path="archive" element={<ArchiveWizardLayout />}>
-        <Route index element={<ArchiveView />} />
+        <Route index element={<SelectConnectionView />} />
         <Route path="connection" element={<ConnectionDetailsView />} />
         <Route path="preview/:previewId/*" element={<DatabasePreviewView />} />
         <Route path="metadata/:previewId" element={<ArchiveMetadataView />} />

@@ -21,7 +21,7 @@ import Typography from "@mui/material/Typography";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { $api } from "../api/client";
+import { $api, isUnauthorized } from "../api/client";
 import type { components } from "../api/schema";
 import LoadErrorAlert from "./LoadErrorAlert";
 
@@ -35,7 +35,7 @@ function targetSummary(connection: SavedConnection): string {
 }
 
 /** Connection picker: saved profiles above the catalog of server-based DBMS. */
-export default function ArchiveView() {
+export default function SelectConnectionView() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -73,6 +73,10 @@ export default function ArchiveView() {
   const connectionError = connections.error;
   const dbmsError = dbms.error;
 
+  // one message for the whole page: without a session neither section leads anywhere
+  if (isUnauthorized(connectionError) || isUnauthorized(dbmsError)) {
+    return <Alert severity="warning">{t("session.missing")}</Alert>;
+  }
   return (
     <Box component="section" sx={{ display: "grid", gap: 3 }}>
       <Typography component="h1" variant="h5">

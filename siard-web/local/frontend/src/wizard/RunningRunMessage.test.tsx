@@ -216,10 +216,7 @@ describe("Wizard pages during a run", () => {
     });
     renderAt("/archive");
     act(() => FakeEventSource.find("/api/events")!.refuse());
-    // one in each section, "New connection" and "Saved connections": each loads its own data
-    await waitFor(() =>
-      expect(screen.getAllByText(en.session.missing)).toHaveLength(2),
-    );
+    expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent("mydb");
   });
 
