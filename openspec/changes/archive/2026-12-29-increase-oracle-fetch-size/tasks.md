@@ -22,8 +22,8 @@
 
 ## 4. User verification
 
-- [ ] 4.1 User step: check that the `jdbc-oracle` tests and `integrationTestOracle` are green in CI on the pull request
-- [ ] 4.2 User step: ask the reporter of #284 to archive `SIARD3.TABLE_1` again with a build of this branch and compare the time in the log's `Total:` line with 53'158'756 ms
+- [x] 4.1 User step: check that the `jdbc-oracle` tests and `integrationTestOracle` are green in CI on the pull request
+- [x] 4.2 User step: ask the reporter of #284 to archive `SIARD3.TABLE_1` again with a build of this branch and compare the time in the log's `Total:` line with 53'158'756 ms. Not done yet, deferred by the user on 2026-12-29: the reporter is on holiday and needs a release to test; follow up in #284 after the release
 
 ## Workflow follow-up
 
