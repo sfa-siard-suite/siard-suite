@@ -329,7 +329,7 @@ While a run is running, the agent SHALL refuse another run with 409 and the type
 
 ### Requirement: Failures name their cause
 
-A failed run SHALL carry one problem: `connection-lost`, `access-denied` when the database refuses to read, `disk-full`, `target-not-writable`, `lob-folder-not-writable` or `other`, and the table that was being read, if any. No event, answer or log entry SHALL contain the password or the text of a database driver's message.
+A failed run SHALL carry one problem: `connection-lost`, `access-denied` when the database refuses to read, `disk-full`, `target-not-writable`, `lob-folder-not-writable` or `other`, and the table that was being read, if any. No event, answer or log entry SHALL contain the password, and none about the failure SHALL contain the text of a database driver's message.
 
 #### Scenario: Connection lost
 - **GIVEN** a full run that reads table `orders`

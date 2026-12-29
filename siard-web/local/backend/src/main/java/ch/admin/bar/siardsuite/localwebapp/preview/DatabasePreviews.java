@@ -32,11 +32,11 @@ public class DatabasePreviews {
     public static final String RUN_RUNNING = "urn:siard-suite:archive-run-running";
 
     /**
- * Exclusive use of the ready preview by one archive run: while the run holds it, nobody else can use,
- * replace or delete the preview (design D5). The run gives it back at its end, open or closed
- * (giveBack, giveBackClosed). Holds what the run needs: the preview's id, its archive's id in the
- * registry and its database connection.
- */
+     * Exclusive use of the ready preview by one archive run: while the run holds it, nobody else can use,
+     * replace or delete the preview (design D5). The run gives it back at its end, open or closed
+     * (giveBack, giveBackClosed). Holds what the run needs: the preview's id, its archive's id in the
+     * registry and its database connection.
+     */
     public record Claim(String previewId, ArchiveId archiveId, Connection connection) {
     }
 

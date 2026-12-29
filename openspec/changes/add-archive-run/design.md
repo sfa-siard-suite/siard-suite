@@ -318,4 +318,9 @@ To be added to `docs/sad/web-app-differences-from-desktop.md`: progress names th
 - [siard-api takes the place to write to from the path stored in the archive] → the path is changed before closing, and again for a free name. `ExternalLobFolderTest` in siard-api confirms that both work.
 - [Fixing how siard-api reads relative folders reaches the desktop and the CLI] → only relative folders with encoded characters change. With a space (`%20`), writing and reading failed before and now work. If the folder's name itself contains `#`, `?` or text like `%20`, the CLI stored the large objects in a wrong place and read them from there; now it uses the folder the archive names. Accepted: in an existing archive of this kind, the large objects are not found until they are moved into the named folder. siard-api does not look in the old place too, because it would then read from a folder the archive does not name.
 - [Changes in `siard-cmd` and `siard-api` reach the desktop and the CLI] → they only close and delete more on failure; the database integration tests cover the normal path. Because a failed archive can now be closed, the file the CLI left behind would open like a complete one. So the CLI now deletes it.
+- [A view that cannot be read is left out of the archive, and `MetaDataFromDb` logs the driver's message for it] → accepted. This is not a failure of the run (D13), and the preview, the desktop and the CLI use the same code: their users see the reason only in this message. It comes from a query on the open connection, not from connecting, so it is unlikely to repeat connection properties.
 - [Every window asks before closing while a run is running] → accepted; the text comes from the browser and cannot explain more.
+
+## Suggested follow-ups
+
+1. **Name the views that were left out:** a view that cannot be read is missing from the archive, and only the log says so, as in the desktop. The result page (and the preview) could list these views.

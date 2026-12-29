@@ -2,6 +2,7 @@ package ch.admin.bar.siardsuite.localwebapp.archiving;
 
 import ch.admin.bar.siardsuite.localwebapp.preview.LogCapture;
 import ch.admin.bar.siardsuite.localwebapp.preview.PreviewState;
+import ch.admin.bar.siardsuite.localwebapp.support.EventStreamClient;
 import ch.admin.bar.siardsuite.localwebapp.support.MutableClock;
 import ch.admin.bar.siardsuite.localwebapp.support.Sessions;
 import io.quarkus.test.junit.QuarkusTest;
@@ -261,9 +262,15 @@ class ArchiveRunEndTest extends ArchiveRunTestBase {
         writing.countDown();
         LogCapture log = new LogCapture();
         log.start();
-        try {
+        try (EventStreamClient stream = EventStreamClient.open(Sessions.port(), Sessions.cookieName(),
+                Sessions.cookieValue())) {
             String run = startRun(request(readyPreview(), "full", folder.resolve("a.siard")));
             awaitState(run, "failed");
+
+            // each line is read by awaitLine, so a line with the password would be found before the end
+            String found = stream.awaitLine(line -> line.contains(PASSWORD)
+                    || (line.contains(run) && line.contains("\"failed\"")), Duration.ofSeconds(20)).orElseThrow();
+            assertFalse(found.contains(PASSWORD), found);
 
             get(run).then().body("state.problem", equalTo("other")).body(not(containsString(PASSWORD)));
             assertTrue(log.entries().stream().anyMatch(entry -> entry.contains("Archive run failed: other")
