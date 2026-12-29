@@ -184,7 +184,7 @@ function Place({
 }) {
   return (
     <div>
-      <Typography component="h2" variant="subtitle1">
+      <Typography component="h2" variant="subtitle2">
         {title}
       </Typography>
       <Typography>{path}</Typography>

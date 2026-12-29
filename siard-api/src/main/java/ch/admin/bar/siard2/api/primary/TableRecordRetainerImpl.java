@@ -299,6 +299,20 @@ public class TableRecordRetainerImpl
     @Override
     public void close()
             throws IOException {
+        close(true);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void discard()
+            throws IOException {
+        close(false);
+    }
+
+    private void close(boolean copyLobs)
+            throws IOException {
         try {
             if (_xsw != null) {
                 TableImpl ti = (TableImpl) _table;
@@ -315,7 +329,9 @@ public class TableRecordRetainerImpl
                     _table.exportTableSchema(osXsd);
                 }
                 // copy all LOB files
-                copyLobFiles(FU.fromUri(getTemporaryLobFolder()), ti.getTableFolder());
+                if (copyLobs) {
+                    copyLobFiles(FU.fromUri(getTemporaryLobFolder()), ti.getTableFolder());
+                }
             } else
                 throw new IOException("Table records have not been created!");
         } catch (XMLStreamException xse) {

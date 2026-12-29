@@ -269,7 +269,7 @@ Alternative: let the agent finish the run without a window. Rejected: a process 
 ### D12 Cancel during a long query
 Cancel first asks the run to stop at the next point where it checks: after a record or a table. The connection then stays open, and the user can try again without the password.
 
-If the run has not ended 10 seconds later, for example because the database is still preparing a result, the agent closes the connection. It uses `Connection.abort`, because with some drivers `close` waits for the running query; a driver without `abort` gets `close`. The run ends as cancelled, and the user has to connect again; the metadata page lists the entered values. The files are deleted in both cases, and the database is only read, so nothing in it can be left half-done.
+If the run is still reading from the database 10 seconds later, for example because the database is still preparing a result, the agent closes the connection. Once the reading has ended (`TableListener.readingEnded`), the connection stays open however long the clean-up takes: a table can have written many files for its large objects. These are deleted, not copied into the archive that is given up (`TableRecordRetainer.discard`). It uses `Connection.abort`, because with some drivers `close` waits for the running query; a driver without `abort` gets `close`. The run ends as cancelled, and the user has to connect again; the metadata page lists the entered values. The files are deleted in both cases, and the database is only read, so nothing in it can be left half-done.
 
 ### D13 Failure reasons
 Driver messages can repeat connection properties, so neither the API nor the log contains them, as with the preview. The run classifies the failure:

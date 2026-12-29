@@ -84,6 +84,8 @@ abstract class ArchiveRunTestBase {
     volatile boolean closingFails;
     /** The query ends only when its connection is closed, as with a database that is busy. */
     volatile boolean queryHangs;
+    /** After a cancel, deleting the files takes longer than the run may keep a query running. */
+    volatile boolean cleanUpIsSlow;
     /** The tables with a large-object column, see {@link PreviewFixtures#createStructure}. */
     volatile String[] photoTables = {};
     /** Whether the first record of each of these tables has a large object. */
@@ -132,7 +134,15 @@ abstract class ArchiveRunTestBase {
                 if (queryHangs) {
                     awaitClosed(connection);
                 }
-                awaitRelease(run);
+                try {
+                    awaitRelease(run);
+                } catch (IOException cancelled) {
+                    run.readingEnded();
+                    if (cleanUpIsSlow) {
+                        sleep(ArchiveRuns.CANCEL_TIMEOUT.plusSeconds(1));
+                    }
+                    throw cancelled;
+                }
                 if (closingFails) {
                     archive.getMetaData().setDataOwner(null);
                 }
@@ -218,6 +228,14 @@ abstract class ArchiveRunTestBase {
                     throw new IOException("cancelled");
                 }
             }
+        } catch (InterruptedException e) {
+            throw new IOException(e);
+        }
+    }
+
+    private static void sleep(Duration duration) throws IOException {
+        try {
+            Thread.sleep(duration);
         } catch (InterruptedException e) {
             throw new IOException(e);
         }

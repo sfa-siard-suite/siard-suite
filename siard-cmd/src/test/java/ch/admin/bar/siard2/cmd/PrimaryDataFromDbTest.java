@@ -6,6 +6,7 @@ import ch.admin.bar.siard2.api.MetaData;
 import ch.admin.bar.siard2.api.Schema;
 import ch.admin.bar.siard2.api.Table;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
+import ch.enterag.utils.background.Progress;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,8 +32,11 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.ZipFile;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -94,12 +98,17 @@ class PrimaryDataFromDbTest {
             public void tablesFinished() {
                 started.add("finished");
             }
+
+            @Override
+            public void readingEnded() {
+                started.add("reading ended");
+            }
         });
 
         download.download(null);
 
         archive.close();
-        assertThat(started).containsExactly("1/3 first", "2/3 second", "3/3 third", "finished");
+        assertThat(started).containsExactly("1/3 first", "2/3 second", "3/3 third", "finished", "reading ended");
     }
 
     @Test
@@ -157,6 +166,53 @@ class PrimaryDataFromDbTest {
 
         verify(statement).close();
         assertNothingLeft();
+    }
+
+    @Test
+    void cancelDropsTheLargeObjectsOfTheTable() throws Exception {
+        Table table = createTable("a", "photos");
+        Blob complete = blob(new ByteArrayInputStream(new byte[LARGE]));
+        when(resultSet.getBlob(1)).thenReturn(complete);
+        AtomicBoolean cancelled = new AtomicBoolean();
+        Progress progress = mock(Progress.class);
+        when(progress.cancelRequested()).thenAnswer(call -> cancelled.get());
+        // the second record is read after the cancel and not stored any more
+        when(resultSet.next()).thenReturn(true).thenAnswer(call -> {
+            cancelled.set(true);
+            return true;
+        });
+        AtomicInteger foldersAtTheEndOfReading = new AtomicInteger();
+        PrimaryDataFromDb download = download();
+        download.setTableListener(new TableListener() {
+            @Override
+            public void tableStarted(Table started, int position, int tables) {
+            }
+
+            @Override
+            public void readingEnded() {
+                try {
+                    // the query is closed, the large object is not yet deleted
+                    verify(resultSet).close();
+                    verify(statement).close();
+                    foldersAtTheEndOfReading.set(temporaryFolders().size() - temporaryBefore.size());
+                } catch (IOException | SQLException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        });
+
+        assertThatThrownBy(() -> download.download(progress)).isInstanceOf(IOException.class)
+                .hasMessageContaining("cancelled");
+
+        assertThat(foldersAtTheEndOfReading).hasValue(1);
+        String lob = "content/" + table.getParentSchema().getMetaSchema().getFolder() + "/"
+                + table.getMetaTable().getFolder() + "/lob0/record0.bin";
+        archive.close();
+        try (ZipFile written = new ZipFile(file.toFile())) {
+            assertThat(written.getEntry(lob)).isNull();
+        }
+        Files.delete(file);
+        assertThat(temporaryFolders()).isEqualTo(temporaryBefore);
     }
 
     @Test

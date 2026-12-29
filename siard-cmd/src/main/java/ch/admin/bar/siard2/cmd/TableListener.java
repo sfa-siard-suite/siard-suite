@@ -18,4 +18,11 @@ public interface TableListener {
     /** Called when all tables are read. */
     default void tablesFinished() {
     }
+
+    /**
+     * Called by {@link PrimaryDataFromDb} when it no longer reads from the database: after the last record, a cancel
+     * or a failure. Only files are written or deleted from then on, which can still take a while.
+     */
+    default void readingEnded() {
+    }
 }

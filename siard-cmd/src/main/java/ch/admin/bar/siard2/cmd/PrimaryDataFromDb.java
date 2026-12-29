@@ -105,11 +105,14 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         for (int iSchema = 0; (iSchema < _archive.getSchemas().size()) && (!cancelRequested()); iSchema++) {
             getSchema(_archive.getSchemas().get(iSchema));
         }
-        if (cancelRequested())
-            throw new IOException("\r\nDownload of primary data cancelled!");
+        if (cancelRequested()) {
+            tableListener.readingEnded();
+            throw cancelled();
+        }
         tableListener.tablesFinished();
         out.println("\r\nDownload terminated successfully.");
         _conn.rollback();
+        tableListener.readingEnded();
 
         LOG.info("Primary data download finished");
     }
@@ -250,18 +253,28 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                                                    .getName());
         out.println("  Table: " + qiTable.format());
         TableRecordRetainer rr = table.createTableRecords();
-        // closed also when the table fails, so that the archive file and the temporary files can be deleted
-        try (Closeable writer = rr::close) {
+        try {
             ResultSet rs = openTable(table, null);
             Statement stmt = rs.getStatement();
             try (stmt; rs) {
                 getTableRecords(table, rs, rr);
             }
+        } catch (IOException | SQLException | RuntimeException | Error e) {
+            tableListener.readingEnded();
+            // so that the archive file and the temporary files can be deleted
+            try (Closeable writer = rr::discard) {
+                throw e;
+            }
         }
+        rr.close();
 
         LOG.debug("All data of table '{}.{}' successfully downloaded",
                   qiTable.getSchema(),
                   qiTable.getName());
+    }
+
+    private static IOException cancelled() {
+        return new IOException("\r\nDownload of primary data cancelled!");
     }
 
     /** Copies the records of the result set to the table's writer. */
@@ -279,6 +292,9 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
             mimeTypeHandler.clearIndividualMimeTypes();
             lBytesStart = logTableRecordProgress(lRecord++, sw, rr, lBytesStart);
             incDownloaded();
+        }
+        if (cancelRequested()) {
+            throw cancelled();
         }
 
         mimeTypeHandler.applyColumnMimeType(table);

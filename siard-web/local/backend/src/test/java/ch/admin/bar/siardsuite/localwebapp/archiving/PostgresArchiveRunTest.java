@@ -39,6 +39,7 @@ import java.util.stream.Stream;
 
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.RUNS;
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.awaitEnd;
+import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.get;
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.request;
 import static ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunFixtures.start;
 import static io.restassured.RestAssured.given;
@@ -183,6 +184,33 @@ class PostgresArchiveRunTest {
             }
         } finally {
             execute("DROP TABLE public.photos");
+        }
+    }
+
+    @Test
+    void cancelWhileRecordsAreRead() throws Exception {
+        // each text is a file of its own until the table is complete
+        execute("CREATE TABLE public.a_big_table AS SELECT g AS id, md5(g::text) AS text"
+                + " FROM generate_series(1, 3000000) g");
+        try {
+            String previewId = readyPreview();
+            String run = start(request(previewId, "full", dir.resolve("a.siard")));
+            Instant end = Instant.now().plus(WAIT);
+            while (!"records".equals(get(run).path("state.phase")) || get(run).<Integer>path("state.percent") < 2) {
+                assertTrue(Instant.now().isBefore(end), "no records are read");
+                Thread.sleep(50);
+            }
+
+            Sessions.authenticated().delete(RUNS + "/" + run).then().statusCode(204);
+
+            assertEquals("cancelled", awaitEnd(run, WAIT).path("state.state"));
+            assertEquals(List.of(), names());
+            assertTrue(previews.find(previewId).isPresent(), "the preview was closed");
+            // spec "Try again after a cancel"
+            assertEquals("done", awaitEnd(start(request(previewId, "metadata", dir.resolve("b.siard"))), WAIT)
+                    .path("state.state"));
+        } finally {
+            execute("DROP TABLE public.a_big_table");
         }
     }
 

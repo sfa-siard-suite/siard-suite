@@ -260,6 +260,11 @@ Each `/api/events` stream SHALL send, after `connected`, an event of type `archi
 - **THEN** the answer is 204 and its state becomes `cancelled`
 - **AND** the preview's archive is still readable and its connection open
 
+#### Scenario: Slow clean-up after a cancel
+- **GIVEN** a cancelled full run that no longer reads from the database
+- **WHEN** deleting what it wrote takes longer than 10 seconds
+- **THEN** its state becomes `cancelled` and the connection is still open
+
 #### Scenario: Cancel during a long query
 - **GIVEN** a full run whose current query takes 60 seconds
 - **WHEN** it is cancelled

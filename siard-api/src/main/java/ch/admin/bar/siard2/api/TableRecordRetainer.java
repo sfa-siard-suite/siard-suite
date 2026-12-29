@@ -41,6 +41,14 @@ public interface TableRecordRetainer {
     void close() throws IOException;
 
     /**
+     * Closes the retainer of a table that is given up, for example after a cancel: as {@link #close}, but the large
+     * objects are deleted instead of copied into the archive, which can take long. The archive is then incomplete.
+     *
+     * @throws IOException if an I/O error occurred.
+     */
+    void discard() throws IOException;
+
+    /**
      * get number of records already retained.
      *
      * @return index of next record.

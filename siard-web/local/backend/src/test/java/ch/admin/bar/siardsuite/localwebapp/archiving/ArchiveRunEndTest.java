@@ -63,6 +63,22 @@ class ArchiveRunEndTest extends ArchiveRunTestBase {
         assertFalse(closed.get(0).get());
     }
 
+    // takes longer than the 10 seconds after which the agent closes the connection of a running query
+    @Test
+    void slowCleanUpAfterACancelKeepsTheConnection() throws Exception {
+        cleanUpIsSlow = true;
+        String preview = readyPreview();
+        String run = startRun(request(preview, "full", folder.resolve("a.siard")));
+        awaitPercent(run, 40);
+
+        cancel(run);
+        awaitState(run, "cancelled");
+
+        assertEquals(List.of(), names(folder));
+        assertReady(preview);
+        assertFalse(closed.get(0).get());
+    }
+
     // takes the 10 seconds after which the agent closes the connection
     @Test
     void cancelDuringALongQuery() throws Exception {

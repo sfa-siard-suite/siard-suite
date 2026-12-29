@@ -166,6 +166,12 @@ public final class ArchiveRun implements Progress, TableListener {
         connectionClosed = true;
     }
 
+    /** A cancel closes the connection to end a query; writing and deleting files does not need that. */
+    @Override
+    public synchronized void readingEnded() {
+        connection = null;
+    }
+
     /**
      * To be called when the run no longer uses the connection: from then on, a cancel cannot close it.
      *
