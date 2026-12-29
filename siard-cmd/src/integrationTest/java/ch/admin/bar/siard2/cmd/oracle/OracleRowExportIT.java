@@ -49,7 +49,10 @@ class OracleRowExportIT {
         try (Connection connection = DriverManager.getConnection(database.getJdbcUrl(), "IT_USER", "password");
              Statement statement = connection.createStatement()) {
             statement.execute("CREATE TABLE ROW_COUNT_TEST (FLAG CHAR(1))");
-            statement.execute("INSERT INTO ROW_COUNT_TEST SELECT 'X' FROM DUAL CONNECT BY LEVEL <= 3");
+            // plain inserts: they work whether DriverManager picks the native driver or the wrapper
+            for (int i = 0; i < 3; i++) {
+                statement.execute("INSERT INTO ROW_COUNT_TEST VALUES ('X')");
+            }
         }
     }
 

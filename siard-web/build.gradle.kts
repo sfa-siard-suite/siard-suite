@@ -46,7 +46,7 @@ subprojects {
         "org.postgresql", "com.mysql", "com.microsoft.sqlserver", "org.mariadb.jdbc", "com.ibm.db2",
         "com.mysitex.sx.lib", "com.healthmarketscience.jackcess"
     )
-    // the DB2 and Oracle drivers are local jar files in jdbc-db2/lib and jdbc-oracle/lib, not modules
+    // the DB2 driver is a local jar file in jdbc-db2/lib, not a module; ojdbc catches a local Oracle driver jar
     val forbiddenJarNames = Regex("^(ojdbc|db2jcc).*\\.jar$")
     extra["webForbiddenDependencies"] = { runtimeClasspath: Configuration, moreForbiddenProjects: List<String> ->
         val projects = forbiddenProjects + moreForbiddenProjects
