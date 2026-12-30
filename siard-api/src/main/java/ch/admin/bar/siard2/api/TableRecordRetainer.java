@@ -9,6 +9,7 @@ Created    : 31.08.2017, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 import java.io.IOException;
+import java.util.function.BooleanSupplier;
 
 
 /**
@@ -39,6 +40,15 @@ public interface TableRecordRetainer {
      * @throws IOException if an I/O error occurred.
      */
     void close() throws IOException;
+
+    /**
+     * As {@link #close()}, but copying the large objects into the archive, which can take long, can be cancelled. The
+     * archive is then incomplete.
+     *
+     * @param cancelRequested asked again and again while the large objects are copied
+     * @throws IOException if an I/O error occurred or the copying was cancelled.
+     */
+    void close(BooleanSupplier cancelRequested) throws IOException;
 
     /**
      * Closes the retainer of a table that is given up, for example after a cancel: as {@link #close}, but the large

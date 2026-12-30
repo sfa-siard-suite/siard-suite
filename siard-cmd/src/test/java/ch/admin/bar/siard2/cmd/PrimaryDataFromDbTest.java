@@ -42,6 +42,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -213,6 +214,44 @@ class PrimaryDataFromDbTest {
         }
         Files.delete(file);
         assertThat(temporaryFolders()).isEqualTo(temporaryBefore);
+    }
+
+    @Test
+    void cancelStopsCopyingTheLargeObjects() throws Exception {
+        createTable("a", "photos");
+        Blob complete = blob(new ByteArrayInputStream(new byte[LARGE]));
+        when(resultSet.next()).thenReturn(true, false);
+        when(resultSet.getBlob(1)).thenReturn(complete);
+        AtomicBoolean cancelled = new AtomicBoolean();
+        Progress progress = mock(Progress.class);
+        when(progress.cancelRequested()).thenAnswer(call -> cancelled.get());
+        // all records are read; only copying the large object into the archive is left
+        doAnswer(call -> {
+            cancelled.set(true);
+            return null;
+        }).when(resultSet).close();
+        AtomicInteger foldersAtTheEndOfReading = new AtomicInteger();
+        PrimaryDataFromDb download = download();
+        download.setTableListener(new TableListener() {
+            @Override
+            public void tableStarted(Table started, int position, int tables) {
+            }
+
+            @Override
+            public void readingEnded() {
+                try {
+                    foldersAtTheEndOfReading.set(temporaryFolders().size() - temporaryBefore.size());
+                } catch (IOException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        });
+
+        assertThatThrownBy(() -> download.download(progress)).isInstanceOf(IOException.class)
+                .hasMessageContaining("cancelled");
+
+        assertThat(foldersAtTheEndOfReading).as("folders when the copying stopped").hasValue(1);
+        assertNothingLeft();
     }
 
     @Test

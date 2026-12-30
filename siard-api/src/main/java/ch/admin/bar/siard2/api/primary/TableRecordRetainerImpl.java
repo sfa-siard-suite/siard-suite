@@ -26,6 +26,7 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.io.*;
 import java.net.URI;
+import java.util.function.BooleanSupplier;
 
 
 /**
@@ -245,9 +246,10 @@ public class TableRecordRetainerImpl
      * @param fileTempLobFolder source folder containing LOB files to be
      *                          copied. Is deleted after copy.
      * @param sInternalFolder   existing internal target folder.
-     * @throws IOException if an I/O error occurred.
+     * @param cancelRequested   asked before each buffer is written.
+     * @throws IOException if an I/O error occurred or the copying was cancelled.
      */
-    private void copyLobFiles(File fileTempLobFolder, String sInternalFolder)
+    private void copyLobFiles(File fileTempLobFolder, String sInternalFolder, BooleanSupplier cancelRequested)
             throws IOException {
         byte[] buffer = new byte[iBUFFER_SIZE];
         if (fileTempLobFolder.exists()) {
@@ -257,7 +259,7 @@ public class TableRecordRetainerImpl
                     File file = afile[i];
                     if (file.isDirectory()) {
                         String sInternalSubFolder = sInternalFolder + file.getName() + "/";
-                        copyLobFiles(file, sInternalSubFolder);
+                        copyLobFiles(file, sInternalSubFolder, cancelRequested);
                     } else {
                         /* make sure that internal folder exists */
                         if (!getArchiveImpl().existsFolderEntry(sInternalFolder))
@@ -266,8 +268,11 @@ public class TableRecordRetainerImpl
                         String sInternalFile = sInternalFolder + file.getName();
                         try (OutputStream osLob = getArchiveImpl().createFileEntry(sInternalFile);
                              InputStream isLob = new FileInputStream(file)) {
-                            for (int iRead = isLob.read(buffer); iRead != -1; iRead = isLob.read(buffer))
+                            for (int iRead = isLob.read(buffer); iRead != -1; iRead = isLob.read(buffer)) {
+                                if (cancelRequested.getAsBoolean())
+                                    throw new IOException("Copying of large objects cancelled!");
                                 osLob.write(buffer, 0, iRead);
+                            }
                         }
                         file.delete();
                     }
@@ -299,7 +304,16 @@ public class TableRecordRetainerImpl
     @Override
     public void close()
             throws IOException {
-        close(true);
+        close(() -> false);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void close(BooleanSupplier cancelRequested)
+            throws IOException {
+        close(true, cancelRequested);
     }
 
     /**
@@ -308,10 +322,10 @@ public class TableRecordRetainerImpl
     @Override
     public void discard()
             throws IOException {
-        close(false);
+        close(false, () -> false);
     }
 
-    private void close(boolean copyLobs)
+    private void close(boolean copyLobs, BooleanSupplier cancelRequested)
             throws IOException {
         try {
             if (_xsw != null) {
@@ -330,7 +344,7 @@ public class TableRecordRetainerImpl
                 }
                 // copy all LOB files
                 if (copyLobs) {
-                    copyLobFiles(FU.fromUri(getTemporaryLobFolder()), ti.getTableFolder());
+                    copyLobFiles(FU.fromUri(getTemporaryLobFolder()), ti.getTableFolder(), cancelRequested);
                 }
             } else
                 throw new IOException("Table records have not been created!");

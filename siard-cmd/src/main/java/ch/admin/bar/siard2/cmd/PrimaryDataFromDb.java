@@ -266,11 +266,20 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                 throw e;
             }
         }
-        rr.close();
+        rr.close(this::cancelRequestedWhileCopying);
 
         LOG.debug("All data of table '{}.{}' successfully downloaded",
                   qiTable.getSchema(),
                   qiTable.getName());
+    }
+
+    /** After a cancel, no further table is read: the connection is not needed for the clean-up. */
+    private boolean cancelRequestedWhileCopying() {
+        if (!cancelRequested()) {
+            return false;
+        }
+        tableListener.readingEnded();
+        return true;
     }
 
     private static IOException cancelled() {
