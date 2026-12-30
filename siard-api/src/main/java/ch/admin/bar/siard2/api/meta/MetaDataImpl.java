@@ -198,7 +198,7 @@ public class MetaDataImpl
                                            .size(); iUser++) {
                 UserType ut = uts.getUser()
                                  .get(iUser);
-                MetaUser mu = MetaUserImpl.newInstance(this, ut);
+                MetaUser mu = new MetaUserImpl(this, ut);
                 _mapMetaUsers.put(XU.fromXml(ut.getName()), mu);
             }
         }
@@ -668,7 +668,7 @@ public class MetaDataImpl
                 ut.setName(XU.toXml(sName));
                 uts.getUser()
                    .add(ut);
-                mu = MetaUserImpl.newInstance(this, ut);
+                mu = new MetaUserImpl(this, ut);
                 _mapMetaUsers.put(sName, mu);
                 getArchiveImpl().isMetaDataDifferent(null, mu);
                 if (_saTemplate != null) {

@@ -32,7 +32,7 @@ public class MetaUserImplTest {
         // the real change tracking, so that tests can check its result
         when(archive.isMetaDataDifferent(any(), any())).thenCallRealMethod();
         when(archive.isMetaDataUnchanged()).thenCallRealMethod();
-        metaUser = (MetaUserImpl) MetaUserImpl.newInstance(metaData, userType);
+        metaUser = new MetaUserImpl(metaData, userType);
     }
 
     // --- reading ---

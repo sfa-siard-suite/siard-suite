@@ -9,10 +9,7 @@ Created    : 24.06.2016, Hartwig Thomas, Enter AG, Rüti ZH
 package ch.admin.bar.siard2.api;
 
 
-/**
- * MetaUser interface provides access to user meta data.
- *
- */
+// understands how a database user is stored in the archive's metadata.xml
 public interface MetaUser
         extends MetaSearch {
     /**
