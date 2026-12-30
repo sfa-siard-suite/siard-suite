@@ -65,7 +65,8 @@ public final class PreviewProblem {
                 || sql.getErrorCode() == DB2_SECURITY_FAILURE);
     }
 
-    private static boolean anyCause(Throwable failure, Predicate<Throwable> matching) {
+    /** Whether the failure or one of its causes matches. */
+    public static boolean anyCause(Throwable failure, Predicate<Throwable> matching) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
             if (matching.test(cause)) {
                 return true;

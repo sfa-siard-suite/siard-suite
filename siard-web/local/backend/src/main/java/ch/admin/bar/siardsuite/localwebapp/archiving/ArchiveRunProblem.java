@@ -1,5 +1,7 @@
 package ch.admin.bar.siardsuite.localwebapp.archiving;
 
+import ch.admin.bar.siardsuite.localwebapp.preview.PreviewProblem;
+
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.Set;
@@ -38,7 +40,7 @@ final class ArchiveRunProblem {
         if (anySqlCause(failure, ArchiveRunProblem::accessDenied)) {
             return ACCESS_DENIED;
         }
-        if (!anyCause(failure, IOException.class::isInstance) || anySqlCause(failure, sql -> true)) {
+        if (!PreviewProblem.anyCause(failure, IOException.class::isInstance) || anySqlCause(failure, sql -> true)) {
             return OTHER;
         }
         return files.isDiskNearlyFull() ? DISK_FULL : files.notWritable(failure).orElse(OTHER);
@@ -54,15 +56,6 @@ final class ArchiveRunProblem {
     }
 
     private static boolean anySqlCause(Throwable failure, Predicate<SQLException> matching) {
-        return anyCause(failure, cause -> cause instanceof SQLException sql && matching.test(sql));
-    }
-
-    private static boolean anyCause(Throwable failure, Predicate<Throwable> matching) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
-            if (matching.test(cause)) {
-                return true;
-            }
-        }
-        return false;
+        return PreviewProblem.anyCause(failure, cause -> cause instanceof SQLException sql && matching.test(sql));
     }
 }

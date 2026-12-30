@@ -2,6 +2,7 @@ package ch.admin.bar.siardsuite.localwebapp.archiving;
 
 import ch.admin.bar.siard2.api.Archive;
 import ch.admin.bar.siard2.api.primary.ArchiveImpl;
+import ch.admin.bar.siardsuite.localwebapp.preview.PreviewProblem;
 import ch.admin.bar.siardsuite.webcore.archive.PartFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -176,13 +177,8 @@ class ArchiveFiles {
 
     /** Whether the failure mentions the path or something in it. */
     private static boolean mentionsPath(Throwable failure, Path path) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
-            if (cause instanceof FileSystemException file
-                    && (isIn(file.getFile(), path) || isIn(file.getOtherFile(), path))) {
-                return true;
-            }
-        }
-        return false;
+        return PreviewProblem.anyCause(failure, cause -> cause instanceof FileSystemException file
+                && (isIn(file.getFile(), path) || isIn(file.getOtherFile(), path)));
     }
 
     private static boolean isIn(String file, Path path) {
