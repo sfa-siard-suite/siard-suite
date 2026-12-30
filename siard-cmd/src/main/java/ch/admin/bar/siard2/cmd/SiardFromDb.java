@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.URI;
+import java.nio.file.Files;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -133,9 +134,15 @@ public class SiardFromDb {
                 archive.close();
             } catch (Throwable t) {
                 try {
-                    archive.close();
+                    archive.discard();
                 } catch (Throwable closeFailure) {
                     t.addSuppressed(closeFailure);
+                }
+                // it was created above and is incomplete
+                try {
+                    Files.deleteIfExists(fileArchive.toPath());
+                } catch (IOException deleteFailure) {
+                    t.addSuppressed(deleteFailure);
                 }
                 throw t;
             }

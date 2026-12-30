@@ -196,6 +196,15 @@ public interface Archive {
     void close() throws IOException;
 
     /**
+     * Closes the file of an archive that is given up, for example after a cancel: as {@link #close}, but nothing more
+     * is written and no message digest is computed, which can take long. The file is then no complete archive and
+     * should be deleted. Does nothing if the archive is not open.
+     *
+     * @throws IOException if an I/O error occurred.
+     */
+    void discard() throws IOException;
+
+    /**
      * gets meta data for modification.
      *
      * @return MetaData instance, or null, if the Archive is not yet created.

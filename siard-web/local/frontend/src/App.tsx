@@ -12,14 +12,19 @@ import {
   Route,
   useMatch,
 } from "react-router";
-import { useAgentEvents } from "./api/events";
+import { CurrentArchiveRunContext, useAgentEvents } from "./api/events";
 import { theme } from "@siard-web/shared";
 import AppMenu from "./AppMenu";
+import ArchiveRunIndicator, {
+  ArchiveRunAnnouncement,
+} from "./ArchiveRunIndicator";
 import LanguageMenu from "./LanguageMenu";
+import { useAskBeforeUnload } from "./useAskBeforeUnload";
 import AboutView from "./views/AboutView";
 import ArchiveMetadataView from "./views/ArchiveMetadataView";
 import ArchiveInspectView from "./views/ArchiveInspectView";
-import ArchiveView from "./views/ArchiveView";
+import ArchiveRunView from "./views/ArchiveRunView";
+import SelectConnectionView from "./views/SelectConnectionView";
 import ConnectionDetailsView from "./views/ConnectionDetailsView";
 import DatabasePreviewView from "./views/DatabasePreviewView";
 import LaunchFailedView from "./views/LaunchFailedView";
@@ -48,6 +53,8 @@ function Layout({ navigation }: { navigation: boolean }) {
           </Typography>
           {navigation && (
             <>
+              <ArchiveRunAnnouncement />
+              <ArchiveRunIndicator />
               <LanguageMenu />
               <AppMenu />
             </>
@@ -73,8 +80,14 @@ function Layout({ navigation }: { navigation: boolean }) {
 
 // application pages: this window counts as connected while one of them is shown
 function ConnectedLayout() {
-  useAgentEvents();
-  return <Layout navigation />;
+  const run = useAgentEvents();
+  // no window knows whether it is the last one, whose closing cancels the run (add-archive-run design D11)
+  useAskBeforeUnload(run?.state.state === "running");
+  return (
+    <CurrentArchiveRunContext value={run}>
+      <Layout navigation />
+    </CurrentArchiveRunContext>
+  );
 }
 
 function Root() {
@@ -97,10 +110,11 @@ export const routes = createRoutesFromElements(
       <Route path="export" element={<OpenView purpose="export" />} />
       <Route path="archives/:archiveId/*" element={<ArchiveInspectView />} />
       <Route path="archive" element={<ArchiveWizardLayout />}>
-        <Route index element={<ArchiveView />} />
+        <Route index element={<SelectConnectionView />} />
         <Route path="connection" element={<ConnectionDetailsView />} />
         <Route path="preview/:previewId/*" element={<DatabasePreviewView />} />
         <Route path="metadata/:previewId" element={<ArchiveMetadataView />} />
+        <Route path="run/:runId" element={<ArchiveRunView />} />
       </Route>
     </Route>
     {/* no session here, so no event stream and no navigation into the app */}

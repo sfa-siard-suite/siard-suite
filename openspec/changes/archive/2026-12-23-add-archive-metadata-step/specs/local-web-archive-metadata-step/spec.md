@@ -116,7 +116,7 @@ The group "Archiving options" SHALL always show a line right below its title, in
 - **GIVEN** the metadata page with the checkbox unchecked
 - **WHEN** the user checks "Store large objects in a separate folder"
 - **THEN** the checkbox is checked, no file chooser opens and no request is sent
-- **AND** the page shows "The folder will be created next to the archive file." with "Choose another folder", and the hint "If you move the archive, move this folder with it."
+- **AND** the page shows "The folder will be created next to the archive file." with "Choose another folder", and the hint "If you move the archive, move this folder with it. Do not rename the folder."
 
 #### Scenario: Chosen folder is shown with its path
 - **GIVEN** the checked checkbox and an existing folder `/data/Large Objects`

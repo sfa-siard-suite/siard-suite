@@ -64,6 +64,11 @@ public class MetaDataFromDb extends MetaDataBase {
         return new MetaDataFromDb(dmd, md);
     }
 
+    /** Sets the listener that is told each table before its structure is read. Defaults to none. */
+    public void setTableListener(TableListener tableListener) {
+        this.tableListener = tableListener;
+    }
+
     public MetaColumn getMaxLobColumn() {
         return _mcMaxLob;
     }
@@ -72,6 +77,7 @@ public class MetaDataFromDb extends MetaDataBase {
     private Progress _progress = null;
     private boolean _bViewsAsTables = false;
     private int _iTablesAnalyzed = -1;
+    private TableListener tableListener = (table, position, tables) -> { };
     private int _iTables = -1;
     private int _iTablesPercent = -1;
 
@@ -1203,6 +1209,7 @@ public class MetaDataFromDb extends MetaDataBase {
 
             LOG.debug("Load metadata for table '{}.{}'", sTableSchema, sTableName);
 
+            tableListener.tableStarted(table, _iTablesAnalyzed + 1, _iTables);
             getColumns(mt);
             getPrimaryKey(mt);
             getForeignKeys(mt);
@@ -1211,6 +1218,7 @@ public class MetaDataFromDb extends MetaDataBase {
             incTablesAnalyzed();
         }
         rs.close();
+        tableListener.tablesFinished();
     }
 
     /**

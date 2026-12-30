@@ -12,6 +12,7 @@ import { expect, test, vi } from "vitest";
 import {
   WizardActionsContext,
   usePrimaryAction,
+  useStepExit,
   type PrimaryAction,
 } from "./WizardActionsContext";
 
@@ -59,6 +60,7 @@ function renderWizard(path: string) {
           <Route path="connection" element={<DetailsStep />} />
           <Route path="preview/:previewId" element={<h1>Preview</h1>} />
           <Route path="metadata/:previewId" element={<TwoActionsStep />} />
+          <Route path="run/:runId" element={<h1>Run</h1>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -70,17 +72,19 @@ test.each([
   ["/archive/connection?dbms=postgresql", 1],
   ["/archive/preview/p1", 2],
   ["/archive/metadata/p1", 3],
+  ["/archive/run/r1", 4],
 ] as const)("marks the active and completed steps on %s", (path, active) => {
   renderWizard(path);
   const stepper = screen.getByTestId("archive-stepper");
   const titles = within(stepper).getAllByText(
-    /^(Select connection|Connection details|Preview|Metadata)$/,
+    /^(Select connection|Connection details|Preview|Metadata|Archiving)$/,
   );
   expect(titles.map((title) => title.textContent)).toEqual([
     en.archiveWizard.selectConnection,
     en.archiveWizard.connectionDetails,
     en.archiveWizard.preview,
     en.archiveWizard.metadata,
+    en.archiveWizard.run,
   ]);
   expect(titles[active].closest("[aria-current=step]")).not.toBeNull();
   titles.forEach((title, index) =>
@@ -155,6 +159,9 @@ test.each([
   expect(
     within(stepper).getByText(messages.archiveWizard.metadata),
   ).toBeInTheDocument();
+  expect(
+    within(stepper).getByText(messages.archiveWizard.run),
+  ).toBeInTheDocument();
   expect(stepper).not.toHaveTextContent("archiveWizard.");
 });
 
@@ -177,6 +184,7 @@ test("missing session still shows the indicator, missing-session message and usa
   expect(
     within(stepper).getByText(en.archiveWizard.metadata),
   ).toBeInTheDocument();
+  expect(within(stepper).getByText(en.archiveWizard.run)).toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: en.connections.connect }),
   ).not.toBeInTheDocument();
@@ -252,6 +260,63 @@ test.each([
     name: "Main",
   });
   expect(button.disabled).toBe(disabled);
+});
+
+const onOwnCancel = vi.fn();
+
+function OwnExitStep({
+  cancel,
+  cancelDisabled,
+}: {
+  cancel: boolean;
+  cancelDisabled: boolean;
+}) {
+  useStepExit({
+    onBack: null,
+    onCancel: cancel ? onOwnCancel : null,
+    staysOnCancel: true,
+    cancelDisabled,
+  });
+  return <h1>Own exit</h1>;
+}
+
+test.each([
+  ["with its own Cancel", true, false, [en.button.cancel]],
+  ["with a disabled Cancel", true, true, [en.button.cancel]],
+  ["without Cancel", false, false, []],
+])("a step without Back, %s", (_name, cancel, cancelDisabled, buttons) => {
+  onOwnCancel.mockClear();
+  render(
+    <MemoryRouter initialEntries={["/archive"]}>
+      <Routes>
+        <Route path="archive" element={<ArchiveWizardLayout />}>
+          <Route
+            index
+            element={
+              <OwnExitStep cancel={cancel} cancelDisabled={cancelDisabled} />
+            }
+          />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+  const shown = within(
+    screen.getByTestId("wizard-actions"),
+  ).queryAllByRole<HTMLButtonElement>("button");
+  expect(shown.map((button) => button.textContent)).toEqual(buttons);
+  if (!cancel) {
+    return;
+  }
+  expect(shown[0].disabled).toBe(cancelDisabled);
+  if (!cancelDisabled) {
+    fireEvent.click(shown[0]);
+    fireEvent.click(
+      screen.getByRole("button", { name: en.archiveWizard.cancelConfirm }),
+    );
+    expect(onOwnCancel).toHaveBeenCalledOnce();
+    // the page stays
+    expect(screen.getByText("Own exit")).toBeInTheDocument();
+  }
 });
 
 const onClick = vi.fn();

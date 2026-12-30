@@ -16,12 +16,14 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  */
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
 @JsonSubTypes({
-        @JsonSubTypes.Type(value = ConnectedEvent.class, name = ConnectedEvent.TYPE)
+        @JsonSubTypes.Type(value = ConnectedEvent.class, name = ConnectedEvent.TYPE),
+        @JsonSubTypes.Type(value = ArchiveRunEvent.class, name = ArchiveRunEvent.TYPE)
 })
-@Schema(oneOf = {ConnectedEvent.class},
+@Schema(oneOf = {ConnectedEvent.class, ArchiveRunEvent.class},
         discriminatorProperty = "type",
         discriminatorMapping = {
-                @DiscriminatorMapping(value = ConnectedEvent.TYPE, schema = ConnectedEvent.class)
+                @DiscriminatorMapping(value = ConnectedEvent.TYPE, schema = ConnectedEvent.class),
+                @DiscriminatorMapping(value = ArchiveRunEvent.TYPE, schema = ArchiveRunEvent.class)
         })
-public sealed interface AgentEvent permits ConnectedEvent {
+public sealed interface AgentEvent permits ConnectedEvent, ArchiveRunEvent {
 }

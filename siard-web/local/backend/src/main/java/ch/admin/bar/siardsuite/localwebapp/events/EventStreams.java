@@ -1,9 +1,12 @@
 package ch.admin.bar.siardsuite.localwebapp.events;
 
 import ch.admin.bar.siardsuite.localwebapp.agent.Presence;
+import ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRunSummary;
+import ch.admin.bar.siardsuite.localwebapp.archiving.ArchiveRuns;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.vertx.core.Vertx;
+import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,9 +20,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * The open {@code /api/events} streams (design D5): sends {@code connected} first, then a
- * keep-alive comment every 15 s, and reports each stream's close to {@link Presence} once,
- * whether the client disconnected or a write failed.
+ * The open {@code /api/events} streams (design D5): sends {@code connected} and the current archive
+ * run first, then each change of the run and a keep-alive comment every 15 s, and reports each
+ * stream's close to {@link Presence} once, whether the client disconnected or a write failed.
  */
 @ApplicationScoped
 public class EventStreams {
@@ -35,10 +38,20 @@ public class EventStreams {
     @Inject
     Presence presence;
 
+    @Inject
+    ArchiveRuns archiveRuns;
+
     private final Set<SseEventSink> open = ConcurrentHashMap.newKeySet();
     private Sse sse;
     private SseBroadcaster broadcaster;
     private Long keepAliveTimer;
+    // changed and sent under this object's lock, so a new stream misses no change and gets none twice
+    private ArchiveRunEvent archiveRun = new ArchiveRunEvent(null);
+
+    @PostConstruct
+    void followArchiveRuns() {
+        archiveRuns.subscribe(this::archiveRunChanged);
+    }
 
     public synchronized void open(SseEventSink sink, Sse sse) {
         if (broadcaster == null) {
@@ -61,11 +74,8 @@ public class EventStreams {
             return;
         }
         try {
-            sink.send(event(new ConnectedEvent())).whenComplete((ignored, error) -> {
-                if (error != null) {
-                    closed(sink);
-                }
-            });
+            send(sink, new ConnectedEvent());
+            send(sink, archiveRun);
         } catch (IllegalStateException alreadyClosed) {
             closed(sink);
         }
@@ -75,6 +85,21 @@ public class EventStreams {
     synchronized void stop() {
         if (keepAliveTimer != null) {
             vertx.cancelTimer(keepAliveTimer);
+        }
+    }
+
+    private void send(SseEventSink sink, AgentEvent event) {
+        sink.send(event(event)).whenComplete((ignored, error) -> {
+            if (error != null) {
+                closed(sink);
+            }
+        });
+    }
+
+    private synchronized void archiveRunChanged(ArchiveRunSummary run) {
+        archiveRun = new ArchiveRunEvent(run);
+        if (broadcaster != null) {
+            broadcaster.broadcast(event(archiveRun));
         }
     }
 

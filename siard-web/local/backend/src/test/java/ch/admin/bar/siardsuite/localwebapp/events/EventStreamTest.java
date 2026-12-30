@@ -4,6 +4,8 @@ import ch.admin.bar.siardsuite.localwebapp.support.EventStreamClient;
 import ch.admin.bar.siardsuite.localwebapp.support.Sessions;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -15,10 +17,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Spec requirement "Event stream".
+ * Spec requirement "Event stream", and scenario "No run" of "Run state for every window". The profile gives the class
+ * an agent of its own, in which no other test has started a run.
  */
 @QuarkusTest
+@TestProfile(EventStreamTest.OwnAgent.class)
 class EventStreamTest {
+
+    public static class OwnAgent implements QuarkusTestProfile {
+    }
 
     @Test
     void streamOpensWithConnectedEvent() throws Exception {
@@ -29,6 +36,16 @@ class EventStreamTest {
             assertTrue(data.isPresent(), "no event within 2 seconds");
             String json = data.get().substring("data:".length()).trim();
             assertEquals(ConnectedEvent.TYPE, new ObjectMapper().readTree(json).get("type").asText());
+        }
+    }
+
+    @Test
+    void secondEventIsTheArchiveRun() throws Exception {
+        try (EventStreamClient stream = openAuthorized()) {
+            stream.awaitLine(line -> line.startsWith("data:"), Duration.ofSeconds(2)).orElseThrow();
+            String second = stream.awaitLine(line -> line.startsWith("data:"), Duration.ofSeconds(2)).orElseThrow();
+            assertEquals(new ObjectMapper().readTree("{\"type\":\"archiveRun\",\"run\":null}"),
+                    new ObjectMapper().readTree(second.substring("data:".length())));
         }
     }
 

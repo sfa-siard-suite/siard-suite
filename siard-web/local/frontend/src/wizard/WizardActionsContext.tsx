@@ -1,24 +1,32 @@
-import { createContext, useContext, useEffect, useLayoutEffect } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo } from "react";
 
 /** What every button of a step in the action bar has. */
 type WizardAction = {
   label: string;
   onClick: () => void;
+  /** Not usable for now, without a reason to show, e.g. while a request runs. */
+  disabled?: boolean;
   /** Why the action cannot be used, shown as its tooltip; absent when it can. */
   disabledReason?: string;
 };
 
 export type PrimaryAction = WizardAction & {
-  /** Not usable for a moment, without a reason to show, e.g. while a request runs. */
-  disabled: boolean;
   /** A further action, shown as an outlined button left of this one. */
   secondary?: WizardAction;
+  /** One more, left of the secondary one. */
+  tertiary?: WizardAction;
 };
 
-/** A step's own Back, and what it does before a confirmed Cancel leaves the wizard. */
+/** A step's own Back and Cancel. */
 export type StepExit = {
-  onBack: () => void;
-  onCancel: () => void;
+  /** Null: the step shows no Back. */
+  onBack: (() => void) | null;
+  /** Runs once Cancel is confirmed; null: the step shows no Cancel. */
+  onCancel: (() => void) | null;
+  /** A confirmed Cancel stays on the page instead of leaving the wizard. */
+  staysOnCancel?: boolean;
+  /** Cancel is shown but cannot be used, e.g. because it was confirmed already. */
+  cancelDisabled?: boolean;
 };
 
 export const WizardActionsContext = createContext<{
@@ -34,52 +42,44 @@ function useWizardActions() {
   return context;
 }
 
-export function usePrimaryAction({
-  label,
-  onClick,
-  disabled,
-  disabledReason,
-  secondary,
-}: PrimaryAction) {
-  const { registerPrimaryAction } = useWizardActions();
-  // compared by its parts, so a step may pass a new object on every render
-  const secondaryLabel = secondary?.label;
-  const onSecondaryClick = secondary?.onClick;
-  const secondaryReason = secondary?.disabledReason;
-  useEffect(() => {
-    registerPrimaryAction({
-      label,
-      onClick,
-      disabled,
-      disabledReason,
-      secondary:
-        secondaryLabel !== undefined && onSecondaryClick
-          ? {
-              label: secondaryLabel,
-              onClick: onSecondaryClick,
-              disabledReason: secondaryReason,
-            }
-          : undefined,
-    });
-    return () => registerPrimaryAction(null);
-  }, [
-    registerPrimaryAction,
-    label,
-    onClick,
-    disabled,
-    disabledReason,
-    secondaryLabel,
-    onSecondaryClick,
-    secondaryReason,
-  ]);
+/** The action, unchanged while its parts are, so a step may pass a new object on every render. */
+function useStableAction(action: WizardAction | undefined) {
+  const label = action?.label;
+  const onClick = action?.onClick;
+  const disabled = action?.disabled;
+  const disabledReason = action?.disabledReason;
+  return useMemo(
+    () =>
+      label !== undefined && onClick
+        ? { label, onClick, disabled, disabledReason }
+        : undefined,
+    [label, onClick, disabled, disabledReason],
+  );
 }
 
-/** Replaces the default Back (previous step) and runs `onCancel` before a confirmed Cancel. */
-export function useStepExit({ onBack, onCancel }: StepExit) {
+export function usePrimaryAction(action: PrimaryAction) {
+  const { registerPrimaryAction } = useWizardActions();
+  const primary = useStableAction(action);
+  const secondary = useStableAction(action.secondary);
+  const tertiary = useStableAction(action.tertiary);
+  // with the step, not after it, so a button never stays usable for a moment after a click has disabled it
+  useLayoutEffect(() => {
+    registerPrimaryAction(primary ? { ...primary, secondary, tertiary } : null);
+    return () => registerPrimaryAction(null);
+  }, [registerPrimaryAction, primary, secondary, tertiary]);
+}
+
+/** Replaces the default Back (previous step) and Cancel (leaves the wizard). */
+export function useStepExit({
+  onBack,
+  onCancel,
+  staysOnCancel,
+  cancelDisabled,
+}: StepExit) {
   const { registerExit } = useWizardActions();
   // registered before the step is painted, so an early Back click never takes the default route
   useLayoutEffect(() => {
-    registerExit({ onBack, onCancel });
+    registerExit({ onBack, onCancel, staysOnCancel, cancelDisabled });
     return () => registerExit(null);
-  }, [registerExit, onBack, onCancel]);
+  }, [registerExit, onBack, onCancel, staysOnCancel, cancelDisabled]);
 }

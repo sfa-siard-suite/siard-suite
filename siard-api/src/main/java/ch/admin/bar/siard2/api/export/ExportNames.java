@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /**
  * Turns schema and table names into file and folder names that are valid on Windows, macOS and Linux (design D3).
  */
-final class ExportNames {
+public final class ExportNames {
 
     private static final Pattern FORBIDDEN = Pattern.compile("[<>:\"/\\\\|?*\\x00-\\x1F\\x7F]");
     private static final Pattern RESERVED = Pattern.compile("(?i)CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]");
@@ -20,7 +20,7 @@ final class ExportNames {
     }
 
     /** A valid file name for {@code name}; different names may give the same result, see {@link #unique}. */
-    static String safe(String name) {
+    public static String safe(String name) {
         String safe = FORBIDDEN.matcher(name).replaceAll("_");
         if (safe.chars().allMatch(c -> c == '.')) {
             // "." and ".." would point to this or the parent folder
@@ -42,7 +42,7 @@ final class ExportNames {
      * Safe names for {@code names} in their order; a name equal to an earlier one, ignoring case, gets the
      * suffix {@code _2}, {@code _3}, …
      */
-    static List<String> unique(List<String> names) {
+    public static List<String> unique(List<String> names) {
         Set<String> used = new HashSet<>();
         List<String> result = new ArrayList<>(names.size());
         for (String name : names) {

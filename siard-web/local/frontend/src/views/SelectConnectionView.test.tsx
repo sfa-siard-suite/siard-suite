@@ -9,7 +9,7 @@ import {
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { expect, test, vi } from "vitest";
 import en from "@siard-web/shared/i18n/en.json";
-import ArchiveView from "./ArchiveView";
+import SelectConnectionView from "./SelectConnectionView";
 import { renderAt } from "../test/render";
 
 // Spec requirement "Connection picker page"
@@ -124,7 +124,7 @@ function renderPicker(path = "/archive") {
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
-          <Route path="/archive" element={<ArchiveView />} />
+          <Route path="/archive" element={<SelectConnectionView />} />
           <Route path="/archive/connection" element={<DetailsProbe />} />
         </Routes>
       </MemoryRouter>
@@ -322,7 +322,7 @@ test("connections API failure shows a localized error", async () => {
   ).toBeInTheDocument();
 });
 
-test("missing session shows the session message and no saved data", async () => {
+test("missing session shows only the session message, once", async () => {
   const unauthorized = { status: 401, body: { title: "Unauthorized" } };
   respondApi({
     "GET /api/connections": unauthorized,
@@ -331,9 +331,9 @@ test("missing session shows the session message and no saved data", async () => 
 
   renderAt("/archive");
 
-  expect(
-    (await screen.findAllByText(en.session.missing)).length,
-  ).toBeGreaterThan(0);
+  // fails if there is more than one
+  expect(await screen.findByText(en.session.missing)).toBeInTheDocument();
+  expect(screen.queryByRole("heading")).not.toBeInTheDocument();
   expect(screen.queryByText(archiveA.name)).not.toBeInTheDocument();
   expect(screen.queryByText(en.archive.empty)).not.toBeInTheDocument();
 });

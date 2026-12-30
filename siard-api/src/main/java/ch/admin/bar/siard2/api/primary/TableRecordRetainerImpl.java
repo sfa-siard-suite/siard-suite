@@ -26,6 +26,7 @@ import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamWriter;
 import java.io.*;
 import java.net.URI;
+import java.util.function.BooleanSupplier;
 
 
 /**
@@ -245,9 +246,10 @@ public class TableRecordRetainerImpl
      * @param fileTempLobFolder source folder containing LOB files to be
      *                          copied. Is deleted after copy.
      * @param sInternalFolder   existing internal target folder.
-     * @throws IOException if an I/O error occurred.
+     * @param cancelRequested   asked before each buffer is written.
+     * @throws IOException if an I/O error occurred or the copying was cancelled.
      */
-    private void copyLobFiles(File fileTempLobFolder, String sInternalFolder)
+    private void copyLobFiles(File fileTempLobFolder, String sInternalFolder, BooleanSupplier cancelRequested)
             throws IOException {
         byte[] buffer = new byte[iBUFFER_SIZE];
         if (fileTempLobFolder.exists()) {
@@ -257,19 +259,21 @@ public class TableRecordRetainerImpl
                     File file = afile[i];
                     if (file.isDirectory()) {
                         String sInternalSubFolder = sInternalFolder + file.getName() + "/";
-                        copyLobFiles(file, sInternalSubFolder);
+                        copyLobFiles(file, sInternalSubFolder, cancelRequested);
                     } else {
                         /* make sure that internal folder exists */
                         if (!getArchiveImpl().existsFolderEntry(sInternalFolder))
                             getArchiveImpl().createFolderEntry(sInternalFolder);
                         /* copy LOB file */
                         String sInternalFile = sInternalFolder + file.getName();
-                        OutputStream osLob = getArchiveImpl().createFileEntry(sInternalFile);
-                        InputStream isLob = new FileInputStream(file);
-                        for (int iRead = isLob.read(buffer); iRead != -1; iRead = isLob.read(buffer))
-                            osLob.write(buffer, 0, iRead);
-                        isLob.close();
-                        osLob.close();
+                        try (OutputStream osLob = getArchiveImpl().createFileEntry(sInternalFile);
+                             InputStream isLob = new FileInputStream(file)) {
+                            for (int iRead = isLob.read(buffer); iRead != -1; iRead = isLob.read(buffer)) {
+                                if (cancelRequested.getAsBoolean())
+                                    throw new IOException("Copying of large objects cancelled!");
+                                osLob.write(buffer, 0, iRead);
+                            }
+                        }
                         file.delete();
                     }
                 }
@@ -300,26 +304,55 @@ public class TableRecordRetainerImpl
     @Override
     public void close()
             throws IOException {
+        close(() -> false);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void close(BooleanSupplier cancelRequested)
+            throws IOException {
+        close(true, cancelRequested);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void discard()
+            throws IOException {
+        close(false, () -> false);
+    }
+
+    private void close(boolean copyLobs, BooleanSupplier cancelRequested)
+            throws IOException {
         try {
             if (_xsw != null) {
                 TableImpl ti = (TableImpl) _table;
-                writeFooter(_xsw);
-                _xsw.close();
-                _osXml.close();
-                _xsw = null;
+                try (OutputStream osXml = _osXml) {
+                    writeFooter(_xsw);
+                    _xsw.close();
+                } finally {
+                    _xsw = null;
+                }
                 _table.getMetaTable()
                       .setRows(_lRecord);
                 /* write table XSD */
-                OutputStream osXsd = getArchiveImpl().createFileEntry(ti.getTableXsd());
-                _table.exportTableSchema(osXsd);
-                osXsd.close();
+                try (OutputStream osXsd = getArchiveImpl().createFileEntry(ti.getTableXsd())) {
+                    _table.exportTableSchema(osXsd);
+                }
                 // copy all LOB files
-                copyLobFiles(FU.fromUri(getTemporaryLobFolder()), ti.getTableFolder());
-                FU.deleteFiles(FU.fromUri(getTemporaryLobFolder()));
+                if (copyLobs) {
+                    copyLobFiles(FU.fromUri(getTemporaryLobFolder()), ti.getTableFolder(), cancelRequested);
+                }
             } else
                 throw new IOException("Table records have not been created!");
         } catch (XMLStreamException xse) {
             throw new IOException("XMLStreamWriter could not be closed!", xse);
+        } finally {
+            // also when copying failed
+            FU.deleteFiles(_fileTemporaryLobFolder);
         }
         ((TableImpl) _table).setCreating(false);
         _lRecord = -1;

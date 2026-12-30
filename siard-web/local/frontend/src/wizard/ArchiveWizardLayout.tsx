@@ -12,6 +12,7 @@ import Stepper from "@mui/material/Stepper";
 import { useTranslation } from "react-i18next";
 import { ACTION_BUTTON_SIZE, ReasonedButton } from "@siard-web/shared";
 import { Outlet, useLocation, useNavigate } from "react-router";
+import { useRunningArchiveRun } from "../api/events";
 import { WideContentContext } from "../wideContent";
 import {
   archiveSteps,
@@ -19,6 +20,7 @@ import {
   resolveArchiveStep,
 } from "./archiveSteps";
 import { MetadataDraftContext, type OwnedDraft } from "./MetadataDraftContext";
+import RunningRunMessage, { BlockedStep } from "./RunningRunMessage";
 import {
   WizardActionsContext,
   type PrimaryAction,
@@ -46,7 +48,19 @@ export default function ArchiveWizardLayout() {
   const context = useMemo(() => ({ registerPrimaryAction, registerExit }), []);
   const [owned, setOwned] = useState<OwnedDraft | null>(null);
   const draftContext = useMemo(() => ({ owned, setOwned }), [owned]);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  // while a run is running, its message takes the place of every step but the run's page; the connection details stay
+  // below it, so that nothing typed is lost (add-archive-run design D8)
+  const running = useRunningArchiveRun();
+  const step = archiveSteps[activeStep]?.path;
+  const waitingRun = step === "/archive/run" ? null : running;
+  const blocked = waitingRun !== null && step !== "/archive/connection";
+  const cancellable =
+    exit === null || (exit.onCancel !== null && !exit.cancelDisabled);
+  // the page Cancel was activated on: the dialog does not follow to another step, and closes when there is nothing
+  // left to cancel
+  const [cancelledPath, setCancelledPath] = useState<string | null>(null);
+  const cancelOpen = cancelledPath === pathname && cancellable; // open if cancel was clicked on current path & there is smth to cancel
+  const closeCancel = () => setCancelledPath(null);
 
   return (
     <WizardActionsContext value={context}>
@@ -68,8 +82,22 @@ export default function ArchiveWizardLayout() {
             <Step
               key={step.path}
               aria-current={index === activeStep ? "step" : undefined}
+              sx={{ minWidth: 0, px: { xs: 0.25, sm: 1 } }}
             >
-              <StepLabel>{t(step.titleKey)}</StepLabel>
+              <StepLabel
+                // five titles do not fit next to each other on a narrow window: long words break
+                sx={{
+                  "& .MuiStepLabel-label": {
+                    fontSize: { xs: 11, sm: 14 },
+                    // whole pixels, so the content below is not moved by a fraction
+                    lineHeight: { xs: "16px", sm: 1.43 },
+                    hyphens: "auto",
+                    overflowWrap: "anywhere",
+                  },
+                }}
+              >
+                {t(step.titleKey)}
+              </StepLabel>
             </Step>
           ))}
         </Stepper>
@@ -104,7 +132,10 @@ export default function ArchiveWizardLayout() {
           >
             <WideContentContext value={setWide}>
               <MetadataDraftContext value={draftContext}>
-                <Outlet />
+                {waitingRun && !blocked && (
+                  <RunningRunMessage run={waitingRun} />
+                )}
+                {blocked ? <BlockedStep run={waitingRun} /> : <Outlet />}
               </MetadataDraftContext>
             </WideContentContext>
           </Box>
@@ -124,24 +155,28 @@ export default function ArchiveWizardLayout() {
                 : { mt: "auto", pt: 3 }),
             })}
           >
-            <Button
-              variant="outlined"
-              sx={ACTION_BUTTON_SIZE}
-              onClick={() =>
-                exit
-                  ? exit.onBack()
-                  : navigate(archiveSteps[activeStep - 1]?.path ?? "/")
-              }
-            >
-              {t("archiveWizard.back")}
-            </Button>
-            <Button
-              variant="outlined"
-              sx={ACTION_BUTTON_SIZE}
-              onClick={() => setCancelOpen(true)}
-            >
-              {t("button.cancel")}
-            </Button>
+            {exit?.onBack !== null && (
+              <Button
+                variant="outlined"
+                sx={ACTION_BUTTON_SIZE}
+                onClick={
+                  exit?.onBack ??
+                  (() => navigate(archiveSteps[activeStep - 1]?.path ?? "/"))
+                }
+              >
+                {t("archiveWizard.back")}
+              </Button>
+            )}
+            {exit?.onCancel !== null && (
+              <Button
+                variant="outlined"
+                sx={ACTION_BUTTON_SIZE}
+                disabled={!cancellable}
+                onClick={() => setCancelledPath(pathname)}
+              >
+                {t("button.cancel")}
+              </Button>
+            )}
             {action && (
               <Box
                 sx={{
@@ -151,14 +186,19 @@ export default function ArchiveWizardLayout() {
                   gap: { xs: 1, sm: 2.5 },
                 }}
               >
-                {action.secondary && (
-                  <ReasonedButton
-                    sx={ACTION_BUTTON_SIZE}
-                    reason={action.secondary.disabledReason ?? null}
-                    onClick={action.secondary.onClick}
-                  >
-                    {action.secondary.label}
-                  </ReasonedButton>
+                {[action.tertiary, action.secondary].map(
+                  (further) =>
+                    further && (
+                      <ReasonedButton
+                        key={further.label}
+                        sx={ACTION_BUTTON_SIZE}
+                        reason={further.disabledReason ?? null}
+                        disabled={further.disabled}
+                        onClick={further.onClick}
+                      >
+                        {further.label}
+                      </ReasonedButton>
+                    ),
                 )}
                 <ReasonedButton
                   variant="contained"
@@ -175,7 +215,7 @@ export default function ArchiveWizardLayout() {
         </Box>
         <Dialog
           open={cancelOpen}
-          onClose={() => setCancelOpen(false)}
+          onClose={closeCancel}
           aria-labelledby="archive-cancel-title"
           aria-describedby="archive-cancel-text"
         >
@@ -188,13 +228,14 @@ export default function ArchiveWizardLayout() {
             </DialogContentText>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setCancelOpen(false)}>
-              {t("button.stay")}
-            </Button>
+            <Button onClick={closeCancel}>{t("button.stay")}</Button>
             <Button
               onClick={() => {
-                exit?.onCancel();
-                void navigate("/");
+                closeCancel();
+                exit?.onCancel?.();
+                if (!exit?.staysOnCancel) {
+                  void navigate("/");
+                }
               }}
             >
               {t("archiveWizard.cancelConfirm")}

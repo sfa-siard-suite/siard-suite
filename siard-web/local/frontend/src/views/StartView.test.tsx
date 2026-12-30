@@ -1,4 +1,10 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { i18n } from "@siard-web/shared";
 import de from "@siard-web/shared/i18n/de.json";
@@ -6,6 +12,8 @@ import en from "@siard-web/shared/i18n/en.json";
 import fr from "@siard-web/shared/i18n/fr.json";
 import it from "@siard-web/shared/i18n/it.json";
 import { renderAt, respondWith } from "../test/render";
+import { reportRun } from "../test/archiveRun";
+import { FakeEventSource } from "../test/setup";
 import { chooserRoutes, HOME, type Routes, stubRoutes } from "../test/routes";
 
 const plain = (value: string) => value.replace(/<\/?strong>/g, "");
@@ -140,6 +148,51 @@ test("archive activation adds no launch token or query to the route or requests"
     expect(url.href).not.toMatch(/token/i);
     expect(request.method).toBe("GET");
   }
+});
+
+// Spec requirement "Archive workflow entry point" during a run (add-archive-run)
+
+test("Disabled during a run", async () => {
+  await i18n.changeLanguage("en");
+  const { router } = renderAt("/");
+  reportRun();
+  const archive = screen.getByRole("button", { name: en.startPage.archive });
+  expect(archive).toHaveAttribute("aria-disabled", "true");
+  fireEvent.mouseOver(archive);
+  expect(await screen.findByRole("tooltip")).toHaveTextContent(
+    "mydb is being archived. You can archive another database when it has finished.",
+  );
+  fireEvent.pointerEnter(archive);
+  expect(screen.queryByTestId("archive-dot")).toBeNull();
+  fireEvent.click(archive);
+  expect(router.state.location.pathname).toBe("/");
+  // the others can be used
+  fireEvent.click(screen.getByRole("button", { name: en.startPage.open }));
+  expect(router.state.location.pathname).toBe("/open");
+});
+
+test.each([
+  { state: "done", records: 1 },
+  { state: "failed", problem: "other" },
+  { state: "cancelled" },
+])("Enabled again when the run ends: $state", async (state) => {
+  await i18n.changeLanguage("en");
+  const { router } = renderAt("/");
+  reportRun();
+  reportRun({ state });
+  fireEvent.click(screen.getByRole("button", { name: en.startPage.archive }));
+  expect(router.state.location.pathname).toBe("/archive");
+});
+
+test("Start page without a session during a run", async () => {
+  await i18n.changeLanguage("en");
+  renderAt("/");
+  act(() => FakeEventSource.find("/api/events")!.refuse());
+  const archive = screen.getByRole("button", { name: en.startPage.archive });
+  fireEvent.mouseOver(archive);
+  expect(archive).not.toHaveAttribute("aria-disabled");
+  expect(screen.queryByRole("tooltip")).toBeNull();
+  expect(document.body).not.toHaveTextContent("mydb");
 });
 
 // Spec requirement "Open workflow entry point" of local-web-start-page; the chooser tests are in OpenView.test.tsx

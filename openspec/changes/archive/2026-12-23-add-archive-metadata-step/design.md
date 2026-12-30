@@ -102,7 +102,7 @@ A checkbox, like "Archive views as tables" below it. It has three states:
 
 [x] Store large objects in a separate folder
     The folder will be created next to the archive file.  [Choose another folder]
-    (i) If you move the archive, move this folder with it.
+    (i) If you move the archive, move this folder with it. Do not rename the folder.
 
 [x] Store large objects in a separate folder
     /mnt/share/lobs  [Change]  [Next to the archive file]

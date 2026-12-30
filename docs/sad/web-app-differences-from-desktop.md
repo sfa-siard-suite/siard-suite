@@ -398,7 +398,7 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 
 ### The folder for large objects is next to the archive file, or chosen
 
-- **Web app:** checking "Store large objects in a separate folder" is enough: the folder will be created next to the archive file. Another folder can be chosen with the file chooser, and its path is kept exactly as chosen. A hint says what can be moved later.
+- **Web app:** checking "Store large objects in a separate folder" is enough: the folder will be created next to the archive file. Another folder can be chosen with the file chooser, and its path is kept exactly as chosen. A hint says that a folder for this archive is created there, and what can be moved later.
 - **Desktop:** a text field that expects a URI (`file:/…`) or a relative path starting with `../`. A plain absolute path and a path with spaces fail with an error, and the path is turned into lower case.
 - **Reason:** choosing two places is confusing and usually not wanted, and an archive with its folder next to it can be moved. Another folder, for example on a network drive, exists when it is chosen and needs no special spelling; on a case-sensitive file system the lower-case path is a different folder.
 - **Change:** `add-archive-metadata-step`
@@ -426,6 +426,78 @@ An entry with a **Suggested follow-up** line is a gap the web apps could close l
 - **Desktop:** keeps its connection until the user leaves the workflow; it has no idle timeout.
 - **Reason:** an unattended browser window would otherwise keep a connection to the user's database open without limit.
 - **Change:** `add-archive-metadata-step`
+- **Applies to:** local app
+
+### Archiving names the table being read
+
+- **Web app:** the "Archiving" step says what is being done, for example "Archiving public.orders", with a progress bar, the percentage and "3 of 12 tables".
+- **Desktop:** shows a progress bar and that the structure or the records are being read. The tables are listed only when all are finished.
+- **Reason:** archiving can take hours, and the user should see how much is left.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### A cancelled or failed archiving leaves no file
+
+- **Web app:** Cancel, a failure and closing the app delete everything the run wrote. An archive that was to be replaced stays unchanged until the new one is complete.
+- **Desktop:** deletes an existing file of that name first and then writes into the chosen file, so a cancelled or failed archiving can leave an incomplete file, and the earlier archive is lost.
+- **Reason:** an incomplete archive looks like a complete one.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### A failed archiving names its cause and leads back to the metadata
+
+- **Web app:** the page names one of six causes, for example a full disk or a lost connection, and the table being archived. Its main action is "Back to metadata", which shows the entered values again.
+- **Desktop:** shows "Sorry, something went wrong. Please try again." with an error dialog, and only Home; the entered values are lost.
+- **Reason:** the user can often remove the cause and try again without entering everything a second time.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### Large objects get a folder named after the archive file
+
+- **Web app:** the large objects of `mydb.siard` go into a folder `mydb_lobs`, next to the archive file or in the chosen folder. If it exists already, the app asks whether to replace it with everything in it. Upper and lower case are kept.
+- **Desktop:** writes directly into the folder the user typed, in lower case, and overwrites the files of an earlier archive there without asking.
+- **Reason:** every archive names its files the same (`record0.bin`), so two archives in one folder would destroy each other's large objects.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### Saving only the metadata shows a result
+
+- **Web app:** "Save metadata only" shows where the file was saved, with "Show in file browser", "Open archive" and "Back to metadata".
+- **Desktop:** saves the file and stays on the metadata page.
+- **Reason:** the user sees that it worked and where the file is.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### The result page opens the archive
+
+- **Web app:** the button is called "Open archive" and opens the file like Open on the start page, so it is in the recently opened files.
+- **Desktop:** the button is called "View archive".
+- **Reason:** the web app uses one word for opening an archive.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### The database connection is closed after archiving
+
+- **Web app:** after a successful archiving the connection is closed, and another archive needs a new one. It stays open after a cancel, after "Save metadata only" and after most failures.
+- **Desktop:** keeps the connection open until the user leaves the workflow.
+- **Reason:** the work is done, and an open browser window would otherwise keep the connection to the database.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### Archiving goes on when its page is left
+
+- **Web app:** the user can go to other pages during an archiving. The header shows its progress and then its result, and leads back to its page. Closing or reloading a browser window makes the browser ask first; once the last window has been closed for a while, the archiving is cancelled and its files are deleted.
+- **Desktop:** the archiving page can only be left with Cancel, which ends the archiving. Closing the window ends the program at once, without asking.
+- **Reason:** a large database takes long, and other archives can be looked at meanwhile. A browser window is closed more easily than a program.
+- **Change:** `add-archive-run`
+- **Applies to:** local app
+
+### Only one archiving at a time
+
+- **Web app:** during an archiving, Archive on the start page is disabled with a tooltip, the steps of the archive workflow show a message with a link to the progress, and Connect is disabled. This also applies to other browser windows.
+- **Desktop:** the archiving page cannot be left without ending the archiving, so a second one cannot be started in the same program.
+- **Reason:** the web app's other pages stay usable, so it has to say why another archiving cannot start yet.
+- **Change:** `add-archive-run`
 - **Applies to:** local app
 
 ## Table Export

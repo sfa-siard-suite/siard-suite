@@ -47,7 +47,7 @@ public final class PreviewProblem {
     }
 
     /** The SQLState of the first SQL exception in the chain, for the log; null if there is none. */
-    static String sqlState(Throwable failure) {
+    public static String sqlState(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
             if (cause instanceof SQLException sql && sql.getSQLState() != null) {
                 return sql.getSQLState();
@@ -65,7 +65,8 @@ public final class PreviewProblem {
                 || sql.getErrorCode() == DB2_SECURITY_FAILURE);
     }
 
-    private static boolean anyCause(Throwable failure, Predicate<Throwable> matching) {
+    /** Whether the failure or one of its causes matches. */
+    public static boolean anyCause(Throwable failure, Predicate<Throwable> matching) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause() == cause ? null : cause.getCause()) {
             if (matching.test(cause)) {
                 return true;

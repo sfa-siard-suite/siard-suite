@@ -18,6 +18,7 @@ import org.apache.tika.Tika;
 import javax.xml.datatype.Duration;
 import java.io.BufferedInputStream;
 import java.io.BufferedReader;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.math.BigDecimal;
@@ -40,12 +41,19 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
     private long recordsPercent = -1;
     private final Tika tika = new Tika();
     private PrintWriter out = new PrintWriter(System.out, true);
+    private TableListener tableListener = (table, position, tables) -> { };
+    private int tablesStarted = 0;
+    private int tablesTotal = 0;
 
     /** Sets the writer for user-facing progress output. Defaults to {@code System.out}. */
     public void setOut(PrintWriter out) {
         this.out = out;
     }
 
+    /** Sets the listener that is told each table before its records are read. Defaults to none. */
+    public void setTableListener(TableListener tableListener) {
+        this.tableListener = tableListener;
+    }
 
     private PrimaryDataFromDb(Connection connection, Archive archive) {
         super(connection, archive, null, true, true, true);
@@ -80,8 +88,11 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         this.progress = progress;
         /* determine total number of records in the database */
         recordsTotal = 0;
+        tablesStarted = 0;
+        tablesTotal = 0;
         for (int iSchema = 0; iSchema < _archive.getSchemas().size(); iSchema++) {
             Schema schema = _archive.getSchemas().get(iSchema);
+            tablesTotal = tablesTotal + schema.getTables().size();
             for (int iTable = 0; iTable < schema.getTables().size(); iTable++) {
                 recordsTotal = recordsTotal + schema.getTables().get(iTable)
                                                     .getMetaTable()
@@ -94,10 +105,14 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         for (int iSchema = 0; (iSchema < _archive.getSchemas().size()) && (!cancelRequested()); iSchema++) {
             getSchema(_archive.getSchemas().get(iSchema));
         }
-        if (cancelRequested())
-            throw new IOException("\r\nDownload of primary data cancelled!");
+        if (cancelRequested()) {
+            tableListener.readingEnded();
+            throw cancelled();
+        }
+        tableListener.tablesFinished();
         out.println("\r\nDownload terminated successfully.");
         _conn.rollback();
+        tableListener.readingEnded();
 
         LOG.info("Primary data download finished");
     }
@@ -237,10 +252,43 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                                               table.getMetaTable()
                                                    .getName());
         out.println("  Table: " + qiTable.format());
-        long lRecord = 0;
         TableRecordRetainer rr = table.createTableRecords();
-        ResultSet rs = openTable(table, null);
-        Statement stmt = rs.getStatement();
+        try {
+            ResultSet rs = openTable(table, null);
+            Statement stmt = rs.getStatement();
+            try (stmt; rs) {
+                getTableRecords(table, rs, rr);
+            }
+        } catch (IOException | SQLException | RuntimeException | Error e) {
+            tableListener.readingEnded();
+            // so that the archive file and the temporary files can be deleted
+            try (Closeable writer = rr::discard) {
+                throw e;
+            }
+        }
+        rr.close(this::cancelRequestedWhileCopying);
+
+        LOG.debug("All data of table '{}.{}' successfully downloaded",
+                  qiTable.getSchema(),
+                  qiTable.getName());
+    }
+
+    /** After a cancel, no further table is read: the connection is not needed for the clean-up. */
+    private boolean cancelRequestedWhileCopying() {
+        if (!cancelRequested()) {
+            return false;
+        }
+        tableListener.readingEnded();
+        return true;
+    }
+
+    private static IOException cancelled() {
+        return new IOException("\r\nDownload of primary data cancelled!");
+    }
+
+    /** Copies the records of the result set to the table's writer. */
+    private void getTableRecords(Table table, ResultSet rs, TableRecordRetainer rr) throws IOException, SQLException {
+        long lRecord = 0;
         StopWatch sw = StopWatch.getInstance();
         sw.start();
         long lBytesStart = rr.getByteCount();
@@ -254,21 +302,15 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
             lBytesStart = logTableRecordProgress(lRecord++, sw, rr, lBytesStart);
             incDownloaded();
         }
+        if (cancelRequested()) {
+            throw cancelled();
+        }
 
         mimeTypeHandler.applyColumnMimeType(table);
 
         out.println("    Record " + lRecord + " (" + sw.formatRate(rr.getByteCount() - lBytesStart,
                                                                           sw.stop()) + " kB/s)");
         out.println("    Total: " + StopWatch.formatLong(lRecord) + " records (" + StopWatch.formatLong(rr.getByteCount()) + " bytes in " + sw.formatMs() + " ms)");
-        if (!rs.isClosed())
-            rs.close();
-        if (!stmt.isClosed())
-            stmt.close();
-        rr.close();
-
-        LOG.debug("All data of table '{}.{}' successfully downloaded",
-                  qiTable.getSchema(),
-                  qiTable.getName());
     }
 
     private long logTableRecordProgress(long lRecord, StopWatch sw, TableRecordRetainer rr, long lBytesStart) {
@@ -293,6 +335,7 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
 
         for (int iTable = 0; (iTable < schema.getTables().size()) && (!cancelRequested()); iTable++) {
             Table table = schema.getTables().get(iTable);
+            tableListener.tableStarted(table, ++tablesStarted, tablesTotal);
             getTable(table);
         }
 
