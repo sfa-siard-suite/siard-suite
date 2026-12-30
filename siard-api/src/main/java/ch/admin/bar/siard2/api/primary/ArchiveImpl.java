@@ -613,6 +613,21 @@ public class ArchiveImpl
      * {@inheritDoc}
      */
     @Override
+    public void discard()
+            throws IOException {
+        if (getZipFile() != null) {
+            try {
+                getZipFile().getDiskFile().close();
+            } finally {
+                reset();
+            }
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public List<Schema> getSchemas() {
         return new IndexedList<>(this::countSchemas, this::getSchema);
     }

@@ -86,14 +86,17 @@ public class ArchiveRunWriter {
         T write() throws IOException, SQLException;
     }
 
-    /** Closes the archive also when writing fails; the failure of the writing is the one that is thrown. */
+    /**
+     * Closes the archive, or discards it when writing fails: closing would first read everything written so far. The
+     * failure of the writing is the one that is thrown.
+     */
     private static <T> T closing(Archive archive, Writing<T> writing) throws IOException, SQLException {
         T result;
         try {
             result = writing.write();
         } catch (IOException | SQLException | RuntimeException | Error e) {
             try {
-                archive.close();
+                archive.discard();
             } catch (IOException | RuntimeException closeFailure) {
                 e.addSuppressed(closeFailure);
             }

@@ -134,11 +134,11 @@ public class SiardFromDb {
                 archive.close();
             } catch (Throwable t) {
                 try {
-                    archive.close();
+                    archive.discard();
                 } catch (Throwable closeFailure) {
                     t.addSuppressed(closeFailure);
                 }
-                // it was created above and would open like a complete archive, but with missing records
+                // it was created above and is incomplete
                 try {
                     Files.deleteIfExists(fileArchive.toPath());
                 } catch (IOException deleteFailure) {
