@@ -14,16 +14,17 @@ import java.util.List;
 
 
 /**
- * MetaForeignKey interface provides access to foreign key meta data.
- *
+ * A foreign key constraint of an archived table: its column pairs, the table they reference and
+ * the match type and delete/update actions.
+ * Wraps the {@code <foreignKey>} element of the archive's {@code metadata.xml}. Everything except
+ * the description can only be changed while the archive is open for changes to its primary data.
  */
-public interface MetaForeignKey
-        extends MetaSearch {
+public interface MetaForeignKey extends MetaSearch {
+
     /**
-     * return the table meta data instance to which these candidate key
-     * meta data belong.
-     *
-     * @return table meta data instance.
+     * Returns the table that owns this foreign key, i.e. the referencing table.
+     * "Parent" refers to the metadata tree, not to the referenced table
+     * (see {@link #getReferencedTable()}).
      */
     MetaTable getParentMetaTable();
 
@@ -35,9 +36,9 @@ public interface MetaForeignKey
     boolean isValid();
 
     /**
-     * get name of candidate key.
+     * get name of meta foreign key
      *
-     * @return name of candidate key.
+     * @return name of foreign key
      */
     String getName();
 
@@ -46,11 +47,10 @@ public interface MetaForeignKey
      * Can only be set if the SIARD archive is open for modification
      * of primary data.
      *
-     * @param sReferencedSchema schema referenced by foreign key.
+     * @param referencedSchema schema referenced by foreign key.
      * @throws IOException if the value could not be set.
      */
-    void setReferencedSchema(String sReferencedSchema)
-            throws IOException;
+    void setReferencedSchema(String referencedSchema) throws IOException;
 
     /**
      * get schema referenced by foreign key.
@@ -64,11 +64,10 @@ public interface MetaForeignKey
      * Can only be set if the SIARD archive is open for modification
      * of primary data.
      *
-     * @param sReferencedTable table referenced by foreign key.
+     * @param referencedTable table referenced by foreign key.
      * @throws IOException if the value could not be set.
      */
-    void setReferencedTable(String sReferencedTable)
-            throws IOException;
+    void setReferencedTable(String referencedTable) throws IOException;
 
     /**
      * get table referenced by foreign key.
@@ -96,12 +95,11 @@ public interface MetaForeignKey
      * A reference can only be added if the SIARD archive is open for modification
      * of primary data.
      *
-     * @param sColumn     column of the reference.
-     * @param sReferenced referenced column of the reference.
+     * @param column     column of the reference.
+     * @param referenced referenced column of the reference.
      * @throws IOException if the value could not be set.
      */
-    void addReference(String sColumn, String sReferenced)
-            throws IOException;
+    void addReference(String column, String referenced) throws IOException;
 
     /**
      * return the column names as a comma-separated string.
@@ -122,11 +120,10 @@ public interface MetaForeignKey
      * Can only be set if the SIARD archive is open for modification
      * of primary data.
      *
-     * @param sMatchType match type (FULL, PARTIAL, or SIMPLE).
+     * @param matchType match type (FULL, PARTIAL, or SIMPLE).
      * @throws IOException if the value could not be set.
      */
-    void setMatchType(String sMatchType)
-            throws IOException;
+    void setMatchType(String matchType) throws IOException;
 
     /**
      * get Match type of foreign key.
@@ -141,12 +138,11 @@ public interface MetaForeignKey
      * Can only be set if the SIARD archive is open for modification
      * of primary data.
      *
-     * @param sDeleteAction ON DELETE action (CASCADE, SET NULL, SET DEFAULT,
+     * @param deleteAction ON DELETE action (CASCADE, SET NULL, SET DEFAULT,
      *                      RESTRICT, or NO ACTION).
      * @throws IOException if the value could not be set.
      */
-    void setDeleteAction(String sDeleteAction)
-            throws IOException;
+    void setDeleteAction(String deleteAction) throws IOException;
 
     /**
      * get ON DELETE action of foreign key.
@@ -161,12 +157,11 @@ public interface MetaForeignKey
      * Can only be set if the SIARD archive is open for modification
      * of primary data.
      *
-     * @param sUpdateAction ON UPDATE action (CASCADE, SET NULL, SET DEFAULT,
+     * @param updateAction ON UPDATE action (CASCADE, SET NULL, SET DEFAULT,
      *                      RESTRICT, or NO ACTION).
      * @throws IOException if the value could not be set.
      */
-    void setUpdateAction(String sUpdateAction)
-            throws IOException;
+    void setUpdateAction(String updateAction) throws IOException;
 
     /**
      * get ON UPDATE action of foreign key.
@@ -178,9 +173,9 @@ public interface MetaForeignKey
     /**
      * set description of the foreign key's meaning and content.
      *
-     * @param sDescription description of the foreign key's meaning and content.
+     * @param description description of the foreign key's meaning and content.
      */
-    void setDescription(String sDescription);
+    void setDescription(String description);
 
     /**
      * get description of the foreign key's meaning and content.
