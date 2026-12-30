@@ -9,6 +9,7 @@ import ch.admin.bar.siard2.api.export.ExportNames;
 
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.Types;
@@ -106,17 +107,9 @@ record LobFolder(Path path, boolean nextToArchive) {
         return LARGE_OBJECT_TYPES.contains(column.getPreType());
     }
 
-    /** One path segment of a URI: everything but letters, digits and {@code - . _ ~} is percent-encoded. */
+    /** One path segment of a URI. */
     private static String encoded(String name) {
-        StringBuilder encoded = new StringBuilder();
-        for (byte b : name.getBytes(StandardCharsets.UTF_8)) {
-            char c = (char) (b & 0xFF);
-            if (c < 0x80 && (Character.isLetterOrDigit(c) || "-._~".indexOf(c) >= 0)) {
-                encoded.append(c);
-            } else {
-                encoded.append(String.format("%%%02X", (int) c));
-            }
-        }
-        return encoded.toString();
+        // the encoder is for forms, where a space is a plus
+        return URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
     }
 }
