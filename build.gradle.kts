@@ -52,6 +52,9 @@ subprojects {
 
         // JaCoCo instruments unit tests only; integration test tasks stay uninstrumented
         tasks.withType<Test>().configureEach {
+            testLogging {
+                setExceptionFormat("full")
+            }
             if (name == "test") {
                 finalizedBy("jacocoTestReport")
             } else {
