@@ -1,5 +1,6 @@
 package ch.admin.bar.siardsuite.service.database;
 
+import ch.admin.bar.siard2.cmd.SiardConnection;
 import ch.admin.bar.siardsuite.service.database.model.DbmsConnectionData;
 import ch.admin.bar.siardsuite.service.preferences.UserPreferences;
 import lombok.NonNull;
@@ -54,27 +55,18 @@ public class DatabaseConnectionFactory {
     private static Connection createConnection(final DbmsConnectionData connectionData) throws SQLException {
         log.info("Create new connection (Properties: {})", connectionData);
 
-        loadDriver(connectionData.getDbms()
-                                 .getDriverClassName());
-
         val options = UserPreferences.INSTANCE.getStoredOptions();
         DriverManager.setLoginTimeout(options.getLoginTimeout());
 
-        val connection = DriverManager.getConnection(
+        val connection = SiardConnection.connect(
+                connectionData.getDbms()
+                              .getDriverClassName(),
                 connectionData.getJdbcConnectionString(),
                 connectionData.getUser(),
                 connectionData.getPassword());
         connection.setAutoCommit(false);
 
         return connection;
-    }
-
-    private static void loadDriver(String jdbcDriverClass) {
-        try {
-            Class.forName(jdbcDriverClass);
-        } catch (ClassNotFoundException var7) {
-            throw new RuntimeException("Driver " + jdbcDriverClass + " could not be loaded!");
-        }
     }
 
     @Value

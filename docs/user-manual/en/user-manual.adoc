@@ -133,8 +133,8 @@ from SUN/Apache https://github.com/kohsuke/msv/
 * JdbcOracle from Swiss Federal Archives
 ** License: CDDL-1.0 license in the SIARD distribution as licenses/CDDL-1.0.txt
 
-* JDBC Driver for Oracle (ojdbc6.jar, ojdbc7.jar, ojdbc8.jar, xdb6.jar, xmlparserv2.jar) from Oracle
-** License: Oracle License in the SIARD distribution as licenses/licenseOracle.txt.
+* JDBC Driver for Oracle (ojdbc10-19.33.0.0.jar, xdb-19.3.0.0.jar, xmlparserv2-19.3.0.0.jar) from Oracle
+** License: Oracle License in the SIARD distribution as licenses/licenceOracle.txt.
 
 * JdbcMySql from Swiss Federal Archives
 ** License: CDDL-1.0 license in the SIARD distribution as licenses/CDDL-1.0.txt

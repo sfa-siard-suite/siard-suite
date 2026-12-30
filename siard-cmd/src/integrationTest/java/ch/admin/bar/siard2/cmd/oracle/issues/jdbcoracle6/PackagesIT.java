@@ -1,5 +1,9 @@
 package ch.admin.bar.siard2.cmd.oracle.issues.jdbcoracle6;
 
+import ch.admin.bar.siard2.api.Archive;
+import ch.admin.bar.siard2.api.MetaParameter;
+import ch.admin.bar.siard2.api.MetaSchema;
+import ch.admin.bar.siard2.api.primary.ArchiveImpl;
 import ch.admin.bar.siard2.cmd.SiardCliTest;
 import ch.admin.bar.siard2.cmd.utils.OracleTestDb;
 import ch.admin.bar.siard2.cmd.utils.SqlScripts;
@@ -13,6 +17,7 @@ import org.testcontainers.utility.MountableFile;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.List;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -53,5 +58,20 @@ public class PackagesIT {
 
         // then
         Assertions.assertEquals(0, dbToSiard.exitCode());
+
+        Archive archive = ArchiveImpl.newInstance();
+        archive.open(siardArchive.getPathToArchiveFile());
+        try {
+            MetaSchema schema = archive.getMetaData().getMetaSchema("TESTUSER");
+            Assertions.assertEquals(List.of("P_LENGTH", "P_WIDTH"), parameterNames(schema, "STANDALONE_FUNC"));
+            // packaged functions are archived without parameters: those of overloads would be mixed up
+            Assertions.assertEquals(List.of(), parameterNames(schema, "CALCULATE_AREA"));
+        } finally {
+            archive.close();
+        }
+    }
+
+    private static List<String> parameterNames(MetaSchema schema, String routine) {
+        return schema.getMetaRoutine(routine).getMetaParameters().stream().map(MetaParameter::getName).toList();
     }
 }

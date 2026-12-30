@@ -6,6 +6,12 @@ Reason: Add to "Web app tests": a test that puts a file path into a request URL 
 Suggestion: [add-local-web-log-file] in AGENTS.md
 Reason: Add to "Web app tests": the frontend's `src/api/schema.d.ts` is generated and gitignored, so after a rebase or pull that changes `openapi.yaml` it is out of date; run `npm run gen:api` (or `openapi-typescript ../openapi.yaml -o src/api/schema.d.ts`) before `tsc`. After the rebase onto main, `tsc` reported missing `/api/log` types that were only stale generated code.
 
+Suggestion: [upgrade-oracle-jdbc-driver] in AGENTS.md
+Reason: Add to "Approach": replacing a bundled dependency updates its licence text in every copy (`jdbc-*/doc/licenses`, `siard-cmd/doc/licenses`, `siard-suite-app/licenses`) and its entry in the user manual. The task named only the `jdbc-oracle` copy, so the desktop distribution would have shipped the old driver's OTN licence.
+
+Suggestion: [upgrade-oracle-jdbc-driver] in AGENTS.md
+Reason: Add to "Integration tests (Docker)": a test that archives a database also asserts the archived content it is about, not only exit code 0. `PackagesIT` checked only the exit code, so archived routine parameters could have changed with the new driver without a failing test.
+
 ## Processed
 
 - [add-archive-metadata-step] sketches before a new kind of control, screenshots of every page after a shared frame change: config.yaml `rules.design` (2026-12-23).

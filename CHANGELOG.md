@@ -1,5 +1,12 @@
 # CHANGELOG.md
 
+## Next Release
+
+- Fix:
+  - Oracle: tables with more than 2'147'483'647 rows lost rows when archived, without an error [#278](https://github.com/sfa-siard/siard-suite/issues/278)
+- Maintenance:
+  - Oracle: update the JDBC driver from 12.1 to 19.33 (`ojdbc10`), now from Maven Central and under the Oracle Free Use Terms and Conditions; Oracle Database 11.2 and later are still supported
+
 ## 2.2.174
 
 - Feature:

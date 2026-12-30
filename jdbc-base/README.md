@@ -51,7 +51,7 @@ dependencies {
  
 ## Varia
 ### Registering a JDBC Wrapper
-The class BaseDriver implements the static method register(), which makes sure that the wrapped JDBC driver is not activated instead of the wrapper. It is recommended that every wrapper derived from JdbcBase uses this method for registering itself with the DriverManager.
+The class BaseDriver implements the static method register(), which makes sure that the wrapped JDBC driver is not activated instead of the wrapper. It is recommended that every wrapper derived from JdbcBase uses this method for registering itself with the DriverManager. For a driver that must not be deregistered (Oracle), the overload with `keepWrappedRegistered` leaves the wrapped driver registered; callers must then connect through the wrapper class instead of the DriverManager.
 
 An important method to override in a JDBC wrapper is Driver.acceptsURL(). It defines which JDBC connection URLs are handled by the wrapper.
 

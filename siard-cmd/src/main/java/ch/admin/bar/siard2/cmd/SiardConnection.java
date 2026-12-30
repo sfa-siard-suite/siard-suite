@@ -172,21 +172,37 @@ public class SiardConnection extends Properties {
     ) throws SQLException {
         logDrivers(jdbcUrl);
 
-        java.util.Properties info = new java.util.Properties();
+        val connection = connect(loadValidDriver(jdbcUrl).getClass().getName(), jdbcUrl, user, password);
 
+        LOG.info("Created connection of type '{}'for url '{}'", connection.getClass()
+                                                                          .getCanonicalName(), maskCredentials(jdbcUrl));
+
+        return connection;
+    }
+
+    /**
+     * Opens a connection through the given SIARD wrapper driver class. Not through the DriverManager:
+     * it may pick the native driver, which stays registered for Oracle.
+     */
+    public static Connection connect(String driverClassName, String jdbcUrl, String user, String password)
+            throws SQLException {
+        Driver driver;
+        try {
+            driver = (Driver) Class.forName(driverClassName).getConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new SQLException("Driver " + driverClassName + " could not be loaded", e);
+        }
+        Properties info = new Properties();
         if (user != null) {
             info.put("user", user);
         }
         if (password != null) {
             info.put("password", password);
         }
-
-        val driver = loadValidDriver(jdbcUrl);
-        val connection = driver.connect(jdbcUrl, info);
-
-        LOG.info("Created connection of type '{}'for url '{}'", connection.getClass()
-                                                                          .getCanonicalName(), maskCredentials(jdbcUrl));
-
+        Connection connection = driver.connect(jdbcUrl, info);
+        if (connection == null) {
+            throw new SQLException("Driver " + driverClassName + " does not accept url " + maskCredentials(jdbcUrl));
+        }
         return connection;
     }
 
