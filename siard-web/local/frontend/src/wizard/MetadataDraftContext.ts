@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect } from "react";
 import type { components } from "../api/schema";
 
 type ArchiveRun = components["schemas"]["ArchiveRun"];
@@ -86,7 +86,10 @@ function draftOf({
  * Makes the run's entered values (what the run was started with) the draft of its preview, for the way back to the metadata page: the draft is lost
  * when the wizard is left or the page reloaded. An existing draft of this preview is kept, because it may be newer.
  * After a successful full run it is cleared (add-archive-run design D9).
- * useDraftOfRun determines which draft is shown when the user goes back from the run.
+ *
+ * Only looking at the run keeps a draft of another preview, so that it is still there when the user goes back to it.
+ *
+ * @returns to be called before going to the run's metadata page: replaces a draft of another preview too
  */
 export function useDraftOfRun(run: ArchiveRun | undefined) {
   const context = useContext(MetadataDraftContext);
@@ -105,7 +108,17 @@ export function useDraftOfRun(run: ArchiveRun | undefined) {
       if (finished) {
         return own ? null : current;
       }
-      return own ? current : { previewId: run.previewId, draft: draftOf(run) }; //eg there is no current draft
+      return current ?? { previewId: run.previewId, draft: draftOf(run) };
     });
+  }, [run, setOwned]);
+
+  return useCallback(() => {
+    if (run) {
+      setOwned((current) =>
+        current?.previewId === run.previewId
+          ? current
+          : { previewId: run.previewId, draft: draftOf(run) },
+      );
+    }
   }, [run, setOwned]);
 }

@@ -25,19 +25,21 @@ export default function ArchiveRunView() {
   const onSessionLost = useCallback(() => setSessionLost(true), []);
   const [cancelRequested, setCancelRequested] = useState(false);
 
-  useDraftOfRun(run);
+  const restoreDraft = useDraftOfRun(run);
   const previewId = run?.previewId ?? "";
   const metadataPath = `/archive/metadata/${encodeURIComponent(previewId)}`;
   const backToMetadata = useCallback(() => {
+    restoreDraft();
     void navigate(metadataPath, { state: formState });
-  }, [navigate, metadataPath, formState]);
+  }, [restoreDraft, navigate, metadataPath, formState]);
   const cancelled = run?.state.state === "cancelled";
   useEffect(() => {
     if (cancelled) {
+      restoreDraft();
       // replaced: the page of a cancelled run has nothing to go back to
       void navigate(metadataPath, { state: formState, replace: true });
     }
-  }, [cancelled, navigate, metadataPath, formState]);
+  }, [cancelled, restoreDraft, navigate, metadataPath, formState]);
 
   const unseen =
     run !== undefined &&

@@ -727,6 +727,24 @@ describe("Entered values return after a run", () => {
     expect(screen.queryByDisplayValue("Other owner")).toBeNull();
   });
 
+  test("looking at the run keeps a draft of another preview", async () => {
+    const { router } = openPage({ ...failedRun, seen: true });
+    await screen.findByRole("heading", { name: texts.failed });
+    await act(() => router.navigate("/archive/metadata/p2"));
+    await previewReady("p2");
+    fireEvent.change(
+      await screen.findByLabelText(
+        new RegExp(`^${en.archiveMetadata.dataOwner}`),
+      ),
+      { target: { value: "Other owner" } },
+    );
+    await act(() => router.navigate(PAGE));
+    await screen.findByRole("heading", { name: texts.failed });
+    await act(() => router.navigate(-1));
+    await previewReady("p2");
+    expect(await screen.findByDisplayValue("Other owner")).toBeInTheDocument();
+  });
+
   test("Nothing in browser storage", async () => {
     openPage(failedRun);
     await screen.findByRole("heading", { name: texts.failed });
