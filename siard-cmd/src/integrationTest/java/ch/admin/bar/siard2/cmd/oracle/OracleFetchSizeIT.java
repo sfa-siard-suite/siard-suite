@@ -51,7 +51,7 @@ class OracleFetchSizeIT {
     @BeforeAll
     static void createAndArchiveTables() throws SQLException, IOException {
         try (Connection connection = DriverManager.getConnection(database.getJdbcUrl(), USER, "password");
-             Statement statement = connection.createStatement()) {
+             Statement statement = nativeStatement(connection)) {
             statement.execute("CREATE TABLE FETCH_COUNT_TEST (FLAG CHAR(1))");
             statement.execute("INSERT INTO FETCH_COUNT_TEST SELECT 'X' FROM DUAL CONNECT BY LEVEL <= 10000");
             statement.execute("CREATE TABLE LOB_TEST (ID NUMBER(10), C CLOB, B BLOB)");
@@ -93,7 +93,7 @@ class OracleFetchSizeIT {
         assertThat(countRows("FETCH_COUNT_TEST")).isEqualTo(10_000);
 
         try (Connection connection = DriverManager.getConnection(database.getJdbcUrl(), "IT_USER", "password");
-             Statement statement = connection.createStatement();
+             Statement statement = nativeStatement(connection);
              ResultSet resultSet = statement.executeQuery("SELECT SUM(FETCHES) FROM V$SQL"
                      + " WHERE PARSING_SCHEMA_NAME = '" + USER + "' AND SQL_TEXT LIKE 'SELECT%FLAG%FETCH_COUNT_TEST%'")) {
             assertThat(resultSet.next()).isTrue();
@@ -115,6 +115,11 @@ class OracleFetchSizeIT {
     void longValuesStayWithTheirRow() throws IOException {
         assertThat(countRows("LONG_TEST")).isEqualTo(VALUE_ROWS);
         forEachRow("LONG_TEST", row -> assertThat(row.getCell(1).getString()).isEqualTo(expectedValue(row)));
+    }
+
+    /** Works whether DriverManager picks the native driver or the wrapper, which cannot parse Oracle's own SQL. */
+    private static Statement nativeStatement(Connection connection) throws SQLException {
+        return connection.createStatement().unwrap(Statement.class);
     }
 
     private static String expectedValue(TableRecord row) throws IOException {
