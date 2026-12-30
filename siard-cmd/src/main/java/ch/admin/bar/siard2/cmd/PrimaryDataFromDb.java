@@ -38,8 +38,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
     private long recordsDownloaded = -1;
     private long recordsTotal = -1;
     private long recordsPercent = -1;
-    private StopWatch getCellStopWatch = null;
-    private StopWatch setValueStopWatch = null;
     private final Tika tika = new Tika();
     private PrintWriter out = new PrintWriter(System.out, true);
 
@@ -129,48 +127,39 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         return false;
     }
 
-    private void setValue(Cell cell, Object oValue, MimeTypeHandler mimeTypeHandler) throws IOException, SQLException {
+    private void setValue(Cell cell, Object objectValue, MimeTypeHandler mimeTypeHandler) throws IOException, SQLException {
         if (cell.getMetaColumn()
                 .getTypeOriginal()
                 .equals("\"ROWID\"")) return;
-        setValue((Value) cell, oValue, mimeTypeHandler);
+        setValue((Value) cell, objectValue, mimeTypeHandler);
     }
 
-    private void setValue(Value value, Object oValue, MimeTypeHandler mimeTypeHandler)
+    private void setValue(Value value, Object objectValue, MimeTypeHandler mimeTypeHandler)
             throws IOException, SQLException {
 
-        if (oValue != null) {
-            if (oValue instanceof String)
-                value.setString((String) oValue);
-            else if (oValue instanceof byte[] bytes) {
+        if (objectValue == null)
+            return;
+
+        switch (objectValue) {
+            case String s -> value.setString(s);
+            case byte[] bytes -> {
                 mimeTypeHandler.add(value, bytes);
                 mimeTypeHandler.applyMimeType(value);
                 value.setBytes(bytes);
-            } else if (oValue instanceof Boolean)
-                value.setBoolean((Boolean) oValue);
-            else if (oValue instanceof Short)
-                value.setShort((Short) oValue);
-            else if (oValue instanceof Integer)
-                value.setInt((Integer) oValue);
-            else if (oValue instanceof Long)
-                value.setLong((Long) oValue);
-            else if (oValue instanceof BigInteger)
-                value.setBigInteger((BigInteger) oValue);
-            else if (oValue instanceof BigDecimal)
-                value.setBigDecimal((BigDecimal) oValue);
-            else if (oValue instanceof Float)
-                value.setFloat((Float) oValue);
-            else if (oValue instanceof Double)
-                value.setDouble((Double) oValue);
-            else if (oValue instanceof Timestamp)
-                value.setTimestamp((Timestamp) oValue);
-            else if (oValue instanceof Time)
-                value.setTime((Time) oValue);
-            else if (oValue instanceof Date)
-                value.setDate((Date) oValue);
-            else if (oValue instanceof Duration)
-                value.setDuration((Duration) oValue);
-            else if (oValue instanceof Clob clob) {
+            }
+            case Boolean b -> value.setBoolean(b);
+            case Short s -> value.setShort(s);
+            case Integer i -> value.setInt(i);
+            case Long l -> value.setLong(l);
+            case BigInteger bi -> value.setBigInteger(bi);
+            case BigDecimal bd -> value.setBigDecimal(bd);
+            case Float f -> value.setFloat(f);
+            case Double d -> value.setDouble(d);
+            case Timestamp ts -> value.setTimestamp(ts);
+            case Time time -> value.setTime(time);
+            case Date date -> value.setDate(date);
+            case Duration duration -> value.setDuration(duration);
+            case Clob clob -> {
                 // open the lob stream only once: some drivers (e.g. mssql-jdbc with
                 // adaptive response buffering) discard streamed lob values after
                 // the first stream has been consumed and closed
@@ -179,33 +168,36 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
                 mimeTypeHandler.applyMimeType(value);
                 value.setReader(reader);
                 clob.free();
-            } else if (oValue instanceof SQLXML sqlxml) {
-                value.setReader(sqlxml.getCharacterStream());
-                sqlxml.free();
-            } else if (oValue instanceof Blob blob) {
+            }
+            case SQLXML sqlXml -> {
+                value.setReader(sqlXml.getCharacterStream());
+                sqlXml.free();
+            }
+            case Blob blob -> {
                 BufferedInputStream stream = new BufferedInputStream(blob.getBinaryStream());
                 mimeTypeHandler.add(value, stream);
                 mimeTypeHandler.applyMimeType(value);
                 value.setInputStream(stream);
                 blob.free();
-            } else if (oValue instanceof URL url) {
-                value.setInputStream(url.openStream(), url.getPath());
-            } else if (oValue instanceof Array array) {
-                Object[] ao = (Object[]) array.getArray();
-                for (int iElement = 0; iElement < ao.length; iElement++) {
-                    Value valueElement = value.getElement(iElement);
-                    setValue(valueElement, ao[iElement], mimeTypeHandler);
-                    mimeTypeHandler.applyMimeType(valueElement);
+            }
+            case URL url -> value.setInputStream(url.openStream(), url.getPath());
+            case Array array -> {
+                Object[] elements = (Object[]) array.getArray();
+                for (int i = 0; i < elements.length; i++) {
+                    Value target = value.getElement(i);
+                    setValue(target, elements[i], mimeTypeHandler);
+                    mimeTypeHandler.applyMimeType(target);
                 }
                 array.free();
-            } else if (oValue instanceof Struct struct) {
-                Object[] ao = struct.getAttributes();
-                for (int iAttribute = 0; iAttribute < ao.length; iAttribute++) {
-                    setValue(value.getAttribute(iAttribute), ao[iAttribute], mimeTypeHandler);
+            }
+            case Struct struct -> {
+                Object[] attributes = struct.getAttributes();
+                for (int i = 0; i < attributes.length; i++) {
+                    setValue(value.getAttribute(i), attributes[i], mimeTypeHandler);
                 }
-            } else
-                throw new SQLException("Invalid value type " + oValue.getClass()
-                                                                     .getName() + " encountered!");
+            }
+            default -> throw new SQLException(
+                    "Invalid value type " + objectValue.getClass().getName() + " encountered!");
         }
     }
 
@@ -222,22 +214,10 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
               .getColumnCount() != record.getCells())
             throw new IOException("Invalid number of result columns found!");
         for (int cellIndex = 0; cellIndex < record.getCells(); cellIndex++) {
-            Cell cell = getCell(record, cellIndex);
-            Object oValue = new ObjectValueReader(rs, cell.getMetaColumn(), cellIndex + 1).read();
-            setValue(mimeTypeHandler, cell, oValue);
+            Cell cell = record.getCell(cellIndex);
+            Object objectValue = new ObjectValueReader(rs, cell.getMetaColumn(), cellIndex + 1).read();
+            setValue(cell, objectValue, mimeTypeHandler);
         }
-    }
-
-    private Cell getCell(TableRecord record, int cellIndex) throws IOException {
-        getCellStopWatch.start();
-        Cell cell = record.getCell(cellIndex);
-        getCellStopWatch.stop();
-        return cell;
-    }
-
-    private void setValue(MimeTypeHandler mimeTypeHandler, Cell cell, Object oValue) throws IOException, SQLException {
-        setValue(cell, oValue, mimeTypeHandler);
-        setValueStopWatch.stop();
     }
 
     /**
@@ -250,8 +230,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
      */
     private void getTable(Table table)
             throws IOException, SQLException {
-        getCellStopWatch = StopWatch.getInstance();
-        setValueStopWatch = StopWatch.getInstance();
         QualifiedId qiTable = new QualifiedId(null,
                                               table.getParentSchema()
                                                    .getMetaSchema()
@@ -263,18 +241,15 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         TableRecordRetainer rr = table.createTableRecords();
         ResultSet rs = openTable(table, null);
         Statement stmt = rs.getStatement();
-        StopWatch swCreate = StopWatch.getInstance();
-        StopWatch swGet = StopWatch.getInstance();
-        StopWatch swPut = StopWatch.getInstance();
         StopWatch sw = StopWatch.getInstance();
         sw.start();
         long lBytesStart = rr.getByteCount();
 
         MimeTypeHandler mimeTypeHandler = new MimeTypeHandler(tika);
         while (rs.next() && (!cancelRequested())) {
-            TableRecord record = createTableRecord(swCreate, rr);
-            readTableRecord(swGet, rs, record, mimeTypeHandler);
-            putTableRecord(swPut, rr, record);
+            TableRecord record = rr.create();
+            getTableRecord(rs, record, mimeTypeHandler);
+            rr.put(record);
             mimeTypeHandler.clearIndividualMimeTypes();
             lBytesStart = logTableRecordProgress(lRecord++, sw, rr, lBytesStart);
             incDownloaded();
@@ -304,25 +279,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
             sw.start();
         }
         return lBytesStart;
-    }
-
-    private static void putTableRecord(StopWatch swPut, TableRecordRetainer rr, TableRecord record) throws IOException {
-        swPut.start();
-        rr.put(record);
-        swPut.stop();
-    }
-
-    private void readTableRecord(StopWatch swGet, ResultSet rs, TableRecord record, MimeTypeHandler mimeTypeHandler) throws IOException, SQLException {
-        swGet.start();
-        getTableRecord(rs, record, mimeTypeHandler);
-        swGet.stop();
-    }
-
-    private static TableRecord createTableRecord(StopWatch swCreate, TableRecordRetainer rr) throws IOException {
-        swCreate.start();
-        TableRecord record = rr.create();
-        swCreate.stop();
-        return record;
     }
 
     /**
