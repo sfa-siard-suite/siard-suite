@@ -127,11 +127,11 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         return false;
     }
 
-    private void setValue(Cell cell, Object oValue, MimeTypeHandler mimeTypeHandler) throws IOException, SQLException {
+    private void setValue(Cell cell, Object objectValue, MimeTypeHandler mimeTypeHandler) throws IOException, SQLException {
         if (cell.getMetaColumn()
                 .getTypeOriginal()
                 .equals("\"ROWID\"")) return;
-        setValue((Value) cell, oValue, mimeTypeHandler);
+        setValue((Value) cell, objectValue, mimeTypeHandler);
     }
 
     private void setValue(Value value, Object objectValue, MimeTypeHandler mimeTypeHandler)
@@ -214,10 +214,9 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
               .getColumnCount() != record.getCells())
             throw new IOException("Invalid number of result columns found!");
         for (int cellIndex = 0; cellIndex < record.getCells(); cellIndex++) {
-
             Cell cell = record.getCell(cellIndex);
-            Object oValue = new ObjectValueReader(rs, cell.getMetaColumn(), cellIndex + 1).read();
-            setValue(cell, oValue, mimeTypeHandler);
+            Object objectValue = new ObjectValueReader(rs, cell.getMetaColumn(), cellIndex + 1).read();
+            setValue(cell, objectValue, mimeTypeHandler);
         }
     }
 
@@ -281,7 +280,6 @@ public class PrimaryDataFromDb extends PrimaryDataTransfer {
         }
         return lBytesStart;
     }
-
 
     /**
      * download primary data of a schema.
