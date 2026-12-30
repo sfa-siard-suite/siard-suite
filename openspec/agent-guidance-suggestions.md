@@ -12,6 +12,9 @@ Reason: Add to "Approach": replacing a bundled dependency updates its licence te
 Suggestion: [upgrade-oracle-jdbc-driver] in AGENTS.md
 Reason: Add to "Integration tests (Docker)": a test that archives a database also asserts the archived content it is about, not only exit code 0. `PackagesIT` checked only the exit code, so archived routine parameters could have changed with the new driver without a failing test.
 
+Suggestion: [increase-oracle-fetch-size] in openspec/config.yaml
+Reason: Add to `rules.tasks`: a check that can only happen after the release or depends on someone outside the team goes under "Workflow follow-up", not as a checkbox task. The reporter's re-test of #284 needed a release, so its task blocked archiving and had to be ticked with a note although it was not done.
+
 ## Processed
 
 - [add-archive-metadata-step] sketches before a new kind of control, screenshots of every page after a shared frame change: config.yaml `rules.design` (2026-12-23).
