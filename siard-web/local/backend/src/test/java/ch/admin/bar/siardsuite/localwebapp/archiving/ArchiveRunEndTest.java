@@ -212,6 +212,22 @@ class ArchiveRunEndTest extends ArchiveRunTestBase {
         assertReady(preview);
     }
 
+    @Test
+    void anotherRunCanStartAfterTheCleanUpFailed() throws Exception {
+        photoTables = new String[]{"customer"};
+        failing = true;
+        listingFails = true;
+        writing.countDown();
+        String preview = readyPreview();
+        String run = startRun(with(request(preview, "full", folder.resolve("a.siard")), "storeLobsExternally", true));
+        awaitState(run, "failed");
+
+        failing = false;
+        listingFails = false;
+        assertReady(preview);
+        awaitState(startRun(request(preview, "full", folder.resolve("b.siard"))), "done");
+    }
+
     // siard-cmd counts every table's rows while it reads the structure, so a missing permission shows there first
     @Test
     void failureWhileTheStructureIsRead() throws Exception {

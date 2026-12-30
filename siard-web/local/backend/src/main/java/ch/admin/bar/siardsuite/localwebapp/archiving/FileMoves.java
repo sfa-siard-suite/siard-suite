@@ -4,12 +4,13 @@ import ch.admin.bar.siardsuite.webcore.archive.PartFile;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.io.IOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * The renames at the end of a run. A bean of its own, so that tests can refuse one on every system, as Windows does
- * for a file or folder in use.
+ * The renames at the end of a run, and the listing of a folder that is deleted. A bean of its own, so that tests can
+ * refuse one on every system, as Windows does for a file or folder in use.
  */
 @ApplicationScoped
 public class FileMoves {
@@ -22,5 +23,10 @@ public class FileMoves {
     /** Renames the part file to the target, replacing a file there. */
     public void replace(Path part, Path target) throws IOException {
         PartFile.rename(part, target);
+    }
+
+    /** Opens a folder to delete what is in it. */
+    public DirectoryStream<Path> list(Path folder) throws IOException {
+        return Files.newDirectoryStream(folder);
     }
 }

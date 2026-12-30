@@ -230,20 +230,25 @@ public class ArchiveRuns {
         }
         // the final state is published last: whoever sees it can use the preview again at once
         try {
-            boolean previewKept = keepsPreview(run, connection, failure);
-            previewKept &= run.releaseConnection();
-            if (failure != null) {
-                try {
-                    problem = ArchiveRunProblem.of(failure, previewKept, files);
-                } finally {
-                    files.discard();
+            boolean previewKept = false;
+            try {
+                previewKept = keepsPreview(run, connection, failure);
+                previewKept &= run.releaseConnection();
+                if (failure != null) {
+                    try {
+                        problem = ArchiveRunProblem.of(failure, previewKept, files);
+                    } finally {
+                        files.discard();
+                    }
                 }
-            }
-            lease.close();
-            if (previewKept) {
-                previews.giveBack();
-            } else {
-                previews.giveBackClosed();
+            } finally {
+                // whatever fails here: without this, no run could be started any more
+                lease.close();
+                if (previewKept) {
+                    previews.giveBack();
+                } else {
+                    previews.giveBackClosed();
+                }
             }
         } finally {
             end(run, written, failure, problem);

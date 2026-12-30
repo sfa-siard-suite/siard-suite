@@ -7,6 +7,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.FileSystemException;
@@ -306,7 +307,7 @@ class ArchiveFiles {
     }
 
     /** Deletes a file or a folder with its content. A link is deleted itself, never what it points to. */
-    static void deleteTree(Path path) throws IOException {
+    private void deleteTree(Path path) throws IOException {
         BasicFileAttributes attributes;
         try {
             attributes = attributes(path);
@@ -314,10 +315,13 @@ class ArchiveFiles {
             return;
         }
         if (isFolder(attributes)) {
-            try (DirectoryStream<Path> children = Files.newDirectoryStream(path)) {
+            try (DirectoryStream<Path> children = moves.list(path)) {
                 for (Path child : children) {
                     deleteTree(child);
                 }
+            } catch (DirectoryIteratorException e) {
+                // a read error while iterating arrives unchecked
+                throw e.getCause();
             }
         }
         Files.delete(path);

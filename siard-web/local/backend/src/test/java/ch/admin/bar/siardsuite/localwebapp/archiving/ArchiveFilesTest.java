@@ -11,8 +11,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
 import java.net.URI;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Iterator;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -54,6 +57,21 @@ class ArchiveFilesTest {
     }
 
     @Test
+    void newArchiveIsKeptWhenTheOldFolderCannotBeListed() throws IOException {
+        Files.writeString(Files.createDirectory(dir.resolve("mydb_lobs")).resolve("old.bin"), "old");
+
+        replaceFolder(dir, new FileMoves() {
+            @Override
+            public DirectoryStream<Path> list(Path folder) {
+                return unreadable();
+            }
+        });
+
+        assertEquals(List.of("mydb.siard", "mydb_lobs", "mydb_lobs.old"), names(dir));
+        assertEquals(List.of("public"), names(dir.resolve("mydb_lobs")));
+    }
+
+    @Test
     void linkToAFolderIsNotAFolder() throws IOException {
         Path outside = Files.createDirectory(dir.resolve("outside"));
         Path link = dir.resolve("mydb_lobs");
@@ -75,7 +93,11 @@ class ArchiveFilesTest {
 
     /** Writes a complete archive with one large object in {@code folder}, replacing its {@code mydb_lobs}. */
     private static void replaceFolder(Path folder) throws IOException {
-        ArchiveFiles files = new ArchiveFiles(folder.resolve("mydb.siard"), true, null, true, new FileMoves());
+        replaceFolder(folder, new FileMoves());
+    }
+
+    private static void replaceFolder(Path folder, FileMoves moves) throws IOException {
+        ArchiveFiles files = new ArchiveFiles(folder.resolve("mydb.siard"), true, null, true, moves);
         files.deleteLeftovers();
         Archive archive = ArchiveImpl.newInstance();
         archive.create(files.incompleteSiardFile().toFile());
@@ -90,6 +112,21 @@ class ArchiveFilesTest {
         files.useTargetLobFolder(archive);
         archive.close();
         files.complete();
+    }
+
+    /** A folder whose listing fails while it is read, as on a network drive that is lost. */
+    private static DirectoryStream<Path> unreadable() {
+        return new DirectoryStream<>() {
+            @Override
+            public Iterator<Path> iterator() {
+                throw new DirectoryIteratorException(new IOException("network drive lost"));
+            }
+
+            @Override
+            public void close() {
+                // nothing opened
+            }
+        };
     }
 
     private static void link(Path link, Path to) {

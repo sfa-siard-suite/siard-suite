@@ -24,6 +24,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.io.Closeable;
 import java.io.IOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -92,6 +93,8 @@ abstract class ArchiveRunTestBase {
     volatile boolean photosStored = true;
     /** Files and folders that cannot be replaced or renamed, as if another program had them open on Windows. */
     final Set<Path> inUse = ConcurrentHashMap.newKeySet();
+    /** Listing a folder to delete it fails with an unexpected exception. */
+    volatile boolean listingFails;
     /** Called with the new name after each rename, on the run's thread. */
     volatile AfterRename afterRename = renamed -> {
     };
@@ -167,6 +170,14 @@ abstract class ArchiveRunTestBase {
             public void replace(Path part, Path target) throws IOException {
                 refuse(target);
                 super.replace(part, target);
+            }
+
+            @Override
+            public DirectoryStream<Path> list(Path listed) throws IOException {
+                if (listingFails) {
+                    throw new IllegalStateException("cannot be listed");
+                }
+                return super.list(listed);
             }
 
             private void refuse(Path path) throws IOException {
