@@ -34,7 +34,7 @@ public class MetaUniqueKeyImplTest {
         // the real change tracking, so that tests can check its result
         when(archive.isMetaDataDifferent(any(), any())).thenCallRealMethod();
         when(archive.isMetaDataUnchanged()).thenCallRealMethod();
-        metaUniqueKey = (MetaUniqueKeyImpl) MetaUniqueKeyImpl.newInstance(metaTable, uniqueKeyType);
+        metaUniqueKey = new MetaUniqueKeyImpl(metaTable, uniqueKeyType);
     }
 
     // --- reading ---

@@ -27,7 +27,11 @@ public abstract class SU {
      * @return true if string is not null and not empty.
      */
     public static boolean isNotEmpty(String inputString) {
-        return (inputString != null) && (!inputString.isEmpty());
+        return !isEmpty(inputString);
+    }
+
+    public static boolean isEmpty(String s) {
+        return s == null || s.length() == 0;
     }
 
     /**
