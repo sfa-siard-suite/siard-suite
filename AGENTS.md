@@ -53,6 +53,21 @@ Web module boundaries (checked by `./gradlew :siard-web:check`): `backend-core` 
     - A page or component is named after what the user does there: `SelectConnectionView`, not `ArchiveView`.
     - The same thing has the same name in backend, API and frontend.
 
+## Unit tests (Java)
+
+Structure for new test classes; leave existing tests as they are. Example: `MetaUniqueKeyImplTest` in `siard-api`.
+
+- Before refactoring legacy code, write the tests first and run them against the unchanged code.
+- Name the class `<ClassUnderTest>Test` and put it in the same package. Use JUnit 5 and Mockito.
+- Name tests `should<Behaviour>` or `should<Behaviour>_<condition>`, for example `shouldAddColumn_escapesText`.
+- Structure the body with `// given`, `// when` and `// then`. Leave out empty sections, and use `// when // then` when the call is part of the assertion.
+- Create the class under test in a `@BeforeEach` method `setup()`. Move repeated preparation into small helpers such as `givenWritableArchive()`.
+- Use real objects for plain data (for example the JAXB types) and mock only what is expensive to set up, such as the archive.
+- Check results and state, not which methods were called, so that the code can be restructured without changing the tests.
+- Cover the edge cases too: empty, one and several elements, missing values, invalid input, and rejected changes that must leave the state as it was.
+- Use `@ParameterizedTest` when several inputs or methods follow the same rule.
+- Group the tests of a larger class by topic with `// --- topic ---` comments, helpers last.
+
 ## Integration tests (Docker)
 
 - The `siard-cmd` database integration tests (`integrationTestOracle`, `integrationTestPostgres`, `integrationTestMysql`, ...) start databases with Testcontainers. They need Docker access and a writable Gradle user home (`~/.gradle`).

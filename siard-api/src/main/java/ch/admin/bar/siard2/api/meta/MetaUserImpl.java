@@ -18,113 +18,57 @@ import ch.enterag.utils.xml.XU;
 
 import java.io.IOException;
 
+public class MetaUserImpl extends MetaSearchImpl implements MetaUser {
 
-/**
- * MetaUserImpl implements the interface MetaUser.
- *
- */
-public class MetaUserImpl
-        extends MetaSearchImpl
-        implements MetaUser {
-    private MetaData _mdParent = null;
+    private final MetaData parentMetaData;
+    private final UserType userType;
 
-    /**
-     * {@inheritDoc}
-     */
+    MetaUserImpl(MetaData parentMetaData, UserType userType) {
+        this.parentMetaData = parentMetaData;
+        this.userType = userType;
+    }
+
     @Override
     public MetaData getParentMetaData() {
-        return _mdParent;
+        return parentMetaData;
     }
 
-    private UserType _ut = null;
-
-    /**
-     * get archive
-     *
-     * @return archive.
-     */
-    private ArchiveImpl getArchive() {
-        return (ArchiveImpl) getParentMetaData().getArchive();
+    public void setTemplate(UserType userTypeTemplate) {
+        if (SU.isNotEmpty(getDescription())) return;
+        setDescription(XU.fromXml(userTypeTemplate.getDescription()));
     }
 
-    /**
-     * set template meta data.
-     *
-     * @param utTemplate
-     */
-    public void setTemplate(UserType utTemplate) {
-        if (!SU.isNotEmpty(getDescription()))
-            setDescription(XU.fromXml(utTemplate.getDescription()));
-    }
-
-    /**
-     * constructor
-     *
-     * @param mdParent global meta data object of SIARD archive.
-     * @param ut       UserType instance (JAXB).
-     */
-    private MetaUserImpl(MetaData mdParent, UserType ut) {
-        _mdParent = mdParent;
-        _ut = ut;
-    }
-
-    /**
-     * factory
-     *
-     * @param mdParent global meta data object of SIARD archive.
-     * @param ut       UserType instance (JAXB).
-     * @return new MetaUser instance.
-     */
-    public static MetaUser newInstance(MetaData mdParent, UserType ut) {
-        return new MetaUserImpl(mdParent, ut);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public String getName() {
-        return XU.fromXml(_ut.getName());
+        return XU.fromXml(userType.getName());
     }
 
-
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public void setDescription(String sDescription) {
-        if (getArchive().isMetaDataDifferent(getDescription(), sDescription))
-            _ut.setDescription(XU.toXml(sDescription));
+    public void setDescription(String description) {
+        if (!getArchive().isMetaDataDifferent(getDescription(), description)) return;
+        userType.setDescription(XU.toXml(description));
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
     public String getDescription() {
-        return XU.fromXml(_ut.getDescription());
+        return XU.fromXml(userType.getDescription());
     }
 
-    /**
-     * {@inheritDoc}
-     */
     @Override
-    public String[] getSearchElements(DU du)
-            throws IOException {
-        return new String[]
-                {
-                        getName(),
-                        getDescription()
-                };
+    public String[] getSearchElements(DU du) throws IOException {
+        return new String[] {
+            getName(),
+            getDescription()
+        };
     }
 
-    /**
-     * {@inheritDoc}
-     * toString() returns the name of the user which is to be displayed
-     * as the label of the user node of the tree displaying the archive.
-     */
     @Override
     public String toString() {
         return getName();
     }
+
+    private ArchiveImpl getArchive() {
+        return (ArchiveImpl) getParentMetaData().getArchive();
+    }
+
 } 

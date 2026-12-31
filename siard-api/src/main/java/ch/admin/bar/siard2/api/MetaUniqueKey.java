@@ -13,10 +13,7 @@ import java.io.IOException;
 import java.util.List;
 
 
-/**
- * MetaUniqueKey interface provides access to unique key meta data.
- *
- */
+// understands how a unique key is stored in the archive's metadata.xml
 public interface MetaUniqueKey
         extends MetaSearch {
     /**

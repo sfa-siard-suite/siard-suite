@@ -241,7 +241,7 @@ public class MetaTableImpl
         /* open the primary key meta data */
         UniqueKeyType uktPrimary = _tt.getPrimaryKey();
         if (uktPrimary != null)
-            _mukPrimaryKey = MetaUniqueKeyImpl.newInstance(this, uktPrimary);
+            _mukPrimaryKey = new MetaUniqueKeyImpl(this, uktPrimary);
         /* open all foreign key meta data */
         ForeignKeysType fkts = _tt.getForeignKeys();
         if (fkts != null) {
@@ -260,7 +260,7 @@ public class MetaTableImpl
                                                             .size(); iCandidateKey++) {
                 UniqueKeyType ukt = ckts.getCandidateKey()
                                         .get(iCandidateKey);
-                MetaUniqueKey muk = MetaUniqueKeyImpl.newInstance(this, ukt);
+                MetaUniqueKey muk = new MetaUniqueKeyImpl(this, ukt);
                 _mapMetaCandidateKeys.put(XU.fromXml(ukt.getName()), muk);
             }
         }
@@ -456,7 +456,7 @@ public class MetaTableImpl
             UniqueKeyType uktPrimary = _of.createUniqueKeyType();
             uktPrimary.setName(XU.toXml(sName));
             _tt.setPrimaryKey(uktPrimary);
-            _mukPrimaryKey = MetaUniqueKeyImpl.newInstance(this, uktPrimary);
+            _mukPrimaryKey = new MetaUniqueKeyImpl(this, uktPrimary);
             getArchiveImpl().isMetaDataDifferent(null, _mukPrimaryKey);
         }
         return _mukPrimaryKey;
@@ -591,7 +591,7 @@ public class MetaTableImpl
                 ukt.setName(XU.toXml(sName));
                 ckts.getCandidateKey()
                     .add(ukt);
-                muk = MetaUniqueKeyImpl.newInstance(this, ukt);
+                muk = new MetaUniqueKeyImpl(this, ukt);
                 _mapMetaCandidateKeys.put(sName, muk);
                 getArchiveImpl().isMetaDataDifferent(null, muk);
                 if (_ttTemplate != null) {
