@@ -249,7 +249,7 @@ public class MetaTableImpl
                                                         .size(); iForeignKey++) {
                 ForeignKeyType fkt = fkts.getForeignKey()
                                          .get(iForeignKey);
-                MetaForeignKey mfk = MetaForeignKeyImpl.newInstance(this, fkt);
+                MetaForeignKey mfk = new MetaForeignKeyImpl(this, fkt);
                 _mapMetaForeignKeys.put(XU.fromXml(fkt.getName()), mfk);
             }
         }
@@ -513,7 +513,7 @@ public class MetaTableImpl
                 fkt.setName(XU.toXml(sName));
                 fkts.getForeignKey()
                     .add(fkt);
-                mfk = MetaForeignKeyImpl.newInstance(this, fkt);
+                mfk = new MetaForeignKeyImpl(this, fkt);
                 _mapMetaForeignKeys.put(sName, mfk);
                 getArchiveImpl().isMetaDataDifferent(null, mfk);
                 if (_ttTemplate != null) {
